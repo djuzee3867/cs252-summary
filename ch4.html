@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 4 Stacks (Part 2) — สรุป CS252</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="c4" data-ch="ch4">
+<div class="layout">
+<aside class="sidebar"><h4>สารบัญตามสไลด์</h4><ul class="toc"></ul></aside>
+<main><div class="wrap">
+
+<div class="hero">
+  <svg class="deco" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="6"><rect x="40" y="130" width="120" height="26" rx="8"/><rect x="40" y="96" width="120" height="26" rx="8"/><rect x="40" y="62" width="120" height="26" rx="8"/><path d="M100 10v36M84 30l16 16 16-16"/></svg>
+  <div class="kicker">บทที่ 4 ส่วนที่ 2 · ไฟล์ 252Ch4Stacks_2.pdf · 22 สไลด์</div>
+  <h1>Stacks: วิธีสร้างด้วย Array, Linked List และการประยุกต์</h1>
+  <p>ทบทวนแนวคิด <b>Stack (LIFO)</b> แล้วลงมือสร้างจริง 3 แบบ ได้แก่ <b>อาร์เรย์ขนาดคงที่</b>, <b>ลิงก์ลิสต์ (pointer-based)</b> และ <b>อาร์เรย์ที่ขยายได้ (growable)</b> พร้อมตัวอย่างใช้ stack ช่วยคำนวณ <b>Spans</b> จาก O(n²) ให้เหลือ O(n)</p>
+  <div class="meta"><span>⏱ อ่านประมาณ 50 นาที</span><span>▶ ตัวจำลอง 5 ตัว</span><span>✏️ เฉลยโค้ดที่เว้นไว้ และจุดผิดในสไลด์ทุกจุด</span></div>
+</div>
+<div class="learn">
+  <div><b>อธิบาย</b> Stack ADT: ข้อมูล, คำสั่ง push / pop / top / size / isEmpty และเงื่อนไขผิดพลาด</div>
+  <div><b>เขียน</b> stack ด้วยอาร์เรย์ (ตัวแปร t) และด้วย linked list (topPtr) ใน Python</div>
+  <div><b>วิเคราะห์</b> ว่าทำไมทุกคำสั่งเป็น O(1) และทำไม growable แบบเพิ่ม 2 เท่าดีกว่าเพิ่มทีละ c</div>
+  <div><b>ประยุกต์</b> ใช้ stack คำนวณ spans ได้ใน O(n) และตรวจวงเล็บ</div>
+</div>
+
+<!-- ================= SLIDE 1 ================= -->
+<section class="slide" data-p="1" data-toc="หน้าปก: Stacks Part 2">
+  <h2>หน้าปก: Chapter 4 Stacks (Part 2)</h2>
+  <p>ส่วนนี้ทบทวนแนวคิดของ stack สั้นๆ แล้วเน้นที่ <b>วิธีสร้าง (implementation)</b> คือเราจะเก็บข้อมูลของ stack ไว้ในโครงสร้างอะไร และจะเขียนคำสั่งแต่ละตัวอย่างไรให้เร็ว</p>
+  <div class="analogy"><b class="t">เปรียบเทียบ</b><span class="term">Stack</span> เหมือนกองจานในโรงอาหาร คนล้างจานวางจานใบใหม่ไว้ “บนสุด” และคนที่มาหยิบก็หยิบใบ “บนสุด” เสมอ ไม่มีใครดึงจานใบล่างออกมาก่อน จานใบที่วางทีหลังจึงถูกหยิบก่อน</div>
+  <p>สิ่งที่ต้องจำตลอดบทคือ เราทำงานกับ stack ได้ที่ <b>ด้านบน (top)</b> ด้านเดียวเท่านั้น ข้อจำกัดนี้ทำให้สร้างได้ง่ายและทุกคำสั่งเร็วมาก</p>
+</section>
+
+<!-- ================= SLIDE 2 ================= -->
+<section class="slide" data-p="2" data-toc="Outline">
+  <h2>Outline: หัวข้อในส่วนนี้</h2>
+  <div class="grid3">
+    <div class="card"><h4>1. Array-based</h4><p class="small">เก็บข้อมูลในอาร์เรย์ขนาดคงที่ ใช้ตัวแปร <span class="k">t</span> จำ index ของตัวบนสุด ง่ายและเร็ว แต่ <b>เต็มได้</b></p></div>
+    <div class="card"><h4>2. Growable array-based</h4><p class="small">เมื่ออาร์เรย์เต็ม ให้สร้างอาร์เรย์ใหม่ที่ใหญ่กว่าแล้วคัดลอกข้อมูลไป คำถามคือ “ควรใหญ่ขึ้นเท่าไร?”</p></div>
+    <div class="card"><h4>3. Pointer-based</h4><p class="small">ใช้ linked list โดยให้หัวลิสต์ (<span class="k">topPtr</span>) เป็นด้านบนของ stack โตและหดได้ตามจริง</p></div>
+  </div>
+  <p class="small muted">หมายเหตุ: เนื้อหาในสไลด์จริงเรียงเป็น Array-based (สไลด์ 5–10) → Pointer-based (11–15) → ประสิทธิภาพ (16) → ตัวอย่าง Computing Spans (17–20) → Growable (21) → Stack ด้วย Python list (22) หน้านี้เรียงตามสไลด์จริง</p>
+</section>
+
+<!-- ================= SLIDE 3 ================= -->
+<section class="slide" data-p="3" data-toc="ทบทวน ADT">
+  <h2>ทบทวน: Abstract Data Type (ADT) กำหนดอะไรบ้าง</h2>
+  <p><span class="term">ADT</span> คือ “สัญญา” ที่บอกว่าโครงสร้างข้อมูลนี้ทำอะไรได้ โดยยังไม่บอกว่าข้างในสร้างอย่างไร ADT หนึ่งตัวกำหนด 3 อย่าง:</p>
+  <ol>
+    <li><b>ข้อมูลที่เก็บ (Data stored)</b></li>
+    <li><b>คำสั่งที่ทำกับข้อมูลได้ (Operations)</b></li>
+    <li><b>เงื่อนไขผิดพลาด (Error conditions)</b> ที่อาจเกิดเมื่อสั่งงาน</li>
+  </ol>
+  <p>สไลด์ยกตัวอย่าง ADT ของระบบซื้อขายหุ้นอย่างง่าย เทียบกับ Stack ADT ที่จะเรียนในบทนี้ได้ดังตาราง</p>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th></th><th>ระบบซื้อขายหุ้น (ตัวอย่างในสไลด์)</th><th>Stack ADT</th></tr>
+    <tr><td><b>ข้อมูล</b></td><td>คำสั่งซื้อ / ขาย (buy/sell orders)</td><td>วัตถุ (objects) ใดๆ เรียงซ้อนกัน</td></tr>
+    <tr><td><b>คำสั่ง</b></td><td><span class="k">order buy(stock, shares, price)</span><br><span class="k">order sell(stock, shares, price)</span><br><span class="k">void cancel(order)</span></td><td><span class="k">push(x)</span>, <span class="k">pop()</span>, <span class="k">top()</span>, <span class="k">size()</span>, <span class="k">isEmpty()</span></td></tr>
+    <tr><td><b>ข้อผิดพลาด</b></td><td>ซื้อ/ขายหุ้นที่ไม่มีอยู่จริง, ยกเลิกคำสั่งที่ไม่มีอยู่</td><td>pop / top ตอน stack ว่าง (<span class="k">EmptyStackException</span>), push ตอนอาร์เรย์เต็ม (<span class="k">FullStackException</span>)</td></tr>
+  </table></div>
+  <div class="tip"><b class="t">ทำไมต้องแยก ADT ออกจากการสร้าง?</b>คนที่ใช้ stack ต้องการรู้แค่ว่า push/pop ทำอะไร ส่วนเราจะเลือกสร้างด้วยอาร์เรย์หรือ linked list ก็ได้ ถ้าวันหนึ่งเปลี่ยนวิธีสร้าง โค้ดที่เรียกใช้ไม่ต้องแก้เลย</div>
+</section>
+
+<!-- ================= SLIDE 4 ================= -->
+<section class="slide" data-p="4" data-toc="Stack ADT และ LIFO">
+  <h2>The Stack ADT: เข้าทีหลัง ออกก่อน (LIFO)</h2>
+  <p>Stack เก็บรายการวัตถุ โดยการเพิ่มและลบข้อมูลเป็นแบบ <span class="term">Last-In First-Out (LIFO)</span> ตัวที่ใส่เข้าไปล่าสุดจะถูกเอาออกก่อน สไลด์เปรียบกับ <b>เครื่องจ่ายจานแบบสปริง (spring-loaded plate dispenser)</b> ในร้านบุฟเฟต์ วางจานใหม่ทับลงไป สปริงยุบลง หยิบใบบนออก สปริงดันใบถัดไปขึ้นมา</p>
+  <div class="grid2">
+    <div class="card">
+      <h4>คำสั่งหลัก (Main operations)</h4>
+      <ul class="small">
+        <li><span class="k">push(x)</span> ใส่ x ไว้บนสุด</li>
+        <li><span class="k">pop()</span> เอาตัวบนสุด (ตัวที่ใส่ล่าสุด) ออก และ <b>คืนค่า</b> ตัวนั้น</li>
+      </ul>
+      <h4>คำสั่งเสริม (Auxiliary operations)</h4>
+      <ul class="small">
+        <li><span class="k">top()</span> ดูตัวบนสุด <b>โดยไม่เอาออก</b></li>
+        <li><span class="k">size()</span> จำนวนสมาชิกทั้งหมด</li>
+        <li><span class="k">isEmpty()</span> คืน True ถ้า stack ว่าง</li>
+      </ul>
+    </div>
+    <div class="card" style="text-align:center">
+      <div class="tower" style="min-height:170px"><div class="it" style="animation:none">4</div><div class="it" style="animation:none">9</div><div class="it top" style="animation:none">1</div></div>
+      <p class="small muted" style="margin-top:8px">ตัวที่มีกรอบเหลืองคือ top: push ใส่ทับตรงนี้ และ pop หยิบออกจากตรงนี้</p>
+    </div>
+  </div>
+  <h3>ลองไล่ตัวอย่าง</h3>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>คำสั่ง</th><th>ค่าที่คืน</th><th>stack (ล่าง → บน)</th></tr>
+    <tr><td class="code">push(4)</td><td>–</td><td class="code">[4]</td></tr>
+    <tr><td class="code">push(9)</td><td>–</td><td class="code">[4, 9]</td></tr>
+    <tr><td class="code">top()</td><td>9</td><td class="code">[4, 9]</td></tr>
+    <tr><td class="code">size()</td><td>2</td><td class="code">[4, 9]</td></tr>
+    <tr><td class="code">pop()</td><td>9</td><td class="code">[4]</td></tr>
+    <tr><td class="code">push(1)</td><td>–</td><td class="code">[4, 1]</td></tr>
+    <tr><td class="code">pop()</td><td>1</td><td class="code">[4]</td></tr>
+    <tr><td class="code">pop()</td><td>4</td><td class="code">[]</td></tr>
+    <tr><td class="code">isEmpty()</td><td>True</td><td class="code">[]</td></tr>
+    <tr><td class="code">pop()</td><td class="bad">error (EmptyStackException)</td><td class="code">[]</td></tr>
+  </table></div>
+  <div class="key"><b class="t">จำง่ายๆ</b>pop() = top() + เอาออก ส่วน top() แค่ “แอบดู” ค่าเฉยๆ</div>
+</section>
+
+<!-- ================= SLIDE 5 ================= -->
+<section class="slide" data-p="5" data-toc="Array-based: size และ pop">
+  <h2>Stack แบบอาร์เรย์ (1): size() และ pop()</h2>
+  <p>วิธีที่ง่ายที่สุดคือใช้อาร์เรย์ <span class="k">S</span> โดย <b>ใส่ข้อมูลจากซ้ายไปขวา</b> (ช่อง 0, 1, 2, …) และใช้ตัวแปร <span class="k">t</span> เก็บ <b>index ของตัวบนสุด</b></p>
+  <div class="fig">
+    <div class="cells pad" style="justify-content:center">
+      <div class="cell">A<span class="ix">0</span></div><div class="cell">B<span class="ix">1</span></div><div class="cell acc">C<span class="ix">2</span><span class="tag">t</span></div><div class="cell empty"><span class="ix">3</span></div><div class="cell empty"><span class="ix">4</span></div>
+    </div>
+    <figcaption>stack ที่มี A, B, C (C อยู่บนสุด) จึงมี t = 2 และ size = t + 1 = 3 ช่องที่เหลือยังว่าง</figcaption>
+  </div>
+  <div class="codegrid">
+    <pre class="code" data-lang="pseudo" data-label="Pseudocode (สไลด์ 5)">Algorithm size()
+  return t + 1
+
+Algorithm pop()
+  if isEmpty() then
+    throw EmptyStackException
+  else
+    t ← t − 1
+    return S[t + 1]</pre>
+    <div>
+      <ul>
+        <li><b>size()</b> เพราะ index เริ่มที่ 0 จำนวนสมาชิกจึงเท่ากับ <span class="k">t + 1</span></li>
+        <li><b>stack ว่าง</b> ใช้ <span class="k">t = −1</span> (ยังไม่มีช่องไหนถูกใช้) ดังนั้น <span class="k">isEmpty()</span> คือ <span class="k">t == −1</span> หรือ size() == 0</li>
+        <li><b>pop()</b> ลด t ลง 1 ก่อน แล้วคืน <span class="k">S[t + 1]</span> ซึ่งก็คือช่องที่เป็นตัวบนสุด <i>ก่อน</i> ลด t</li>
+      </ul>
+      <div class="tip"><b class="t">ข้อสังเกต</b>pop ไม่ได้ “ลบ” ค่าออกจากอาร์เรย์จริงๆ แค่ขยับ t ลง ช่องเดิมยังมีค่าค้างอยู่ แต่ถือว่าไม่อยู่ใน stack แล้ว และจะถูกเขียนทับเมื่อ push ครั้งต่อไป</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SLIDE 6 ================= -->
+<section class="slide" data-p="6" data-toc="Array-based: push และ Full">
+  <h2>Stack แบบอาร์เรย์ (2): push() และปัญหา stack เต็ม</h2>
+  <p>อาร์เรย์มีขนาดคงที่ เมื่อทุกช่องถูกใช้หมด (t ชี้ช่องสุดท้าย คือ <span class="k">S.length − 1</span>) เราจะ push เพิ่มไม่ได้ จึงต้องตรวจกรณีนี้แล้ว <b>throw FullStackException</b></p>
+  <div class="codegrid">
+    <pre class="code" data-lang="pseudo" data-label="Pseudocode (สไลด์ 6)">Algorithm push(o)
+  if t = S.length − 1 then
+    throw FullStackException
+  else
+    t ← t + 1
+    S[t] ← o</pre>
+    <div>
+      <p>ขั้นตอนของ push ตรงข้ามกับ pop: <b>เพิ่ม t ก่อน</b> แล้วจึงเขียน o ลงช่อง <span class="k">S[t]</span></p>
+      <div class="warn"><b class="t">ข้อจำกัดของ array-based</b>stack ในนิยาม ADT ไม่มีคำว่า “เต็ม” แต่การสร้างด้วยอาร์เรย์ขนาดคงที่ทำให้เกิดข้อผิดพลาดนี้ขึ้นมา สไลด์จึงบอกว่าวิธีนี้ “ไม่เป็น Stack ADT ที่แท้จริง/สมบูรณ์” ทางแก้คือ growable array (สไลด์ 21) หรือ linked list (สไลด์ 11)</div>
+    </div>
+  </div>
+  <p>ลองกดใช้งานด้านล่าง: push จนเต็ม 5 ช่องแล้วดูว่าเกิดอะไรขึ้น สังเกตว่า t เปลี่ยนอย่างไรทุกครั้งที่ push / pop</p>
+  <div data-widget="stack" data-mode="array" data-max="5"></div>
+</section>
+
+<!-- ================= SLIDE 7 ================= -->
+<section class="slide" data-p="7" data-toc="Python: ตัวแปร global">
+  <h2>เขียนด้วย Python (แบบอาร์เรย์): ประกาศตัวแปร global</h2>
+  <p>สไลด์ 7–10 เขียน stack แบบง่ายที่สุดโดยใช้ <b>ตัวแปร global</b> 3 ตัว (ยังไม่ใช้ class)</p>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="สไลด์ 7">#ประกาศ Global variables
+MAXSIZE = 8
+t = -1
+S = [None]*8</pre>
+    <div>
+      <ul>
+        <li><span class="k">MAXSIZE = 8</span> ขนาดสูงสุดของ stack</li>
+        <li><span class="k">t = -1</span> index ของตัวบนสุด เริ่มที่ −1 แปลว่าว่าง</li>
+        <li><span class="k">S = [None]*8</span> สร้าง list ยาว 8 ช่อง ทุกช่องเป็น None เพื่อจำลองอาร์เรย์ขนาดคงที่</li>
+      </ul>
+      <div class="tip"><b class="t">แนะนำ</b>เขียน <span class="k">S = [None]*MAXSIZE</span> ดีกว่าใส่เลข 8 ตรงๆ เพราะถ้าวันหลังแก้ MAXSIZE จะได้ไม่ลืมแก้ขนาด S</div>
+    </div>
+  </div>
+  <div class="fig">
+    <div class="cells pad" style="justify-content:center">
+      <div class="cell empty"><span class="ix">0</span></div><div class="cell empty"><span class="ix">1</span></div><div class="cell empty"><span class="ix">2</span></div><div class="cell empty"><span class="ix">3</span></div><div class="cell empty"><span class="ix">4</span></div><div class="cell empty"><span class="ix">5</span></div><div class="cell empty"><span class="ix">6</span></div><div class="cell empty"><span class="ix">7</span></div>
+    </div>
+    <figcaption>สถานะเริ่มต้น: ทุกช่องเป็น None, t = −1 (ภาพในสไลด์ใช้ชื่อ MAX_STACK − 1 สำหรับ index สุดท้าย ซึ่งก็คือ MAXSIZE − 1 = 7)</figcaption>
+  </div>
+</section>
+
+<!-- ================= SLIDE 8 ================= -->
+<section class="slide" data-p="8" data-toc="Python: push และ isEmpty">
+  <h2>Python: isEmpty() และ push()</h2>
+  <pre class="code" data-lang="py" data-label="โค้ดตามสไลด์ 8" data-hl="7">def isEmpty():
+    return(t == -1)
+
+def push(data):
+    global t
+    global S
+    if t < MAXSIZE:
+        t = t + 1
+        S[t] = data
+        return True
+    else:
+        print("Stack is full.\n")
+        return False</pre>
+  <ul>
+    <li><b>global t</b> จำเป็น เพราะฟังก์ชันนี้ <i>กำหนดค่าใหม่</i> ให้ t (t = t + 1) ถ้าไม่ประกาศ Python จะถือว่า t เป็นตัวแปร local แล้วแจ้ง UnboundLocalError</li>
+    <li><b>global S</b> ไม่จำเป็น เพราะเราแค่แก้สมาชิกข้างใน (S[t] = …) ไม่ได้ให้ S ชี้ไป list ใหม่ แต่เขียนไว้ก็ไม่ผิด</li>
+    <li><b>isEmpty()</b> แค่อ่านค่า t จึงไม่ต้องใช้ global (สไลด์เขียนฟังก์ชันนี้ซ้ำ 2 ครั้ง ความหมายเหมือนกัน)</li>
+  </ul>
+  <div class="bug"><b class="t">จุดผิดในสไลด์: เงื่อนไข t &lt; MAXSIZE</b>index สุดท้ายของ S คือ 7 (= MAXSIZE − 1) เมื่อ t = 7 แล้ว เงื่อนไข <span class="k">7 &lt; 8</span> ยังเป็นจริง โค้ดจึงทำ t = 8 แล้วเขียน S[8] ทำให้เกิด <b>IndexError: list assignment index out of range</b> ในการ push ครั้งที่ 9 (ทดลองรันแล้ว) ต้องแก้เป็น <span class="k">t &lt; MAXSIZE - 1</span> ให้ตรงกับ pseudocode สไลด์ 6</div>
+  <pre class="code" data-lang="py" data-label="แก้แล้ว" data-hl="3">def push(data):
+    global t
+    if t < MAXSIZE - 1:          # ช่องสุดท้ายคือ index MAXSIZE-1
+        t = t + 1
+        S[t] = data
+        return True
+    else:
+        print("Stack is full.")
+        return False</pre>
+</section>
+
+<!-- ================= SLIDE 9 ================= -->
+<section class="slide" data-p="9" data-toc="Python: getTop และ pop (เฉลย)">
+  <h2>Python: getTop() และเฉลย pop() ที่สไลด์ไม่ได้ให้</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="สไลด์ 9">def getTop():
+    if (isEmpty()):
+        return
+    else:
+        #stack is not empty; retrieve top
+        data = S[t]
+        return data</pre>
+    <div>
+      <ul>
+        <li>ถ้าว่าง <span class="k">return</span> เฉยๆ จะคืนค่า <b>None</b> โดยอัตโนมัติ</li>
+        <li>ถ้าไม่ว่าง คืน <span class="k">S[t]</span> โดย <b>ไม่เปลี่ยน t</b> (ไม่เอาออก)</li>
+      </ul>
+    </div>
+  </div>
+  <p>ฟังก์ชัน <span class="k">main()</span> ในสไลด์ 10 เรียก <span class="k">pop()</span> แต่สไลด์ไม่ได้เขียน pop ไว้ (เป็นแบบฝึกให้เขียนเอง) แปลงจาก pseudocode สไลด์ 5 ได้ดังนี้</p>
+  <details class="answer"><summary>เฉลย pop() แบบ global</summary>
+    <pre class="code" data-lang="py" data-label="pop (ทดสอบรันแล้ว)">def pop():
+    global t                     # ต้องมี เพราะเปลี่ยนค่า t
+    if isEmpty():
+        return None              # stack ว่าง
+    data = S[t]
+    S[t] = None                  # (ไม่บังคับ) ล้างช่องเดิม
+    t = t - 1
+    return data</pre>
+    <p class="small">ลำดับสำคัญ: เก็บ S[t] ไว้ก่อน แล้วค่อยลด t ถ้าลด t ก่อนต้องคืน S[t + 1] แบบใน pseudocode</p>
+  </details>
+</section>
+
+<!-- ================= SLIDE 10 ================= -->
+<section class="slide" data-p="10" data-toc="Python: main() และผลลัพธ์">
+  <h2>Python: ทดลองเรียกใช้ใน main()</h2>
+  <pre class="code" data-lang="py" data-label="สไลด์ 10">def main():
+    data = pop()
+    if (data != None):
+        print("\n" , data , "\n")
+    else:
+        print("\n Stack empty \n")
+    push(10)
+    push(20)
+    push(30)
+    data = pop()
+    if (data != None):
+        print(t , "\n" , data, "\n")
+        data = getTop()
+        print("\n", data ,"\n")
+    else:
+        print("\nStack empty \n")
+
+if __name__ == "__main__":
+    main()</pre>
+  <p class="small muted">(การย่อหน้าในไฟล์ PDF หายไปตอนคัดลอก ด้านบนจัดย่อหน้าตามความหมายที่น่าจะเป็น)</p>
+  <h3>ไล่การทำงานทีละขั้น (ใช้ push ที่แก้แล้ว และ pop จากเฉลย)</h3>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>#</th><th>คำสั่ง</th><th>ช่องที่ใช้ใน S</th><th>t</th><th>สิ่งที่พิมพ์ (· = ช่องว่าง)</th></tr>
+    <tr><td>1</td><td class="code">data = pop()</td><td class="code">[]</td><td>−1</td><td>– (ได้ None)</td></tr>
+    <tr><td>2</td><td class="code">print("\n Stack empty \n")</td><td></td><td></td><td class="code">(บรรทัดว่าง)
+·Stack·empty·
+(บรรทัดว่าง)</td></tr>
+    <tr><td>3–5</td><td class="code">push(10), push(20), push(30)</td><td class="code">[10, 20, 30]</td><td>2</td><td>–</td></tr>
+    <tr><td>6</td><td class="code">data = pop()</td><td class="code">[10, 20]</td><td>1</td><td>– (ได้ 30)</td></tr>
+    <tr><td>7</td><td class="code">print(t, "\n", data, "\n")</td><td></td><td></td><td class="code">1·
+·30·
+(บรรทัดว่าง)</td></tr>
+    <tr><td>8</td><td class="code">data = getTop()</td><td class="code">[10, 20]</td><td>1</td><td>– (ได้ 20)</td></tr>
+    <tr><td>9</td><td class="code">print("\n", data, "\n")</td><td></td><td></td><td class="code">(บรรทัดว่าง)
+·20·
+(บรรทัดว่าง)</td></tr>
+  </table></div>
+  <div class="tip"><b class="t">ทำไมมีช่องว่างแปลกๆ?</b><span class="k">print(a, b, c)</span> คั่นแต่ละค่าด้วยช่องว่าง 1 ตัวเสมอ ดังนั้น <span class="k">print(t, "\n", data)</span> จึงพิมพ์ “1” ช่องว่าง ขึ้นบรรทัดใหม่ ช่องว่าง “30” ถ้าอยากได้ผลสวยๆ ใช้ f-string เช่น <span class="k">print(f"t = {t}, data = {data}")</span></div>
+</section>
+
+<!-- ================= SLIDE 11 ================= -->
+<section class="slide" data-p="11" data-toc="Pointer-based: แนวคิด">
+  <h2>Stack แบบ Pointer-based (Linked List)</h2>
+  <p>ถ้าต้องการ stack ที่ <b>ขยายและหดได้ตามจริง (grow and shrink dynamically)</b> ไม่มีวันเต็ม ให้สร้างด้วย linked list โดยตัวชี้ <span class="k">topPtr</span> ชี้ไปที่ <b>หัว (head)</b> ของลิสต์ ซึ่งถือเป็นด้านบนของ stack</p>
+  <div class="fig">
+    <div class="ll" style="justify-content:center"><span class="lbl">topPtr</span><div class="arrow"></div><div class="node cur"><span>D</span><span>•</span></div><div class="arrow"></div><div class="node"><span>C</span><span>•</span></div><div class="arrow"></div><div class="node"><span>B</span><span>•</span></div><div class="arrow"></div><div class="node"><span>A</span><span>∅</span></div></div>
+    <figcaption>push A, B, C, D ตามลำดับ ตัวที่ใส่ล่าสุด (D) อยู่ที่หัวลิสต์ ตัวแรกสุด (A) อยู่ท้ายสุดและชี้ None</figcaption>
+  </div>
+  <div class="key"><b class="t">ทำไมเลือกหัวลิสต์เป็น top ไม่ใช่ท้ายลิสต์?</b>ใน singly linked list การเพิ่ม/ลบที่หัวทำได้ใน O(1) แค่เปลี่ยน pointer ไม่กี่ตัว แต่การลบที่ท้ายต้องเดินหาโหนดก่อนหน้าตัวสุดท้าย ใช้เวลา O(n) ถ้าใช้ท้ายเป็น top การ pop จะช้า</div>
+</section>
+
+<!-- ================= SLIDE 12 ================= -->
+<section class="slide" data-p="12" data-toc="Python: class StackList">
+  <h2>Python: class StackList และโหนด NodeL</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="สไลด์ 12">class StackList:
+    class NodeL:
+        def __init__(self, data):
+            self.item = data
+            self.next = None
+
+    def __init__(self):
+        self._topPtr = None
+        self._N = 0
+
+    def isEmpty(self):
+        return (self._topPtr == None)</pre>
+    <div>
+      <ul>
+        <li><b>NodeL</b> เป็น <span class="term">nested class</span> (class ซ้อนใน class) ใช้เป็นโหนดของ linked list มี <span class="k">item</span> (ข้อมูล) และ <span class="k">next</span> (ตัวชี้ไปโหนดถัดไป)</li>
+        <li><span class="k">_topPtr</span> ชี้โหนดบนสุด เริ่มต้น None = ว่าง</li>
+        <li><span class="k">_N</span> นับจำนวนสมาชิก เพื่อให้ size() ตอบได้ใน O(1) ไม่ต้องเดินนับ</li>
+        <li>ขีดล่างนำหน้า (<span class="k">_topPtr</span>) เป็นธรรมเนียมของ Python ว่า “ใช้ภายใน class อย่าแตะจากข้างนอก”</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SLIDE 13 ================= -->
+<section class="slide" data-p="13" data-toc="Python: push / pop แบบ pointer">
+  <h2>Python: push() และ pop() แบบ pointer-based</h2>
+  <h3>push: สร้างโหนดใหม่แล้ววางไว้หน้าหัวลิสต์</h3>
+  <pre class="code" data-lang="py" data-label="โค้ดตามสไลด์ 13" data-hl="2">def push(self, newItem):
+    newPtr = self._NodeL(newItem)
+    cur = self._topPtr
+    self._topPtr = newPtr
+    if (cur != None):   #Insert to the empty queue
+        newPtr.next = cur
+    self._N = self._N + 1</pre>
+  <div class="bug"><b class="t">จุดผิด: self._NodeL</b>class ซ้อนชื่อ <span class="k">NodeL</span> (ไม่มีขีดล่าง) ถ้ารันตามสไลด์จะได้ <b>AttributeError: 'StackList' object has no attribute '_NodeL'</b> (ทดลองแล้ว) ต้องแก้เป็น <span class="k">self.NodeL(newItem)</span> หรือ <span class="k">StackList.NodeL(newItem)</span> นอกจากนี้คอมเมนต์ “Insert to the empty queue” คัดลอกมาจากเรื่อง queue และความหมายกลับกัน: บรรทัดนั้นทำงานตอน stack <i>ไม่ว่าง</i></div>
+  <div class="grid2">
+    <div class="card"><h4>ก่อน push(E)</h4>
+      <div class="ll"><span class="lbl">topPtr</span><div class="arrow"></div><div class="node"><span>D</span><span>•</span></div><div class="arrow"></div><div class="node"><span>C</span><span>∅</span></div></div></div>
+    <div class="card"><h4>หลัง push(E)</h4>
+      <div class="ll"><span class="lbl">topPtr</span><div class="arrow"></div><div class="node new"><span>E</span><span>•</span></div><div class="arrow"></div><div class="node"><span>D</span><span>•</span></div><div class="arrow"></div><div class="node"><span>C</span><span>∅</span></div></div></div>
+  </div>
+  <p>สังเกตว่าเงื่อนไข <span class="k">if cur != None</span> ไม่จำเป็น เพราะถ้า stack ว่าง cur เป็น None อยู่แล้ว การตั้ง <span class="k">newPtr.next = None</span> ก็ถูกต้อง จึงเขียนให้สั้นลงได้</p>
+  <pre class="code" data-lang="py" data-label="push ที่แก้และย่อแล้ว">def push(self, newItem):
+    newPtr = self.NodeL(newItem)     # 1) สร้างโหนดใหม่
+    newPtr.next = self._topPtr       # 2) ชี้ไปตัวบนเดิม (ว่างก็ได้ None)
+    self._topPtr = newPtr            # 3) โหนดใหม่กลายเป็นตัวบนสุด
+    self._N = self._N + 1</pre>
+  <div class="warn"><b class="t">ลำดับข้อ 2 และ 3 สลับไม่ได้</b>ถ้าตั้ง topPtr = newPtr ก่อน เราจะไม่มีทางอ้างถึงโหนดบนเดิมอีก ลิสต์ที่เหลือหายไปทั้งหมด</div>
+
+  <h3>pop: สไลด์มีโค้ด 2 แบบ</h3>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="แบบที่ 1 (ผิด)" data-hl="4,6">def pop(self):
+    if (self.isEmpty()):
+        return False
+    self._topPtr = tempPtr.next
+    self._N = self._N - 1
+    return True</pre>
+    <pre class="code" data-lang="py" data-label="แบบที่ 2 (ถูก)" data-hl="4,7">def pop(self):
+    if (self.isEmpty()):
+        return False
+    tempPtr = self._topPtr
+    self._topPtr = tempPtr.next
+    self._N = self._N - 1
+    return tempPtr.item</pre>
+  </div>
+  <ul>
+    <li>แบบที่ 1 ใช้ <span class="k">tempPtr</span> โดยไม่เคยกำหนดค่า จะเกิด <b>NameError</b> และคืนแค่ True ไม่ได้คืนข้อมูลที่ pop ออก</li>
+    <li>แบบที่ 2 ถูกต้อง: จำโหนดบนสุดไว้ใน tempPtr → ขยับ topPtr ไปโหนดถัดไป → คืน item ของโหนดที่เอาออก (Python เก็บกวาดโหนดเก่าเองด้วย garbage collector)</li>
+    <li>ข้อสังเกต: เมื่อว่างแล้วคืน <span class="k">False</span> อาจสับสนกับข้อมูลที่เป็น False จริงๆ ใช้ <span class="k">None</span> (ให้ตรงกับ getTop) หรือ raise exception จะชัดกว่า</li>
+  </ul>
+  <p>ลองใช้งาน stack แบบ linked list ด้านล่าง สังเกตว่าโหนดใหม่ไปอยู่ <b>ซ้ายสุด</b> (หัวลิสต์) เสมอ และไม่มีวันเต็ม</p>
+  <div data-widget="stack" data-mode="linked"></div>
+</section>
+
+<!-- ================= SLIDE 14 ================= -->
+<section class="slide" data-p="14" data-toc="Python: getTop / display">
+  <h2>Python: getTop() และ display()</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="สไลด์ 14">def getTop(self):
+    if (self.isEmpty()):
+        return None
+    # (สไลด์เว้นไว้ให้เขียนต่อ)
+
+def display(self):
+    if not(self.isEmpty()):
+        # queue is not empty; remove front
+        tempPtr = self._topPtr
+        print(tempPtr.item, end =" ")
+        while(tempPtr.next != None) : #special case
+            tempPtr = tempPtr.next
+            print(tempPtr.item, end =" ")</pre>
+    <div>
+      <p><b>getTop</b> ในสไลด์ยังไม่เสร็จ ถ้าไม่ว่างต้องคืนข้อมูลของโหนดบนสุด</p>
+      <details class="answer"><summary>เฉลย getTop()</summary>
+        <pre class="code" data-lang="py">def getTop(self):
+    if (self.isEmpty()):
+        return None
+    return self._topPtr.item</pre>
+      </details>
+      <p><b>display</b> เดินจากหัวลิสต์ไปจนสุด พิมพ์ทุกตัว จึงได้ลำดับ “บนสุด → ล่างสุด” คอมเมนต์ “remove front” คัดลอกมาจากเรื่อง queue ฟังก์ชันนี้ไม่ได้ลบอะไรเลย</p>
+    </div>
+  </div>
+  <p>display เขียนให้สั้นและพิมพ์ขึ้นบรรทัดใหม่ตอนจบได้แบบนี้</p>
+  <pre class="code" data-lang="py" data-label="display แบบกระชับ">def display(self):
+    tempPtr = self._topPtr
+    while tempPtr != None:
+        print(tempPtr.item, end=" ")
+        tempPtr = tempPtr.next
+    print()                          # ขึ้นบรรทัดใหม่</pre>
+  <details class="answer"><summary>โค้ด StackList ฉบับเต็ม (รันได้จริง)</summary>
+    <pre class="code" data-lang="py" data-label="StackList ฉบับสมบูรณ์">class StackList:
+    class NodeL:
+        def __init__(self, data):
+            self.item = data
+            self.next = None
+
+    def __init__(self):
+        self._topPtr = None
+        self._N = 0
+
+    def isEmpty(self):
+        return self._topPtr == None
+
+    def size(self):
+        return self._N
+
+    def push(self, newItem):
+        newPtr = self.NodeL(newItem)
+        newPtr.next = self._topPtr
+        self._topPtr = newPtr
+        self._N = self._N + 1
+
+    def pop(self):
+        if self.isEmpty():
+            return None
+        tempPtr = self._topPtr
+        self._topPtr = tempPtr.next
+        self._N = self._N - 1
+        return tempPtr.item
+
+    def getTop(self):
+        if self.isEmpty():
+            return None
+        return self._topPtr.item
+
+    def display(self):
+        tempPtr = self._topPtr
+        while tempPtr != None:
+            print(tempPtr.item, end=" ")
+            tempPtr = tempPtr.next
+        print()</pre>
+  </details>
+</section>
+
+<!-- ================= SLIDE 15 ================= -->
+<section class="slide" data-p="15" data-toc="ตัวอย่างเรียกใช้และผลลัพธ์">
+  <h2>ตัวอย่างการเรียกใช้ StackList</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="สไลด์ 15">L = StackList()
+L.push(10)
+L.display()
+L.push(20)
+L.display()
+L.push(30)
+L.display()
+print("pop", L.pop())
+print("Top", L.getTop())
+L.push(40)
+L.display()
+print("Top", L.getTop())
+print("pop", L.pop())
+print("Top", L.getTop())
+L.display()</pre>
+    <pre class="code" data-lang="out" data-label="ผลลัพธ์ (ใช้ display แบบกระชับ)">10
+20 10
+30 20 10
+pop 30
+Top 20
+40 20 10
+Top 40
+pop 40
+Top 20
+20 10</pre>
+  </div>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>คำสั่ง</th><th>stack (บน → ล่าง)</th><th>อธิบาย</th></tr>
+    <tr><td class="code">push 10, 20, 30</td><td class="code">30 20 10</td><td>ตัวที่ใส่ล่าสุดอยู่หน้าสุดเสมอ</td></tr>
+    <tr><td class="code">pop()</td><td class="code">20 10</td><td>เอา 30 (บนสุด) ออก</td></tr>
+    <tr><td class="code">getTop()</td><td class="code">20 10</td><td>ดู 20 เฉยๆ ไม่เอาออก</td></tr>
+    <tr><td class="code">push(40)</td><td class="code">40 20 10</td><td>40 กลายเป็นบนสุด</td></tr>
+    <tr><td class="code">pop()</td><td class="code">20 10</td><td>40 เข้าทีหลังสุดจึงออกก่อน (LIFO)</td></tr>
+  </table></div>
+  <div class="warn"><b class="t">ระวัง: ผลลัพธ์จริงของโค้ดในสไลด์</b>display() ในสไลด์ 14 ใช้ <span class="k">end=" "</span> และไม่มี print() ปิดท้าย ผลลัพธ์จึงต่อกันบนบรรทัดเดียว ถ้ารันจริงจะได้
+<pre class="code" data-lang="out">10 20 10 30 20 10 pop 30
+Top 20
+40 20 10 Top 40
+pop 40
+Top 20
+20 10</pre>
+  (ทดลองรันแล้ว) ผลลัพธ์แยกบรรทัดแบบในสไลด์จะได้ก็ต่อเมื่อเพิ่ม <span class="k">print()</span> ท้าย display</div>
+</section>
+
+<!-- ================= SLIDE 16 ================= -->
+<section class="slide" data-p="16" data-toc="ประสิทธิภาพและข้อจำกัด">
+  <h2>Performance and Limitations</h2>
+  <p>ให้ <b>n</b> คือจำนวนสมาชิกใน stack</p>
+  <div class="grid2">
+    <div class="card"><h4>ประสิทธิภาพ</h4>
+      <ul class="small">
+        <li><b>พื้นที่ (Space):</b> O(n)</li>
+        <li><b>เวลาต่อคำสั่ง:</b> O(1) ทุกคำสั่ง เพราะ push / pop / top แตะแค่ตัวบนสุด ไม่ต้องวนลูปเลย</li>
+      </ul></div>
+    <div class="card"><h4>ข้อจำกัด (ของแบบอาร์เรย์ขนาดคงที่)</h4>
+      <ul class="small">
+        <li>ต้องกำหนดขนาดสูงสุดไว้ก่อน และเปลี่ยนไม่ได้</li>
+        <li>ต้องจัดการกรณี push ตอนเต็ม (FullStackException) ซึ่งเป็นข้อจำกัดจากการสร้าง ไม่ใช่จาก ADT</li>
+      </ul></div>
+  </div>
+  <h3>เปรียบเทียบ 3 วิธีสร้าง</h3>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th></th><th>อาร์เรย์ขนาดคงที่</th><th>Growable array</th><th>Linked list</th></tr>
+    <tr><td>push</td><td class="c good">O(1)</td><td class="c">O(1) เฉลี่ย (บางครั้ง O(n) ตอนขยาย)</td><td class="c good">O(1)</td></tr>
+    <tr><td>pop / top / size / isEmpty</td><td class="c good">O(1)</td><td class="c good">O(1)</td><td class="c good">O(1)</td></tr>
+    <tr><td>เต็มได้ไหม</td><td class="c bad">ได้</td><td class="c good">ไม่</td><td class="c good">ไม่ (จนหน่วยความจำหมด)</td></tr>
+    <tr><td>พื้นที่</td><td class="c">จองเต็ม MAX เสมอ</td><td class="c">อาจเหลือช่องว่างไม่เกินราวครึ่งหนึ่ง (แบบ doubling)</td><td class="c">ตามจริง แต่ทุกโหนดเสียที่เก็บ pointer เพิ่ม</td></tr>
+  </table></div>
+</section>
+
+<!-- ================= SLIDE 17 ================= -->
+<section class="slide" data-p="17" data-toc="Computing Spans: นิยาม">
+  <h2>ตัวอย่างการใช้ Stack: Computing Spans</h2>
+  <p>สไลด์ 17–20 แสดงว่า stack ไม่ได้เป็นแค่โครงสร้างข้อมูลให้เรียกใช้ตรงๆ แต่ใช้เป็น <b>ตัวช่วย (auxiliary data structure)</b> ในอัลกอริทึมเพื่อทำให้เร็วขึ้นได้</p>
+  <div class="key"><b class="t">นิยาม span</b>กำหนดอาร์เรย์ X ค่า <span class="k">S[i]</span> (span ของ X[i]) คือจำนวนสมาชิกที่ <b>ติดกันมากที่สุด</b> นับย้อนจากตำแหน่ง i ลงไป (นับรวมตัว X[i] เองด้วย) ที่ทุกตัว <b>≤ X[i]</b></div>
+  <div class="fig">
+    <svg viewBox="0 6 460 224" width="100%" style="max-width:520px">
+      <line x1="20" y1="180" x2="440" y2="180" style="stroke:var(--ink2)"/>
+      <g class="growbar"><rect x="40" y="48" width="44" height="132" rx="4" style="fill:var(--acc)" opacity=".85"/></g>
+      <g class="growbar"><rect x="120" y="114" width="44" height="66" rx="4" style="fill:var(--acc)" opacity=".85"/></g>
+      <g class="growbar"><rect x="200" y="92" width="44" height="88" rx="4" style="fill:var(--acc)" opacity=".85"/></g>
+      <g class="growbar"><rect x="280" y="70" width="44" height="110" rx="4" style="fill:var(--acc)" opacity=".85"/></g>
+      <g class="growbar"><rect x="360" y="136" width="44" height="44" rx="4" style="fill:var(--acc)" opacity=".85"/></g>
+      <text x="62" y="42" text-anchor="middle" class="svgtxt" font-weight="700">6</text><text x="142" y="108" text-anchor="middle" class="svgtxt" font-weight="700">3</text><text x="222" y="86" text-anchor="middle" class="svgtxt" font-weight="700">4</text><text x="302" y="64" text-anchor="middle" class="svgtxt" font-weight="700">5</text><text x="382" y="130" text-anchor="middle" class="svgtxt" font-weight="700">2</text>
+      <text x="62" y="196" text-anchor="middle" class="svgmut">i=0</text><text x="142" y="196" text-anchor="middle" class="svgmut">i=1</text><text x="222" y="196" text-anchor="middle" class="svgmut">i=2</text><text x="302" y="196" text-anchor="middle" class="svgmut">i=3</text><text x="382" y="196" text-anchor="middle" class="svgmut">i=4</text>
+      <line x1="324" y1="34" x2="120" y2="34" style="stroke:var(--ok)" stroke-width="3"/><line x1="120" y1="28" x2="120" y2="40" style="stroke:var(--ok)" stroke-width="3"/><line x1="324" y1="28" x2="324" y2="40" style="stroke:var(--ok)" stroke-width="3"/>
+      <text x="222" y="26" text-anchor="middle" style="fill:var(--ok);font-size:12px;font-weight:700">span ของ X[3]=5 คือ 3 (5, 4, 3)</text>
+      <text x="62" y="218" text-anchor="middle" class="svgtxt">S=1</text><text x="142" y="218" text-anchor="middle" class="svgtxt">S=1</text><text x="222" y="218" text-anchor="middle" class="svgtxt">S=2</text><text x="302" y="218" text-anchor="middle" class="svgtxt">S=3</text><text x="382" y="218" text-anchor="middle" class="svgtxt">S=1</text>
+    </svg>
+    <figcaption>ตัวอย่างในสไลด์: X = [6, 3, 4, 5, 2] ได้ S = [1, 1, 2, 3, 1]</figcaption>
+  </div>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>i</th><th>X[i]</th><th>มองย้อนไปทางซ้าย</th><th>S[i]</th></tr>
+    <tr><td>0</td><td>6</td><td>ไม่มีตัวก่อนหน้า นับแค่ตัวเอง</td><td><b>1</b></td></tr>
+    <tr><td>1</td><td>3</td><td>6 &gt; 3 หยุดทันที</td><td><b>1</b></td></tr>
+    <tr><td>2</td><td>4</td><td>3 ≤ 4 ✓ แล้ว 6 &gt; 4 หยุด</td><td><b>2</b></td></tr>
+    <tr><td>3</td><td>5</td><td>4 ≤ 5 ✓, 3 ≤ 5 ✓ แล้ว 6 &gt; 5 หยุด</td><td><b>3</b></td></tr>
+    <tr><td>4</td><td>2</td><td>5 &gt; 2 หยุดทันที</td><td><b>1</b></td></tr>
+  </table></div>
+  <div class="ex"><b class="t">ใช้ทำอะไร?</b>ใช้ในการวิเคราะห์การเงิน ถ้า X คือราคาหุ้นรายวัน span ของวันนี้คือ “ราคาวันนี้สูงกว่าหรือเท่ากับราคาย้อนหลังติดต่อกันกี่วัน” ถ้า span มากกว่าหรือเท่ากับจำนวนวันทำการใน 52 สัปดาห์ แปลว่าราคาวันนี้คือ <b>จุดสูงสุดในรอบ 52 สัปดาห์ (52-week high)</b></div>
+</section>
+
+<!-- ================= SLIDE 18 ================= -->
+<section class="slide" data-p="18" data-toc="spans1: O(n²)">
+  <h2>วิธีตรงไปตรงมา: spans1 ใช้เวลา O(n²)</h2>
+  <p>สำหรับทุกตำแหน่ง i ให้นับถอยหลังทีละช่องจนกว่าจะเจอค่าที่มากกว่า X[i] หรือหลุดขอบอาร์เรย์</p>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>Algorithm spans1(X, n)</th><th># ครั้ง (กรณีแย่สุด)</th></tr>
+    <tr><td class="code">S ← new array of n integers</td><td>n</td></tr>
+    <tr><td class="code">for i ← 0 to n − 1 do</td><td>n</td></tr>
+    <tr><td class="code">    s ← 1</td><td>n</td></tr>
+    <tr><td class="code">    while s ≤ i and X[i − s] ≤ X[i] do</td><td>1 + 2 + … + (n − 1)</td></tr>
+    <tr><td class="code">        s ← s + 1</td><td>1 + 2 + … + (n − 1)</td></tr>
+    <tr><td class="code">    S[i] ← s</td><td>n</td></tr>
+    <tr><td class="code">return S</td><td>1</td></tr>
+  </table></div>
+  <ul>
+    <li><span class="k">s ≤ i</span> กันไม่ให้มองเลยช่อง 0 ไป</li>
+    <li><span class="k">X[i − s] ≤ X[i]</span> ช่องที่อยู่ห่างไป s ช่องยังไม่สูงกว่า ก็นับต่อ</li>
+    <li><b>กรณีแย่สุด</b> คือ X เรียงจากน้อยไปมาก เช่น [1, 2, 3, …, n] ทุกตัวต้องมองย้อนกลับไปจนถึงช่อง 0 ลูป while ทำงาน 0 + 1 + 2 + … + (n − 1) รอบ</li>
+  </ul>
+  <div class="eq">1 + 2 + … + (n − 1) = n(n − 1) / 2 &nbsp;⇒&nbsp; spans1 ใช้เวลา <b>O(n²)</b></div>
+  <pre class="code" data-lang="py" data-label="spans1 ใน Python (ทดสอบแล้ว)">def spans1(X):
+    n = len(X)
+    S = [0] * n
+    for i in range(n):
+        s = 1
+        while s <= i and X[i - s] <= X[i]:
+            s = s + 1
+        S[i] = s
+    return S
+
+print(spans1([6, 3, 4, 5, 2]))   # [1, 1, 2, 3, 1]</pre>
+</section>
+
+<!-- ================= SLIDE 19-20 ================= -->
+<section class="slide" data-p="19-20" data-toc="spans2: ใช้ Stack ได้ O(n)">
+  <h2>ใช้ Stack ช่วย: spans2 เหลือ O(n)</h2>
+  <p><b>ไอเดีย (สไลด์ 19):</b> ใน stack ให้เก็บ <b>index ของแท่งที่ยัง “มองเห็นได้” เมื่อมองย้อนกลับไป</b> แท่งที่ถูกแท่งใหม่ซึ่งสูงกว่าหรือเท่ากันบังแล้ว ไม่มีวันเป็นตัวหยุดให้แท่งไหนในอนาคตอีก จึงทิ้งได้เลย</p>
+  <ol>
+    <li>สแกนอาร์เรย์จากซ้ายไปขวา ให้ i คือตำแหน่งปัจจุบัน</li>
+    <li>pop index ออกจาก stack ไปเรื่อยๆ จนเจอ index j ที่ <span class="k">X[j] &gt; X[i]</span> (หรือ stack ว่าง)</li>
+    <li>ตั้ง <span class="k">S[i] ← i − j</span> (ถ้า stack ว่างแปลว่าไม่มีใครสูงกว่าเลย <span class="k">S[i] ← i + 1</span>)</li>
+    <li>push <b>i</b> ลง stack <span class="small muted">(สไลด์ 19 เขียนว่า “push x” แต่สิ่งที่ push คือ index i ตามสไลด์ 20)</span></li>
+  </ol>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>Algorithm spans2(X, n) (สไลด์ 20)</th><th># ครั้ง</th></tr>
+    <tr><td class="code">S ← new array of n integers</td><td>n</td></tr>
+    <tr><td class="code">A ← new empty stack</td><td>1</td></tr>
+    <tr><td class="code">for i ← 0 to n − 1 do</td><td>n</td></tr>
+    <tr><td class="code">    while (not A.isEmpty() and X[A.top()] ≤ X[i]) do</td><td>n (รวมทุกรอบ)</td></tr>
+    <tr><td class="code">        j ← A.pop()</td><td>n (รวมทุกรอบ)</td></tr>
+    <tr><td class="code">    if A.isEmpty() then</td><td>n</td></tr>
+    <tr><td class="code">        S[i] ← i + 1</td><td>n</td></tr>
+    <tr><td class="code">    else</td><td></td></tr>
+    <tr><td class="code">        S[i] ← i − A.top()</td><td>n</td></tr>
+    <tr><td class="code">    A.push(i)</td><td>n</td></tr>
+    <tr><td class="code">return S</td><td>1</td></tr>
+  </table></div>
+  <p>กด <b>ก้าวถัดไป</b> เพื่อดูทีละขั้น แท่งสีเข้มคือแท่งปัจจุบัน แท่งสีอ่อนคือ index ที่อยู่ใน stack สีแดงคือแท่งที่กำลังถูก pop ทิ้ง ลองเปลี่ยน X เป็นค่าอื่น เช่น 1, 2, 3, 4, 5, 6 แล้วนับจำนวน pop ดู</p>
+  <div data-widget="spans" data-x="6, 3, 4, 5, 2"></div>
+  <div class="key"><b class="t">ทำไมเป็น O(n) ทั้งที่มี while ซ้อนใน for?</b>นับรวมทั้งอัลกอริทึม แต่ละ index ถูก <b>push เข้า stack ครั้งเดียว</b> และถูก <b>pop ออกได้ไม่เกินหนึ่งครั้ง</b> ดังนั้นคำสั่งในลูป while ทำงานรวมกันทุกรอบของ for ไม่เกิน n ครั้ง เวลาทั้งหมดจึงเป็น O(n) + O(n) = <b>O(n)</b> การนับแบบ “รวมทั้งหมดแล้วเฉลี่ย” นี้เรียกว่า <span class="term">amortized analysis</span></div>
+  <pre class="code" data-lang="py" data-label="spans2 ใน Python (ทดสอบแล้ว)">def spans2(X):
+    n = len(X)
+    S = [0] * n
+    A = []                                  # stack เก็บ index
+    for i in range(n):
+        while A and X[A[-1]] <= X[i]:       # top ไม่สูงกว่า → ทิ้ง
+            A.pop()
+        S[i] = i + 1 if not A else i - A[-1]
+        A.append(i)                         # push index i
+    return S
+
+print(spans2([6, 3, 4, 5, 2]))              # [1, 1, 2, 3, 1]
+print(spans2([6, 3, 4, 1, 2, 3, 5, 4]))     # [1, 1, 2, 1, 2, 3, 6, 1]</pre>
+</section>
+
+<!-- ================= SLIDE 21 ================= -->
+<section class="slide" data-p="21" data-toc="Growable Array-based Stack">
+  <h2>Growable Array-based Stack: อาร์เรย์ที่ขยายได้</h2>
+  <p>แทนที่จะ throw exception ตอนอาร์เรย์เต็ม ให้ <b>สร้างอาร์เรย์ใหม่ที่ใหญ่กว่า</b> คัดลอกข้อมูลเดิมไปทั้งหมด แล้วใช้อาร์เรย์ใหม่แทน</p>
+  <div class="codegrid">
+    <pre class="code" data-lang="pseudo" data-label="สไลด์ 21" data-hl="2-6">Algorithm push(o)
+  if t = S.length − 1 then
+    A ← new array of size …
+    for i ← 0 to t do
+      A[i] ← S[i]
+    S ← A
+  t ← t + 1
+  S[t] ← o</pre>
+    <div>
+      <p>คำถามสำคัญคือ <b>อาร์เรย์ใหม่ควรใหญ่แค่ไหน?</b></p>
+      <ul>
+        <li><b>Incremental strategy:</b> เพิ่มขนาดทีละค่าคงที่ c (เช่น +4 ช่อง)</li>
+        <li><b>Doubling strategy:</b> เพิ่มขนาดเป็น 2 เท่า</li>
+      </ul>
+      <p class="small">การคัดลอกแต่ละครั้งใช้เวลาเท่ากับจำนวนข้อมูลที่มีอยู่ (O(n)) ยิ่งขยายบ่อยยิ่งเสียเวลาคัดลอกมาก</p>
+    </div>
+  </div>
+  <p>ลองเลื่อนค่า n และ c แล้วเทียบต้นทุนรวมของสองวิธี (ต้นทุน = จำนวน push + จำนวนครั้งที่คัดลอกข้อมูล)</p>
+  <div data-widget="growable"></div>
+  <h3>วิเคราะห์ต้นทุนรวมเมื่อ push n ครั้ง</h3>
+  <div class="grid2">
+    <div class="card"><h4>เพิ่มทีละ c (incremental)</h4>
+      <p class="small">ขยายประมาณ k = n / c ครั้ง แต่ละครั้งคัดลอก c, 2c, 3c, … ตัว</p>
+      <div class="eq">T(n) = n + c(1 + 2 + … + k) ≈ n + n²/(2c)</div>
+      <p class="small">รวม <b>O(n²)</b> เฉลี่ยต่อ push = <b>O(n)</b> เช่น n = 100, c = 4 ต้องคัดลอกรวม 1,200 ครั้ง</p></div>
+    <div class="card"><h4>เพิ่มเป็น 2 เท่า (doubling)</h4>
+      <p class="small">ขยายประมาณ log₂ n ครั้ง คัดลอก 1, 2, 4, 8, … ตัว</p>
+      <div class="eq">T(n) = n + (1 + 2 + 4 + … + 2ᵏ) &lt; n + 2n = 3n</div>
+      <p class="small">รวม <b>O(n)</b> เฉลี่ยต่อ push = <b>O(1)</b> (amortized) เช่น n = 100 คัดลอกรวมแค่ 127 ครั้ง</p></div>
+  </div>
+  <div class="key"><b class="t">สรุป</b>doubling ชนะขาด แม้บาง push จะช้า (ตอนขยาย) แต่เฉลี่ยแล้วทุก push เป็น O(1) list ของ Python ก็ใช้หลักการนี้ คือจองพื้นที่เผื่อเพิ่มตามสัดส่วนของขนาด ทำให้ <span class="k">append()</span> เป็น O(1) แบบเฉลี่ย</div>
+</section>
+
+<!-- ================= SLIDE 22 ================= -->
+<section class="slide" data-p="22" data-toc="Stack ด้วย Python list">
+  <h2>Array-based Stack ด้วย Python list (แบบฝึกเติมคำ)</h2>
+  <p>ใน Python เราไม่ต้องสร้างอาร์เรย์ขยายเองเพราะ <span class="k">list</span> เป็น growable array อยู่แล้ว ใช้ <b>ท้าย list เป็น top</b> ได้เลย</p>
+  <pre class="code" data-lang="py" data-label="สไลด์ 22 (มีช่องว่างให้เติม)" data-hl="18,23">#1. สร้างสแตกว่าง
+def createStack():
+    return []
+
+#2. ตรวจสอบว่าสแตกว่างไหม
+def isEmpty(S):
+    return len(S) == 0
+
+#3. ดูขนาดของสแตก
+def getSize(S):
+    return len(S)
+
+#4. ใส่ข้อมูลลงสแตก (Push) -> ต่อท้าย
+def push(S, data):
+    S.append(data)
+
+#5. นำข้อมูลออกจากสแตก
+def pop(S):
+    if isEmpty(S):
+        return None
+    return ..........
+
+#6. ขอข้อมูล Top แต่ไม่ลบ
+def getTop(S):
+    if len(S) == 0:
+        return None
+    return ..........</pre>
+  <details class="answer"><summary>เฉลยช่องว่าง</summary>
+    <ul>
+      <li>pop: <span class="k">return S.pop()</span> (list.pop() ไม่ใส่ index จะเอาตัวท้ายสุดออกและคืนค่าให้)</li>
+      <li>getTop: <span class="k">return S[-1]</span> (index −1 คือตัวท้ายสุด อ่านอย่างเดียว ไม่ลบ)</li>
+    </ul>
+  </details>
+  <h3>ตัวอย่างการเรียกใช้ในสไลด์</h3>
+  <pre class="code" data-lang="py" data-label="สไลด์ 22" data-hl="1,7-9">actions = createStack():
+push(actions,"A")
+push(actions,"B")
+push(actions,"C")
+print(getSize(actions))
+print(getTop(actions))
+print(pop(action))
+pop(action)
+print(isEmpty(action))</pre>
+  <div class="bug"><b class="t">จุดผิด 2 จุด</b>(1) บรรทัดแรกมี <span class="k">:</span> ต่อท้าย ทำให้เกิด SyntaxError ต้องเป็น <span class="k">actions = createStack()</span> (2) บรรทัด 7–9 พิมพ์ชื่อตัวแปรผิดเป็น <span class="k">action</span> (ไม่มี s) จะเกิด NameError ต้องเป็น <span class="k">actions</span></div>
+  <details class="answer"><summary>ผลลัพธ์เมื่อแก้ทั้ง 2 จุดแล้ว (ทดสอบรันแล้ว)</summary>
+    <pre class="code" data-lang="out">3
+C
+C
+False</pre>
+    <p class="small">ขนาด 3 → ดูตัวบน C → pop ได้ C → pop B ทิ้งโดยไม่พิมพ์ → เหลือ A อยู่ isEmpty จึงเป็น False</p>
+  </details>
+  <div class="warn"><b class="t">อย่าใช้หัว list เป็น top</b><span class="k">S.insert(0, x)</span> และ <span class="k">S.pop(0)</span> ต้องเลื่อนสมาชิกทุกตัวไปหนึ่งช่อง ใช้เวลา O(n) ส่วน <span class="k">append()</span> และ <span class="k">pop()</span> ที่ท้ายเป็น O(1) (เฉลี่ย)</div>
+</section>
+
+<!-- ================= EXTRA ================= -->
+<section class="slide" data-label="เสริม" data-toc="เสริม: Stack ใช้ทำอะไรได้อีก">
+  <h2>เสริม: Stack อยู่รอบตัวเรา</h2>
+  <div class="grid2">
+    <div class="card"><h4>↩️ Undo ในโปรแกรม</h4><p class="small">ทุกการแก้ไขถูก push ลง stack กด Undo = pop การแก้ไขล่าสุดออกมาย้อนกลับ</p></div>
+    <div class="card"><h4>🌐 ปุ่ม Back ของเว็บเบราว์เซอร์</h4><p class="small">หน้าเว็บที่เคยเข้าถูก push ไว้ กด Back = pop หน้าล่าสุด</p></div>
+    <div class="card"><h4>📞 Call stack</h4><p class="small">เมื่อฟังก์ชัน A เรียก B และ B เรียก C ระบบ push ข้อมูลการเรียกแต่ละครั้ง C ทำเสร็จก่อนแล้วจึงกลับไป B และ A (recursion ลึกเกินไปจึงเกิด “stack overflow”)</p></div>
+    <div class="card"><h4>🧮 ตรวจวงเล็บ / คำนวณนิพจน์</h4><p class="small">คอมไพเลอร์ใช้ stack ตรวจว่าวงเล็บ ( [ { ปิดครบและถูกคู่ และใช้แปลงหรือคำนวณนิพจน์แบบ postfix</p></div>
+  </div>
+  <h3>ลองดู: ตรวจวงเล็บด้วย stack</h3>
+  <p>หลักการ: อ่านทีละตัว เจอวงเล็บเปิดให้ push เจอวงเล็บปิดให้ pop ตัวบนออกมาเทียบ ต้องเป็นคู่กันพอดี และเมื่ออ่านจบ stack ต้องว่าง</p>
+  <div data-widget="brackets"></div>
+</section>
+
+<section class="slide" data-label="ทบทวน" data-toc="สรุปทั้งบท">
+  <h2>สรุปทั้งบท (Cheat sheet)</h2>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>หัวข้อ</th><th>ใจความสำคัญ</th></tr>
+    <tr><td>Stack ADT</td><td>LIFO; push, pop, top, size, isEmpty; error เมื่อ pop/top ตอนว่าง</td></tr>
+    <tr><td>Array-based</td><td>t = index ตัวบน (ว่าง = −1), size = t + 1, push: t += 1 แล้วเขียน, pop: อ่านแล้ว t −= 1, เต็มเมื่อ t = N − 1</td></tr>
+    <tr><td>Pointer-based</td><td>topPtr = หัวลิสต์; push: new.next = top, top = new; pop: temp = top, top = temp.next</td></tr>
+    <tr><td>ประสิทธิภาพ</td><td>ทุกคำสั่ง O(1), พื้นที่ O(n)</td></tr>
+    <tr><td>Spans</td><td>spans1 O(n²); spans2 ใช้ stack เก็บ index ที่ยังมองเห็น แต่ละ index push/pop ไม่เกินครั้งเดียว → O(n)</td></tr>
+    <tr><td>Growable</td><td>เพิ่มทีละ c → รวม O(n²); เพิ่ม 2 เท่า → รวม O(n), เฉลี่ย O(1) ต่อ push</td></tr>
+    <tr><td>Python</td><td>ใช้ list: append() = push, pop() = pop, S[-1] = top</td></tr>
+  </table></div>
+  <div class="glossary">
+    <div><b>LIFO</b> Last-In First-Out เข้าทีหลังออกก่อน</div>
+    <div><b>top</b> ตำแหน่ง/สมาชิกบนสุดของ stack</div>
+    <div><b>EmptyStackException</b> ข้อผิดพลาดเมื่อ pop หรือ top ตอน stack ว่าง</div>
+    <div><b>FullStackException</b> ข้อผิดพลาดเมื่อ push ตอนอาร์เรย์เต็ม</div>
+    <div><b>topPtr</b> ตัวชี้ไปยังโหนดบนสุดใน pointer-based stack</div>
+    <div><b>Span</b> จำนวนสมาชิกติดกันย้อนหลัง (รวมตัวเอง) ที่ ≤ ค่าปัจจุบัน</div>
+    <div><b>Amortized</b> ต้นทุนเฉลี่ยต่อคำสั่งเมื่อนับรวมลำดับคำสั่งทั้งหมด</div>
+    <div><b>Growable array</b> อาร์เรย์ที่สร้างใหม่ให้ใหญ่ขึ้นเมื่อเต็ม</div>
+  </div>
+</section>
+
+<section class="slide" data-label="แบบทดสอบ" data-toc="แบบทดสอบท้ายบท">
+  <h2>แบบทดสอบท้ายบท (กดเลือกคำตอบ)</h2>
+  <div class="quiz">
+    <div class="q" data-ans="1"><p>1) stack แบบอาร์เรย์ (แก้แล้ว) มี MAXSIZE = 8 และตอนนี้ t = 7 ถ้าเรียก push(x) จะเกิดอะไรขึ้น?</p><div class="opts"><button>t กลายเป็น 8 แล้วเก็บ x</button><button>แจ้งว่า stack เต็ม (FullStackException)</button><button>อาร์เรย์ขยายเองอัตโนมัติ</button></div><div class="why">t = 7 = MAXSIZE − 1 แปลว่าช่องสุดท้ายถูกใช้แล้ว stack เต็ม</div></div>
+    <div class="q" data-ans="0"><p>2) push(1), push(2), pop(), push(3), push(4), pop(), pop() ค่าที่ pop ได้ตามลำดับคือ?</p><div class="opts"><button>2, 4, 3</button><button>1, 3, 4</button><button>2, 3, 4</button><button>4, 3, 2</button></div><div class="why">[1,2] pop→2 เหลือ [1] → [1,3,4] pop→4, pop→3</div></div>
+    <div class="q" data-ans="2"><p>3) stack แบบ linked list ควรทำ push/pop ที่ตำแหน่งใด?</p><div class="opts"><button>ท้ายลิสต์ เพราะใกล้ None</button><button>กลางลิสต์</button><button>หัวลิสต์ (topPtr) เพราะทำได้ O(1)</button></div><div class="why">ลบที่ท้ายของ singly linked list ต้องหาโหนดก่อนหน้า ใช้ O(n)</div></div>
+    <div class="q" data-ans="0"><p>4) span ของ X = [2, 4, 3, 5, 1] คือข้อใด?</p><div class="opts"><button>[1, 2, 1, 4, 1]</button><button>[1, 1, 1, 4, 1]</button><button>[1, 2, 1, 3, 1]</button><button>[0, 1, 0, 3, 0]</button></div><div class="why">4 ≥ 2 → 2; 3 &lt; 4 → 1; 5 ≥ 3, 4, 2 → 4; 1 → 1</div></div>
+    <div class="q" data-ans="1"><p>5) ทำไม spans2 เป็น O(n) ทั้งที่มีลูป while ซ้อนใน for?</p><div class="opts"><button>เพราะ while ทำงานแค่ครั้งเดียวในทุกรอบ</button><button>เพราะแต่ละ index ถูก push 1 ครั้ง และ pop ได้ไม่เกิน 1 ครั้ง รวมแล้ว while ทำงานไม่เกิน n ครั้ง</button><button>เพราะ stack ทำงาน O(log n)</button></div><div class="why">นับรวมทั้งอัลกอริทึม (amortized) ไม่ใช่นับคูณกันแบบลูปซ้อนทั่วไป</div></div>
+    <div class="q" data-ans="0"><p>6) growable stack แบบ doubling มีต้นทุนเฉลี่ยต่อ push (amortized) เท่าใด?</p><div class="opts"><button>O(1)</button><button>O(log n)</button><button>O(n)</button></div><div class="why">ต้นทุนรวม n push น้อยกว่า 3n จึงเฉลี่ย O(1)</div></div>
+    <div class="q" data-ans="2"><p>7) ใช้ Python list เป็น stack ควรเลือกแบบใด?</p><div class="opts"><button>push ด้วย insert(0, x) และ pop ด้วย pop(0)</button><button>push ด้วย append(x) และ pop ด้วย pop(0)</button><button>push ด้วย append(x) และ pop ด้วย pop()</button></div><div class="why">ทำงานที่ท้าย list ทั้งคู่ จึงเป็น O(1) และยังเป็น LIFO (pop(0) จะกลายเป็น queue)</div></div>
+  </div>
+</section>
+
+<section class="slide" data-label="อ้างอิง" data-toc="อ้างอิง">
+  <h2>อ้างอิง</h2>
+  <ol class="reflist">
+    <li>เอกสารประกอบการสอน CS252 บทที่ 4 “Stacks Part 2” (<a href="../252Ch4Stacks_2.pdf" target="_blank">252Ch4Stacks_2.pdf</a>) สไลด์ 1–22</li>
+    <li>M. T. Goodrich, R. Tamassia, M. H. Goldwasser, <i>Data Structures and Algorithms in Python</i>, Wiley, 2013, บทที่ 6.1 Stacks (Stack ADT, array-based stack ด้วย list, matching parentheses) และ 5.3 Dynamic Arrays and Amortization</li>
+    <li>M. T. Goodrich, R. Tamassia, <i>Data Structures and Algorithms in Java</i>, Wiley, บทว่าด้วย Stacks และ Array Lists (ตัวอย่าง Computing Spans, growable array-based stack: incremental vs doubling)</li>
+    <li>M. A. Weiss, <i>Data Structures and Algorithm Analysis in C</i>, 2nd ed., Addison-Wesley, 1997, บทที่ 3.3 The Stack ADT (linked list / array implementation, balancing symbols)</li>
+    <li>Python Documentation, “Using Lists as Stacks”: <a href="https://docs.python.org/3/tutorial/datastructures.html#using-lists-as-stacks" target="_blank" rel="noopener">docs.python.org/3/tutorial/datastructures.html</a></li>
+    <li>Python Wiki, “TimeComplexity” (ต้นทุนของ list.append / pop / insert): <a href="https://wiki.python.org/moin/TimeComplexity" target="_blank" rel="noopener">wiki.python.org/moin/TimeComplexity</a></li>
+    <li>VisuAlgo, Stack (ภาพเคลื่อนไหว push/pop): <a href="https://visualgo.net/en/list" target="_blank" rel="noopener">visualgo.net/en/list</a> (เลือกแท็บ Stack)</li>
+  </ol>
+</section>
+
+</div></main></div>
+<script src="assets/common.js"></script>
+<script src="assets/w-core.js"></script>
+<script src="assets/w-sq.js"></script>
+</body>
+</html>

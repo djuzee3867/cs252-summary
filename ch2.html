@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 2 Analysis of Algorithms — สรุป CS252</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="c2" data-ch="ch2">
+<div class="layout">
+<aside class="sidebar"><h4>สารบัญตามสไลด์</h4><ul class="toc"></ul></aside>
+<main><div class="wrap">
+
+<div class="hero">
+  <svg class="deco" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="6"><path d="M20 180 C80 175 120 120 180 20"/><path d="M20 180 L180 120"/><path d="M20 20v160h160"/></svg>
+  <div class="kicker">บทที่ 2 · ไฟล์ 252Ch2Analysis (1).pdf · 33 สไลด์</div>
+  <h1>Analysis of Algorithms (การวิเคราะห์อัลกอริทึม)</h1>
+  <p>เราจะวัดว่าอัลกอริทึมไหน “เร็วกว่า” ได้อย่างไร โดยไม่ขึ้นกับเครื่องหรือภาษา บทนี้สอนให้นับจำนวนคำสั่ง เขียนเป็นฟังก์ชัน T(n) แล้วสรุปด้วย <b>Big-O notation</b> ซึ่งจะใช้ในทุกบทต่อจากนี้</p>
+  <div class="meta"><span>⏱ อ่านประมาณ 60 นาที</span><span>▶ ตัวจำลอง 11 ตัว</span><span>✏️ มีเฉลยแบบฝึกหัด Function5</span></div>
+</div>
+<div class="learn">
+  <div><b>อธิบาย</b> time complexity, space complexity และ best / average / worst case</div>
+  <div><b>นับ</b> primitive operations ทีละบรรทัด แล้วเขียนเป็น T(n)</div>
+  <div><b>ลดรูป</b> T(n) เป็น Big-O ด้วย 2 กฎ: ตัดพจน์ต่ำ ตัดค่าคงที่</div>
+  <div><b>วิเคราะห์</b> loop, nested loop, sequential, if-else และลูปหารครึ่ง (log n)</div>
+</div>
+
+<!-- ================= SLIDE 1 ================= -->
+<section class="slide" data-p="1" data-toc="หน้าปก: Analysis of Algorithms">
+  <h2>หน้าปก: Analysis of Algorithms</h2>
+  <p>บทนี้เป็นเนื้อหาลำดับที่ 2 ของวิชา CS252 (ชื่อไฟล์คือ <span class="k">252Ch2Analysis</span>) แม้ในหน้าปกของสไลด์จะเขียนว่า “Chapter 1” ก็ตาม เนื้อหาทั้งหมดว่าด้วยการ <b>วิเคราะห์อัลกอริทึม</b> ว่าใช้ “เวลา” และ “หน่วยความจำ” มากน้อยแค่ไหน</p>
+  <div class="analogy"><b class="t">ทำไมต้องวิเคราะห์?</b>สมมติมีเส้นทางไปมหาวิทยาลัย 2 เส้น ถ้าจะรู้ว่าเส้นไหนเร็วกว่า วิธีหนึ่งคือขับจริงแล้วจับเวลา แต่ผลจะขึ้นกับรถ คนขับ และรถติด วิธีที่ดีกว่าคือดู “ระยะทาง” และ “จำนวนไฟแดง” ซึ่งไม่ขึ้นกับรถคันไหน การวิเคราะห์อัลกอริทึมก็คือการหา “ระยะทาง” ของโปรแกรมนั่นเอง</div>
+  <p><b>Prerequisite:</b> 204114 หรือ 204215 หรือ 204216 หรือ 204217 หรือ 204219 (พื้นฐานการเขียนโปรแกรม) ถ้าเข้าใจ <span class="k">for</span>, <span class="k">while</span> และ <span class="k">range()</span> ของ Python ก็พร้อมสำหรับบทนี้</p>
+</section>
+
+<!-- ================= SLIDE 2 ================= -->
+<section class="slide" data-p="2" data-toc="Algorithm และปัญหาเชิงคำนวณ">
+  <h2>Algorithms (อัลกอริทึม) และปัญหาเชิงคำนวณ</h2>
+  <div class="key"><b class="t">นิยาม (จากสไลด์)</b>An algorithm is a step-by-step procedure for solving a problem in a finite amount of time. หรือ “อัลกอริทึมคือขั้นตอนทีละขั้นที่ใช้แก้ปัญหาให้เสร็จได้ภายในเวลาจำกัด”</div>
+  <p><span class="term">Computational problem</span> คือปัญหาที่ระบุชัดเจนว่ารับ input แบบไหน และต้องการ output แบบไหน ตัวอย่างในสไลด์:</p>
+  <div class="grid3">
+    <div class="card"><h4>จัดการข้อมูล</h4><p class="small">Sorting (เรียงลำดับ), Searching (ค้นหา), Partitioning (แบ่งกลุ่ม)</p></div>
+    <div class="card"><h4>คณิตศาสตร์</h4><p class="small">Matrix multiplication, Prime number testing, Random number generation</p></div>
+    <div class="card"><h4>กราฟ</h4><p class="small">Minimum spanning tree, Graph coloring</p></div>
+  </div>
+  <h3>ตัวอย่าง: ปัญหาการเรียงลำดับข้อมูล (Sorting problem)</h3>
+  <ul>
+    <li><b>Input:</b> ลำดับข้อมูล n ตัว ⟨a<sub>1</sub>, a<sub>2</sub>, …, a<sub>n</sub>⟩</li>
+    <li><b>Output:</b> การเรียงสับเปลี่ยน (permutation) ⟨a'<sub>1</sub>, a'<sub>2</sub>, …, a'<sub>n</sub>⟩ ของข้อมูลชุดเดิม โดยที่ a'<sub>1</sub> ≤ a'<sub>2</sub> ≤ … ≤ a'<sub>n</sub></li>
+  </ul>
+  <p>ข้อมูลชุดหนึ่งที่ป้อนเข้าไป เช่น ⟨5, 9, 1, 3⟩ เรียกว่า <span class="term">instance</span> ของปัญหา ดูแอนิเมชันด้านล่าง:</p>
+  <div data-widget="machine" data-in="5 9 1 3" data-out="1 3 5 9" data-label="Sorting Algorithm"></div>
+  <div class="tip">สังเกตคำว่า <b>finite amount of time</b> ในนิยาม: ขั้นตอนที่วนไม่รู้จบ (infinite loop) จึงไม่นับเป็นอัลกอริทึม</div>
+</section>
+
+<!-- ================= SLIDE 3 ================= -->
+<section class="slide" data-p="3" data-toc="ความสำคัญของการวิเคราะห์">
+  <h2>ทำไมต้องวิเคราะห์อัลกอริทึม</h2>
+  <ul>
+    <li><b>ปัญหาเดียวแก้ได้หลายวิธี</b> และแต่ละวิธีใช้ทรัพยากรไม่เท่ากัน</li>
+    <li>เช่น จะเก็บข้อมูลด้วย <b>List, Stack หรือ Queue</b> ก็ใช้เวลาในการลบข้อมูลต่างกัน หรือจะเรียงข้อมูลด้วย <b>Insertion Sort</b> หรือ <b>Merge Sort</b> ก็ใช้เวลาต่างกัน</li>
+  </ul>
+  <h3>อัลกอริทึมที่ดีต้องมี 2 อย่าง</h3>
+  <div class="grid2">
+    <div class="card"><h4>✅ Correctness (ถูกต้อง)</h4><p class="small">“for all possible input instances, it halts with the correct output” คือต้องหยุดทำงานและให้คำตอบถูกกับ <b>ทุก</b> input ไม่ใช่แค่ตัวอย่างที่ลองไม่กี่ชุด</p></div>
+    <div class="card"><h4>⚡ Efficient (มีประสิทธิภาพ)</h4><p class="small">วิเคราะห์เพื่อ <b>ทำนาย</b> การใช้ทรัพยากรล่วงหน้า:<br>• Memory → <b>Space complexity</b><br>• Running time → <b>Time complexity</b> (บทนี้เน้นเรื่องนี้)</p></div>
+  </div>
+  <div class="analogy"><b class="t">เปรียบเทียบ</b>สูตรทำอาหารที่ “ถูกต้อง” คือทำออกมาแล้วกินได้และอร่อยทุกครั้ง ส่วนสูตรที่ “มีประสิทธิภาพ” คือใช้เวลาน้อยและใช้ภาชนะน้อย สูตรที่เร็วแต่ทำออกมาไหม้ (ไม่ถูกต้อง) ไม่มีประโยชน์ จึงต้องถูกต้องก่อนแล้วค่อยเร็ว</div>
+</section>
+
+<!-- ================= SLIDE 4 ================= -->
+<section class="slide" data-p="4" data-toc="Space vs Time complexity">
+  <h2>Efficient Algorithm: Space complexity vs Time complexity</h2>
+  <div class="grid2">
+    <div class="card"><h4>🗄️ Space complexity</h4><p class="small">ปริมาณหน่วยความจำที่ใช้ เช่น ในภาษา C <span class="k">int arr[100]</span> ใช้ 4 bytes × 100 = <b>400 bytes</b> (int มักมีขนาด 4 bytes)</p></div>
+    <div class="card"><h4>⏱️ Time complexity</h4><p class="small">เวลาที่โปรแกรมใช้ทำงาน ซึ่งจะวัดเป็น “จำนวนขั้นตอน” เทียบกับขนาด input n</p></div>
+  </div>
+  <h3>ต้องเลือกระหว่างเวลากับหน่วยความจำ (trade-off)</h3>
+  <p>ตัวอย่างในสไลด์: ถ้า n คือขนาดข้อมูลนำเข้า จะเลือก sort แบบไหนดี?</p>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>อัลกอริทึม</th><th>พื้นที่ที่ใช้ (Space)</th><th>เวลา (Time)</th><th>ทำไม</th></tr>
+    <tr><td><b>Merge sort</b></td><td>2n × sizeof(type) <span class="bad">มากกว่า</span></td><td>n log n <span class="good">เร็วกว่า</span></td><td class="small">ต้องมีอาร์เรย์ชั่วคราวอีก n ช่องไว้รวม (merge) ข้อมูล</td></tr>
+    <tr><td><b>Bubble sort</b></td><td>n × sizeof(type) <span class="good">น้อยกว่า</span></td><td>n² <span class="bad">ช้ากว่า</span></td><td class="small">สลับค่าในอาร์เรย์เดิม (in-place) ไม่ต้องจองที่เพิ่ม</td></tr>
+  </table></div>
+  <div class="key"><b class="t">หลักการ</b>“The more time efficiency you have, the less space efficiency you have and vice versa.” ยิ่งอยากเร็ว มักต้องยอมใช้หน่วยความจำมากขึ้น และในทางกลับกัน (เช่น การจำค่าที่เคยคำนวณไว้ใน cache ใช้ที่มากขึ้นแต่เร็วขึ้น)</div>
+  <div class="warn">ในสไลด์พิมพ์ว่า “n long n” ที่ถูกคือ <b>n log n</b> ส่วนคำถาม “4/16 bytes ?” ของจำนวนจริง: ในภาษา C <span class="k">float</span> = 4 bytes, <span class="k">double</span> = 8 bytes (ขนาดจริงขึ้นกับคอมไพเลอร์และเครื่อง) ส่วนใน Python ตัวเลขทุกตัวเป็น object ซึ่งใช้ราว 24–28 bytes</div>
+</section>
+
+<!-- ================= SLIDE 5 ================= -->
+<section class="slide" data-p="5" data-toc="Running Time และ worst case">
+  <h2>Running Time: Best, Average, Worst case</h2>
+  <div class="key"><b class="t">Running time</b>คือเวลาที่อัลกอริทึมใช้ในการเปลี่ยน input ให้เป็น output ที่ต้องการ และ <b>ขึ้นกับขนาดของ input (ค่า n)</b></div>
+  <figure class="fig">
+    <svg viewBox="0 0 520 260" width="520" role="img" aria-label="กราฟแท่งเวลาทำงาน best average worst ตามขนาด input">
+      <g stroke="var(--line)" stroke-width="1">
+        <line x1="60" y1="20" x2="490" y2="20"/><line x1="60" y1="53" x2="490" y2="53"/><line x1="60" y1="87" x2="490" y2="87"/><line x1="60" y1="120" x2="490" y2="120"/><line x1="60" y1="153" x2="490" y2="153"/><line x1="60" y1="187" x2="490" y2="187"/>
+      </g>
+      <line x1="60" y1="220" x2="490" y2="220" style="stroke:var(--ink2)"/>
+      <g class="svgmut" text-anchor="end"><text x="54" y="224">0</text><text x="54" y="191">20</text><text x="54" y="157">40</text><text x="54" y="124">60</text><text x="54" y="91">80</text><text x="54" y="57">100</text><text x="54" y="24">120</text></g>
+      <g style="fill:#16a34a"><rect class="growbar" x="87" y="187" width="20" height="33"/><rect class="growbar" x="187" y="178" width="20" height="42" style="animation-delay:.1s"/><rect class="growbar" x="287" y="170" width="20" height="50" style="animation-delay:.2s"/><rect class="growbar" x="387" y="162" width="20" height="58" style="animation-delay:.3s"/></g>
+      <g style="fill:#2563eb"><rect class="growbar" x="109" y="162" width="20" height="58" style="animation-delay:.15s"/><rect class="growbar" x="209" y="137" width="20" height="83" style="animation-delay:.25s"/><rect class="growbar" x="309" y="120" width="20" height="100" style="animation-delay:.35s"/><rect class="growbar" x="409" y="103" width="20" height="117" style="animation-delay:.45s"/></g>
+      <g style="fill:#dc2626"><rect class="growbar" x="131" y="137" width="20" height="83" style="animation-delay:.3s"/><rect class="growbar" x="231" y="95" width="20" height="125" style="animation-delay:.4s"/><rect class="growbar" x="331" y="62" width="20" height="158" style="animation-delay:.5s"/><rect class="growbar" x="431" y="28" width="20" height="192" style="animation-delay:.6s"/></g>
+      <g class="svgtxt" text-anchor="middle"><text x="120" y="238">1000</text><text x="220" y="238">2000</text><text x="320" y="238">3000</text><text x="420" y="238">4000</text><text x="275" y="256">Input Size (n)</text></g>
+      <text class="svgtxt" transform="translate(16 120) rotate(-90)" text-anchor="middle">Running Time</text>
+      <g class="svgtxt"><rect x="78" y="8" width="11" height="11" style="fill:#16a34a"/><text x="93" y="18">best case</text><rect x="168" y="8" width="11" height="11" style="fill:#2563eb"/><text x="183" y="18">average case</text><rect x="276" y="8" width="11" height="11" style="fill:#dc2626"/><text x="291" y="18">worst case</text></g>
+    </svg>
+    <figcaption>วาดใหม่จากภาพในสไลด์ 5: ยิ่ง n ใหญ่ เวลายิ่งมาก และ worst case (แดง) โตเร็วที่สุด</figcaption>
+  </figure>
+  <ul>
+    <li><b>Best case</b> = input ที่ “โชคดีที่สุด” ทำให้ทำงานเร็วที่สุด</li>
+    <li><b>Average case</b> = เวลาเฉลี่ยจาก input ทุกแบบ <b>มักหาได้ยาก</b> เพราะต้องรู้ว่า input แต่ละแบบเกิดบ่อยแค่ไหน (ต้องใช้ความน่าจะเป็น)</li>
+    <li><b>Worst case</b> = input ที่ “โชคร้ายที่สุด” <b>เป็นกรณีที่เราสนใจ</b> เพราะ:
+      <ul><li>วิเคราะห์ได้ง่ายกว่า</li><li>เป็นการ “รับประกัน” ว่าจะไม่ช้าไปกว่านี้ ซึ่งสำคัญมากกับงานอย่าง <b>เกม การเงิน และหุ่นยนต์</b> ที่ช้าเกินกำหนดไม่ได้</li></ul></li>
+  </ul>
+  <div class="analogy"><b class="t">เปรียบเทียบ</b>ถ้าต้องไปสอบตอน 9 โมง เราไม่วางแผนจากวันที่ถนนโล่ง (best case) แต่วางแผนจากวันที่รถติดที่สุด (worst case) เพื่อให้มั่นใจว่าไปทันแน่นอน</div>
+</section>
+
+<!-- ================= SLIDE 6 ================= -->
+<section class="slide" data-p="6" data-toc="ตัวอย่าง: เวลาของ Sorting">
+  <h2>ตัวอย่าง: Time complexity ของอัลกอริทึมการเรียงลำดับ</h2>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>Algorithm</th><th class="c">Best</th><th class="c">Average</th><th class="c">Worst</th><th>หมายเหตุ</th></tr>
+    <tr><td>Selection Sort</td><td class="c">n²</td><td class="c">n²</td><td class="c bad">n²</td><td class="small">หาค่าน้อยสุดทุกรอบเสมอ แม้ข้อมูลเรียงอยู่แล้ว</td></tr>
+    <tr><td>Bubble Sort</td><td class="c good">n</td><td class="c">n²</td><td class="c bad">n²</td><td class="small">best = n เมื่อมีตัวเช็ก “รอบนี้ไม่มีการสลับ → หยุด”</td></tr>
+    <tr><td>Insertion Sort</td><td class="c good">n</td><td class="c">n²</td><td class="c bad">n²</td><td class="small">ข้อมูลที่เกือบเรียงแล้วจะเร็วมาก</td></tr>
+    <tr><td>Merge Sort</td><td class="c">n log n</td><td class="c">n log n</td><td class="c">n log n</td><td class="small">คงที่ทุกกรณี แต่ใช้พื้นที่เพิ่ม n</td></tr>
+    <tr><td>Quick Sort</td><td class="c">n log n</td><td class="c">n log n</td><td class="c bad">n²</td><td class="small">worst เกิดเมื่อเลือก pivot ไม่ดี เช่น ข้อมูลเรียงแล้ว + pivot ตัวแรก</td></tr>
+    <tr><td>Heap Sort</td><td class="c">n log n</td><td class="c">n log n</td><td class="c">n log n</td><td class="small">in-place และคงที่ทุกกรณี</td></tr>
+  </table></div>
+  <p>ข้อสังเกต: อัลกอริทึมที่ <b>best case ดี</b> อาจมี <b>worst case แย่</b> ก็ได้ (Quick Sort) จึงต้องดูทั้งสามกรณีประกอบกัน แต่ถ้าต้องเลือกดูแค่กรณีเดียว ให้ดู worst case</p>
+  <div class="tip">ดูแอนิเมชันการเรียงลำดับแต่ละแบบได้ที่ <a href="https://visualgo.net/en/sorting" target="_blank" rel="noopener">VisuAlgo: Sorting</a> ลองเทียบความเร็วของ Bubble กับ Merge sort ตอนข้อมูลเยอะๆ</div>
+</section>
+
+<!-- ================= SLIDE 7-8 ================= -->
+<section class="slide" data-p="7-8" data-toc="วิธีที่ 1: จับเวลา (Execution times)">
+  <h2>วิธีวัด Time complexity และปัญหาของ “การจับเวลา”</h2>
+  <p>สไลด์ 7 เสนอวิธีวัดไว้ 2 วิธี:</p>
+  <ol>
+    <li><b>คำนวณ Execution times</b> (จับเวลาจริง): ทำได้ยาก และเวลาขึ้นกับ <b>ประสิทธิภาพของ Hardware</b></li>
+    <li><b>นับ Number of statements executed</b> (นับจำนวนคำสั่ง): จำนวนคำสั่งขึ้นกับ <b>รูปแบบไวยากรณ์ (syntax)</b> ของภาษาที่ใช้เขียน</li>
+  </ol>
+  <h3>วิธีที่ 1: Execution times (สไลด์ 8)</h3>
+  <p>เขียนโปรแกรมจริง แล้วทดสอบกับ input ขนาดต่างๆ (n) เพื่อบันทึกเวลา จากนั้นนำไปพล็อตกราฟ “เวลา vs n” ลองรันโค้ดนี้บนเครื่องตัวเอง:</p>
+  <pre class="code" data-lang="py" data-label="experiment.py: จับเวลาจริง">import time, random
+
+def sum_all(A):
+    total = 0
+    for x in A:
+        total += x
+    return total
+
+for n in [10_000, 100_000, 1_000_000]:
+    A = [random.randint(1, 100) for _ in range(n)]
+    t0 = time.perf_counter()
+    sum_all(A)
+    t1 = time.perf_counter()
+    print(f"n = {n:>9,}  time = {(t1 - t0) * 1000:.2f} ms")</pre>
+  <p>ผลลัพธ์บนแต่ละเครื่องจะ <b>ไม่เท่ากัน</b> แม้จะรันโค้ดเดียวกัน และนี่คือปัญหาที่สไลด์ชี้ไว้:</p>
+  <div class="grid3">
+    <div class="card"><h4>😓 ทำยาก</h4><p class="small">ต้องเขียนโปรแกรมให้เสร็จก่อนถึงจะวัดได้ และต้องรันหลายรอบ</p></div>
+    <div class="card"><h4>🎲 ไม่ครบทุกกรณี</h4><p class="small">ผลที่ได้อาจไม่ใช่เวลาจริงของ input กลุ่มที่ไม่ได้นำมาทดสอบ</p></div>
+    <div class="card"><h4>💻 เทียบกันยาก</h4><p class="small">อัลกอริทึม A บนเครื่องแรง กับ B บนเครื่องช้า เทียบกันไม่ได้ เพราะเวลาขึ้นกับ Hardware</p></div>
+  </div>
+</section>
+
+<!-- ================= SLIDE 9 ================= -->
+<section class="slide" data-p="9" data-toc="วิธีที่ 2: นับจำนวนคำสั่ง">
+  <h2>วิธีที่ 2: Number of statements executed (นับจำนวนคำสั่ง)</h2>
+  <div class="key"><b class="t">แนวคิด</b>“Characterizes running time of an algorithm as a function of the input size, n” คือ อธิบายเวลาทำงานเป็น <b>ฟังก์ชันของขนาด input n</b> แทนหน่วยวินาที</div>
+  <p>นับว่าแต่ละคำสั่งทำงานกี่ครั้ง (ซึ่งขึ้นกับ n) แล้วรวมกัน ตัวอย่างในสไลด์คือการหาผลรวมของอาร์เรย์ A ขนาด n:</p>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="หาผลรวมอาร์เรย์">sum = 0
+i = 0
+while i &lt; n:
+    sum = sum + A[i]
+    i = i + 1      # สไลด์เขียนว่า i++</pre>
+    <div class="tblwrap"><table class="tbl">
+      <tr><th>คำสั่ง</th><th class="c">n = 5</th><th class="c">n ใดๆ</th></tr>
+      <tr><td><span class="k">sum = 0</span></td><td class="c">1</td><td class="c">1</td></tr>
+      <tr><td><span class="k">i = 0</span></td><td class="c">1</td><td class="c">1</td></tr>
+      <tr><td><span class="k">i &lt; n</span></td><td class="c">6</td><td class="c">n + 1</td></tr>
+      <tr><td><span class="k">sum = sum + A[i]</span><div class="small muted">หาตำแหน่งในอาร์เรย์ + บวก + กำหนดค่า = 3</div></td><td class="c">5 × 3</td><td class="c">3n</td></tr>
+      <tr><td><span class="k">i++</span><div class="small muted">บวก + กำหนดค่า = 2</div></td><td class="c">5 × 2</td><td class="c">2n</td></tr>
+      <tr><th>รวม T(n)</th><th class="c">33</th><th class="c">6n + 3</th></tr>
+    </table></div>
+  </div>
+  <div class="warn"><b class="t">ทำไม <span class="k">i &lt; n</span> ถึงทำ n + 1 ครั้ง?</b>เมื่อ i = 0, 1, 2, 3, 4 เงื่อนไขเป็นจริง 5 ครั้ง (เข้าลูป) และเมื่อ i = 5 ต้องตรวจอีก 1 ครั้งจึงรู้ว่าเป็นเท็จแล้วออกจากลูป รวม 6 = n + 1 ครั้ง ข้อนี้เป็นจุดที่คนพลาดบ่อย</div>
+  <p>ลองกดทีละขั้นด้านล่าง ตัวจำลองนี้นับรวมบรรทัด <span class="k">return sum</span> ด้วย จึงได้ <b>6n + 4</b> ตรงกับสไลด์ 16:</p>
+  <div data-widget="countops"></div>
+</section>
+
+<!-- ================= SLIDE 10 ================= -->
+<section class="slide" data-p="10" data-toc="สรุป: ปัญหาของ 2 วิธีแรก">
+  <h2>สรุป: ทั้งสองวิธียังมีปัญหา</h2>
+  <div class="grid2">
+    <div class="card"><h4>วิธี 1) Execution times</h4><p class="small">เวลาที่ได้ <b>ขึ้นกับ Hardware</b> (CPU, RAM, โปรแกรมอื่นที่รันอยู่)</p></div>
+    <div class="card"><h4>วิธี 2) Number of statements</h4><p class="small">จำนวนคำสั่ง <b>ขึ้นกับ syntax ของภาษา</b> เช่น Python เขียน <span class="k">sum(A)</span> บรรทัดเดียว แต่ C ต้องเขียนลูปเอง</p></div>
+  </div>
+  <div class="key"><b class="t">โจทย์ที่ต้องแก้</b>จะหา running time อย่างไรให้ “an analysis is independent of machine time, programming style, etc.” คือ <b>ไม่ขึ้นกับเครื่อง ไม่ขึ้นกับภาษา และไม่ขึ้นกับสไตล์การเขียน</b> คำตอบอยู่ในสไลด์ถัดไป: ใช้ <b>Big-O</b></div>
+</section>
+
+<!-- ================= SLIDE 11 ================= -->
+<section class="slide" data-p="11" data-toc="ขั้นตอนหา Big-O">
+  <h2>Time complexity T(n): Big-O Notation</h2>
+  <p><b>Solution:</b> หา <span class="term">Growth rate</span> (อัตราการเติบโต) ของฟังก์ชัน แล้วเขียนในรูป <b>Big-O notation</b> ซึ่ง “gives us an algorithm's complexity in terms of input size, N”</p>
+  <h3>ขั้นตอนการหา Time complexity</h3>
+  <ol>
+    <li><b>นับจำนวน primitive operations</b> จาก pseudocode (ไม่ขึ้นกับภาษา) แล้วเขียนเป็นฟังก์ชันของขนาด input เรียกว่า <b>T(n)</b></li>
+    <li><b>หา Growth rate:</b> เราสนใจกรณี <b>n ใหญ่มากๆ (very large input size)</b> ดังนั้น
+      <ul><li><b>Drop lower order terms</b> (ตัดพจน์ที่มีกำลังต่ำกว่าทิ้ง)</li><li><b>Drop all the constant multipliers</b> (ตัดตัวคูณที่เป็นค่าคงที่ทิ้ง)</li></ul></li>
+  </ol>
+  <h3>Primitive operation คืออะไร</h3>
+  <p>คือคำสั่งพื้นฐานที่ถือว่าใช้เวลา <b>คงที่</b> ไม่ว่า n จะเป็นเท่าไร:</p>
+  <div class="grid3">
+    <div class="card"><p class="small">• กำหนดค่า <span class="k">x = 5</span><br>• คำนวณ <span class="k">a + b</span>, <span class="k">a * b</span></p></div>
+    <div class="card"><p class="small">• เปรียบเทียบ <span class="k">i &lt; n</span><br>• เข้าถึงอาร์เรย์ <span class="k">A[i]</span></p></div>
+    <div class="card"><p class="small">• เรียกฟังก์ชัน / <span class="k">return</span><br>• อ่านค่าตัวแปร</p></div>
+  </div>
+  <div class="warn">ระวัง: บางคำสั่งใน Python ดูเหมือนบรรทัดเดียวแต่ <b>ไม่ใช่</b> primitive เช่น <span class="k">sum(A)</span>, <span class="k">x in A</span>, <span class="k">A.insert(0, x)</span>, <span class="k">sorted(A)</span> ซึ่งข้างในวนลูปตามขนาดข้อมูล (ดูตาราง <a href="https://wiki.python.org/moin/TimeComplexity" target="_blank" rel="noopener">Python TimeComplexity</a>)</div>
+</section>
+
+<!-- ================= SLIDE 12 ================= -->
+<section class="slide" data-p="12" data-toc="Growth rate ของฟังก์ชัน">
+  <h2>Growth rate ของฟังก์ชันที่พบบ่อย</h2>
+  <p>เรียงจาก <b>โตช้าสุด (ดีที่สุด)</b> ไปถึง <b>โตเร็วสุด (แย่ที่สุด)</b>:</p>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>ชื่อ</th><th>ฟังก์ชัน</th><th>Big-O</th><th>ตัวอย่างอัลกอริทึม</th></tr>
+    <tr><td>Constant</td><td>a</td><td class="good">O(1)</td><td class="small">เข้าถึง A[i], push/pop ของ stack</td></tr>
+    <tr><td>Logarithmic</td><td>log n</td><td class="good">O(log n)</td><td class="small">binary search, ลูปหารครึ่ง</td></tr>
+    <tr><td>Linear</td><td>n</td><td class="good">O(n)</td><td class="small">หาผลรวม, linear search</td></tr>
+    <tr><td>Log-linear</td><td>n log<sub>b</sub> n</td><td>O(n log n)</td><td class="small">merge sort, heap sort</td></tr>
+    <tr><td>Quadratic</td><td>n²</td><td>O(n²)</td><td class="small">bubble sort, nested loop 2 ชั้น</td></tr>
+    <tr><td>Cubic</td><td>n³</td><td>O(n³)</td><td class="small">คูณเมทริกซ์แบบตรงไปตรงมา, nested loop 3 ชั้น</td></tr>
+    <tr><td>Polynomial</td><td>n<sup>k</sup></td><td>O(n<sup>k</sup>)</td><td class="small">nested loop k ชั้น</td></tr>
+    <tr><td>Exponential</td><td>aⁿ เช่น 2ⁿ, 3ⁿ</td><td class="bad">O(cⁿ)</td><td class="small">ลองทุกเซตย่อย (subset), Fibonacci แบบ recursive ตรงๆ</td></tr>
+    <tr><td>Factorial</td><td>n!</td><td class="bad">O(n!)</td><td class="small">ลองทุกการเรียงสับเปลี่ยน (permutation)</td></tr>
+  </table></div>
+  <p>ลองเลือกฟังก์ชันแล้วเลื่อนค่า n ดูว่าเส้นไหนพุ่งขึ้นเร็ว:</p>
+  <div data-widget="growth"></div>
+  <p>ตัวเลขในกราฟอาจดูไม่น่ากลัว ลองแปลงเป็น “เวลาจริง” ถ้าคอมพิวเตอร์ทำได้ 10⁹ คำสั่งต่อวินาที:</p>
+  <div data-widget="timetable"></div>
+  <div class="key"><b class="t">ข้อสรุป</b>เมื่อ n ใหญ่ อัลกอริทึม O(2ⁿ) หรือ O(n!) ใช้งานไม่ได้จริงแม้บนเครื่องที่เร็วที่สุด การเลือกอัลกอริทึมที่ growth rate ต่ำกว่าจึงสำคัญกว่าการซื้อเครื่องที่เร็วขึ้น</div>
+</section>
+
+<!-- ================= SLIDE 13 ================= -->
+<section class="slide" data-p="13" data-toc="นิยาม Big-O และตัวอย่าง 1">
+  <h2>นิยาม Big-Oh Notation</h2>
+  <div class="key"><b class="t">นิยาม</b>Given functions f(n) and g(n), we say that <b>f(n) is O(g(n))</b> if there are positive constants <b>c</b> and <b>n₀</b> such that
+    <div class="eq">f(n) ≤ c · g(n) &nbsp; สำหรับทุก n ≥ n₀</div>
+  แปลว่า: ถ้าเราหาค่าคงที่ c และจุดเริ่ม n₀ ได้ ที่ทำให้ตั้งแต่ n₀ เป็นต้นไป กราฟ c·g(n) อยู่ <b>เหนือ</b> (หรือเท่ากับ) f(n) ตลอด แสดงว่า f(n) โต “ไม่เร็วกว่า” g(n)</div>
+  <div class="analogy"><b class="t">เปรียบเทียบ</b>Big-O คือ “เพดาน” ของการเติบโต เช่น พูดว่า “ค่าใช้จ่ายต่อเดือนไม่เกิน 3 เท่าของค่าหอ (เมื่ออยู่ครบ 2 เดือนขึ้นไป)” ค่าหอคือ g(n), 3 คือ c, 2 เดือนคือ n₀ ช่วงแรกๆ อาจเกินได้ (ค่ามัดจำ) แต่หลังจากนั้นจะไม่เกินอีก</div>
+  <h3>ตัวอย่าง 1: f(n) = 2n + 10 เป็น O(n)</h3>
+  <p>ต้องหาค่า c &gt; 0 และ n₀ ≥ 1 ที่ทำให้ 2n + 10 ≤ cn เป็นจริงทุก n ≥ n₀ ลำดับการแก้สมการ:</p>
+  <div class="eq l">
+    2n + 10 ≤ cn<br>
+    10 ≤ cn − 2n = (c − 2)n<br>
+    n ≥ 10 / (c − 2) &nbsp; <span class="small muted">(ต้องเลือก c &gt; 2)</span><br>
+    เลือก <b>c = 3</b> → n ≥ 10 / 1 = 10 → <b>n₀ = 10</b>
+  </div>
+  <p>ลองเลื่อนค่า c ในตัวจำลองด้านล่าง สังเกตว่า c ยิ่งใหญ่ n₀ ยิ่งเล็ก (คู่ c, n₀ ที่ใช้ได้มีหลายคู่ ขอแค่หาเจอสักคู่ก็พอ):</p>
+  <div data-widget="bigo"></div>
+</section>
+
+<!-- ================= SLIDE 14 ================= -->
+<section class="slide" data-p="14" data-toc="ตัวอย่าง Big-O 2 และ 3">
+  <h2>ตัวอย่าง Big-Oh Notation เพิ่มเติม</h2>
+  <div class="grid2">
+    <div class="card"><h4>ตัวอย่าง 2: f(n) = 7n − 2 เป็น O(n)</h4>
+      <p class="small">ต้องการ 7n − 2 ≤ cn ทุก n ≥ n₀</p>
+      <p class="small">เลือก <b>c = 7</b>: 7n − 2 ≤ 7n เป็นจริงเสมอ (เพราะ −2 &lt; 0) จึงเลือก <b>n₀ = 1</b> ได้เลย</p></div>
+    <div class="card"><h4>ตัวอย่าง 3: f(n) = 3n³ + 20n² + 5 เป็น O(n³)</h4>
+      <p class="small">ต้องการ 3n³ + 20n² + 5 ≤ cn³ ทุก n ≥ n₀</p>
+      <p class="small">เลือก <b>c = 4</b>: ต้องได้ 20n² + 5 ≤ n³<br>ลองแทนค่า: n = 20 → 8005 ≤ 8000 <span class="bad">✗</span><br>n = 21 → 8825 ≤ 9261 <span class="good">✓</span> → <b>n₀ = 21</b></p></div>
+  </div>
+  <details class="answer"><summary>ทำไม n = 21 แล้วจะเป็นจริงตลอดไป?</summary>
+    <p>เพราะ 20n² + 5 ≤ n³ หารด้วย n² ได้ 20 + 5/n² ≤ n ฝั่งซ้ายมีค่า <b>ลดลง</b> (เข้าใกล้ 20) เมื่อ n โต ส่วนฝั่งขวา <b>เพิ่มขึ้น</b> เมื่อจริงที่ n = 21 แล้ว n ที่มากกว่านั้นก็จริงด้วยเสมอ</p>
+    <p>เลือกตัวอย่าง 3 ใน dropdown ของตัวจำลองในสไลด์ 13 แล้วตั้ง c = 4 จะเห็น n₀ = 21 ตรงกัน</p>
+  </details>
+  <div class="tip">เทคนิคหา c แบบเร็ว: รวมสัมประสิทธิ์ทุกพจน์ เช่น 3n³ + 20n² + 5 ≤ 3n³ + 20n³ + 5n³ = 28n³ ทุก n ≥ 1 จึงเลือก c = 28, n₀ = 1 ได้ทันที (c ใหญ่หน่อยแต่ถูกต้อง)</div>
+</section>
+
+<!-- ================= SLIDE 15 ================= -->
+<section class="slide" data-p="15" data-toc="n² ไม่ใช่ O(n)">
+  <h2>ตัวอย่างที่ “ไม่เป็น” Big-O: n² is not O(n)</h2>
+  <p>ถ้า n² เป็น O(n) จริง ต้องมีค่าคงที่ c ที่ทำให้:</p>
+  <div class="eq">n² ≤ c·n &nbsp; ⟹ &nbsp; n ≤ c &nbsp; สำหรับทุก n ≥ n₀</div>
+  <p>แต่ <b>c ต้องเป็นค่าคงที่</b> (ตัวเลขตายตัว) ส่วน n โตไปเรื่อยๆ ไม่มีที่สิ้นสุด ไม่ว่าเลือก c = 100 หรือ c = 1,000,000 พอ n = c + 1 อสมการก็เป็นเท็จ ดังนั้น <b>“The above inequality cannot be satisfied since c must be a constant”</b></p>
+  <div class="ex"><b class="t">ลองดูในตัวจำลอง</b>กลับไปที่ตัวจำลองในสไลด์ 13 เลือก “ตัวอย่างที่ไม่จริง: f(n) = n²” แล้วลากค่า c ไปจนสุด จะเห็นว่าเส้นแดงแซงเส้นน้ำเงินได้ทุกครั้ง</div>
+  <div class="key"><b class="t">สรุป</b>Big-O เปรียบเทียบ <b>รูปร่างการเติบโต</b> ไม่ได้เปรียบเทียบค่าตัวเลข ค่าคงที่ c ช่วยได้แค่ “ยืด” กราฟ แต่ยืดเท่าไรเส้นตรงก็ไม่มีทางอยู่เหนือพาราโบลาได้ตลอดไป</div>
+</section>
+
+<!-- ================= SLIDE 16 ================= -->
+<section class="slide" data-p="16" data-toc="ตัวอย่าง SumAll: 3 ขั้นตอน">
+  <h2>ขั้นตอนการวิเคราะห์ T(n) = O(?) : ตัวอย่าง SumAll</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="pseudo" data-label="SumAll (while)">SumAll(A[], n):
+  // หาผลรวมข้อมูลในอาร์เรย์ A ขนาด n
+  sum = 0                    // 1
+  i = 0                      // 1
+  while (i &lt; n):             // n + 1
+      sum = sum + A[i]       // 3n
+      i++                    // 2n
+  return sum                 // 1</pre>
+    <pre class="code" data-lang="py" data-label="แบบ for ใน Python">sum = 0                      # 1
+for i in range(n):           # 1 + (n+1) + 2n
+    sum = sum + A[i]         # 3n
+return sum                   # 1</pre>
+  </div>
+  <ol>
+    <li><b>นับ primitive operations:</b> 1 + 1 + (n + 1) + 3n + 2n + 1</li>
+    <li><b>เขียนฟังก์ชัน:</b> <b>T(n) = 6n + 4</b> (แบบ for ก็ได้ 1 + (1 + n + 1 + 2n) + 3n + 1 = 6n + 4 เท่ากัน เพราะ <span class="k">for i in range(n)</span> ภายในก็ต้องกำหนด i, ตรวจเงื่อนไข และเพิ่ม i เหมือนกัน)</li>
+    <li><b>หา Growth rate:</b> T(n) = <span class="hit">6</span>n <span class="drop">+ 4</span> → ตัด +4 (lower order) และตัด 6 (constant) → <b>O(n)</b> = “Running time complexity in Big-O term”</li>
+  </ol>
+  <div class="tip">คำว่า <b>O(n)</b> หมายความว่า “ถ้าข้อมูลเพิ่มขึ้น 2 เท่า เวลาก็เพิ่มประมาณ 2 เท่า” ไม่ได้บอกเวลาเป็นวินาที</div>
+</section>
+
+<!-- ================= SLIDE 17 ================= -->
+<section class="slide" data-p="17" data-toc="Drop lower order / constants">
+  <h2>การหา Growth rate: Drop lower order terms และ Drop constants</h2>
+  <div class="eq">T(n) = <span class="hit">3n²</span> + 7n − 2 &nbsp;⟹&nbsp; <span class="drop">3</span><span class="hit">n²</span> <span class="drop">+ 7n − 2</span> &nbsp;=&nbsp; <b>O(n²)</b></div>
+  <div class="key"><b class="t">กฎทั่วไป</b>ถ้า T(n) เป็น <b>polynomial of degree d</b> (พหุนามดีกรี d) จะสรุปได้ว่า T(n) is <b>O(n<sup>d</sup>)</b> เช่น 2n³ + 10⁵n² + 10⁸n = <b>O(n³)</b></div>
+  <p><b>ทำไมถึงตัดได้?</b> เพราะเมื่อ n ใหญ่มาก พจน์ที่มีกำลังสูงสุดจะ “กลืน” พจน์อื่นจนแทบไม่มีผล ลองทำทีละขั้นและเลื่อนค่า n ในตัวจำลองนี้ โดยเฉพาะตัวอย่าง 2n³ + 10⁵n² + 10⁸n ที่ค่าคงที่ใหญ่มาก:</p>
+  <div data-widget="dropterms"></div>
+  <div class="warn"><b class="t">ข้อควรระวัง</b>Big-O บอกพฤติกรรมเมื่อ <b>n ใหญ่มาก</b> (asymptotic) สำหรับ n เล็ก ค่าคงที่อาจสำคัญกว่า เช่นในตัวอย่าง 2n³ + 10⁵n² + 10⁸n ที่ n = 1,000 พจน์ 10⁸n ยังใหญ่ที่สุด อัลกอริทึม O(n²) ที่มีค่าคงที่ใหญ่จึงอาจช้ากว่า O(n³) ถ้า n ไม่ใหญ่พอ</div>
+</section>
+
+<!-- ================= SLIDE 18 ================= -->
+<section class="slide" data-p="18" data-toc="ทางลัด: นับบรรทัดละ 1">
+  <h2>ทางลัด: นับแบบละเอียดหรือแบบหยาบ ได้ Big-O เท่ากัน</h2>
+  <p>สไลด์ 18 นำ SumAll มานับ 2 แบบแล้วเทียบกัน:</p>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>บรรทัด</th><th class="c">นับละเอียด (ops จริง)</th><th class="c">นับหยาบ (บรรทัดละ 1 ต่อรอบ)</th></tr>
+    <tr><td class="code">sum = 0</td><td class="c">1</td><td class="c">1</td></tr>
+    <tr><td class="code">i = 0</td><td class="c">1</td><td class="c">1</td></tr>
+    <tr><td class="code">while (i &lt; n):</td><td class="c">n + 1</td><td class="c">n + 1</td></tr>
+    <tr><td class="code">    sum = sum + A[i]</td><td class="c">3n</td><td class="c"><span class="drop">3</span>n</td></tr>
+    <tr><td class="code">    i++</td><td class="c">2n</td><td class="c"><span class="drop">2</span>n</td></tr>
+    <tr><td class="code">return sum</td><td class="c">1</td><td class="c">1</td></tr>
+    <tr><th>T(n)</th><th class="c">6n + 4 → O(n)</th><th class="c">3n + 4 → O(n)</th></tr>
+  </table></div>
+  <p>(สไลด์เขียนแบบหยาบเป็น 3n + 3 ซึ่งต่างกันแค่ค่าคงที่ ได้ O(n) เหมือนกัน)</p>
+  <div class="key"><b class="t">หัวใจของทางลัด</b>เนื่องจากค่าคงที่ถูกตัดทิ้งตอนท้ายอยู่แล้ว เราจึง <b>“ตัด constant time c ออกก่อน”</b> ได้เลย คือถือว่าทุกคำสั่งพื้นฐานใช้ 1 หน่วย แล้วสนใจแค่ว่า <b>แต่ละบรรทัดทำงานกี่รอบ</b> ซึ่งเป็นวิธีที่สไลด์ 19–26 ใช้</div>
+</section>
+
+<!-- ================= SLIDE 19 ================= -->
+<section class="slide" data-p="19" data-toc="กรณี 1: Loop">
+  <h2>กรณีที่ 1: Loop</h2>
+  <p>เวลาของลูป = <b>จำนวนรอบ × เวลาของคำสั่งข้างใน</b> (จำนวนรอบขึ้นกับ input size) โดยแต่ละคำสั่งพื้นฐานใช้เวลา constant time = c หน่วย</p>
+  <div class="grid2">
+    <div class="card"><h4>ตัวอย่าง A</h4>
+      <pre class="code" data-lang="py">for i in range(n):      # n × c
+    x = y + z           # n × c</pre>
+      <p class="small">T(n) = 2(n × c) = 2cn → ตัดค่าคงที่ → <b>O(n)</b></p></div>
+    <div class="card"><h4>ตัวอย่าง B (ลูป n − 2 รอบ)</h4>
+      <pre class="code" data-lang="py">for i in range(2, n):   # n − 2 รอบ → n
+    x = y + z           # n
+    y = y + i           # n
+x = x * 10              # 1
+print(x)                # 1
+y = y // 10             # 1
+print(y)                # 1</pre>
+      <p class="small">T(n) = 3n + 4 → <b>O(n)</b></p></div>
+  </div>
+  <p><b>สังเกต:</b> <span class="k">range(2, n)</span> วิ่ง n − 2 รอบ (จำนวนรอบของ <span class="k">range(a, b)</span> คือ b − a) แต่ n − 2 ยังเป็น “ประมาณ n” เมื่อ n ใหญ่ จึงนับเป็น n ได้</p>
+  <div class="eq">รูปทั่วไป: T(n) = an + b = O(n)</div>
+  <p>ทดลองนับจริงด้วยตัวจำลอง “ห้องทดลองลูป” (ใช้ต่อในสไลด์ 20–25 ได้ด้วยการเปลี่ยน dropdown):</p>
+  <div data-widget="loops" data-pattern="single" data-n="5"></div>
+</section>
+
+<!-- ================= SLIDE 20 ================= -->
+<section class="slide" data-p="20" data-toc="กรณี 2: Nested Loop">
+  <h2>กรณีที่ 2: Nested Loop (ลูปซ้อน)</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="นับแยกบรรทัด">for i in range(n):          # n
+    for k in range(n):      # n × n = n²
+        x = y + z           # n²</pre>
+    <div>
+      <p>ลูปนอกวิ่ง n รอบ และ <b>ในแต่ละรอบ</b> ลูปในวิ่งอีก n รอบ บรรทัดในสุดจึงทำ n × n = n² ครั้ง</p>
+      <div class="eq">T(n) = n × (n × c) = cn² = O(n²)</div>
+      <div class="eq">หรือนับแยกบรรทัด: T(n) = 2n² + n = O(n²)</div>
+    </div>
+  </div>
+  <div class="analogy"><b class="t">เปรียบเทียบ</b>นักเรียน n คนในห้อง ทุกคนต้องจับมือกับทุกคน (รวมตัวเอง) จะได้ n × n ครั้ง ถ้านักเรียนเพิ่มเป็น 2 เท่า จำนวนการจับมือเพิ่มเป็น <b>4 เท่า</b> นี่คือลักษณะของ O(n²)</div>
+  <div data-widget="loops" data-pattern="nested" data-n="4"></div>
+  <div class="tip">กฎจำง่าย: ลูปซ้อน k ชั้น ที่แต่ละชั้นวิ่ง n รอบ → O(n<sup>k</sup>) เช่น 3 ชั้น → O(n³)</div>
+</section>
+
+<!-- ================= SLIDE 21 ================= -->
+<section class="slide" data-p="21" data-toc="กรณี 3: Sequential Statements">
+  <h2>กรณีที่ 3: Sequential Statements (คำสั่งเรียงต่อกัน)</h2>
+  <p>คำสั่งที่เขียนต่อกันเป็นลำดับ ให้นำเวลาของแต่ละส่วนมา <b>บวกกัน</b> แล้วเลือกพจน์ที่ใหญ่ที่สุด</p>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="นับแยกบรรทัด">x = 10                      # 1
+x = x + a                   # 1
+for i in range(n):          # n
+    x = y + z               # n
+for i in range(n):          # n
+    y = y + z               # n
+for i in range(n):          # n
+    for i in range(n):      # n × n = n²
+        z = z + x           # n²</pre>
+    <div>
+      <div class="eq l">T(n) = 1 + 1 + (n + n) + (n + n) + (n + n² + n²)<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= 2 + 5n + 2n²<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= <b>O(n²)</b></div>
+      <p class="small">หรือคิดเป็นบล็อก: 1 + 1 + n + n + n² → n² + 2n + 2 = O(n²)</p>
+    </div>
+  </div>
+  <div class="key"><b class="t">กฎ</b>O(f) + O(g) = O(max(f, g)) คือส่วนที่ช้าที่สุดเป็นตัวกำหนด เหมือนกับการต่อแถวหลายด่าน ด่านที่ช้าที่สุดคือคอขวด</div>
+  <p><b>กรณีเป็น black box</b> เช่นการเรียกใช้ function: ให้ใช้ complexity ของฟังก์ชันนั้นแทน เช่น ถ้าเรียก <span class="k">sorted(A)</span> ซึ่งเป็น O(n log n) บรรทัดนั้นก็ใช้เวลา n log n ไม่ใช่ 1</p>
+  <div class="warn">ในโค้ดของสไลด์ ลูปซ้อนใช้ตัวแปร <span class="k">i</span> ซ้ำทั้งสองชั้น ใน Python ยังรันได้และยังวิ่ง n² รอบเหมือนเดิม (เพราะ <span class="k">range</span> ของลูปนอกไม่ได้อ่านค่า i) แต่ทำให้อ่านยาก ควรตั้งชื่อเป็น <span class="k">k</span> หรือ <span class="k">j</span></div>
+  <div data-widget="loops" data-pattern="seq" data-n="3"></div>
+</section>
+
+<!-- ================= SLIDE 22 ================= -->
+<section class="slide" data-p="22" data-toc="กรณี 4: If-else">
+  <h2>กรณีที่ 4: If-else statements</h2>
+  <div class="grid2">
+    <div class="card"><h4>if อย่างเดียว</h4>
+      <pre class="code" data-lang="pseudo">if (condition){            // 1
+    do somethings ......   // cn → n
+}</pre>
+      <p class="small">T(n) = 1 + n = <b>O(n)</b></p></div>
+    <div class="card"><h4>if-else</h4>
+      <pre class="code" data-lang="pseudo">if (condition){            // 1
+    do somethings ......   // c₂n + c₁ → n
+}
+else{
+    do somethings ......   // c₃n² + c₂n + c₁ → n²
+}</pre>
+      <p class="small">T(n) = 1 + max(n, n²) = <b>O(n²)</b></p></div>
+  </div>
+  <div class="key"><b class="t">กฎ</b>ถ้ามีหลายทางเลือก <b>ให้เลือกทางที่ใช้เวลาสูงที่สุด</b> (เพราะเราวิเคราะห์ worst case) แล้วบวกเวลาตรวจเงื่อนไข</div>
+  <p>เครื่องหมาย <span class="k">{ }</span> ในสไลด์ใช้แสดงขอบเขตของคำสั่งในลูปหรือ if-else แทนการย่อหน้า (indent) ของ Python เมื่อมีหลายคำสั่ง</p>
+  <div class="ex"><b class="t">ตัวอย่างจริงใน Python</b>
+    <pre class="code" data-lang="py">def process(A, mode):
+    if mode == "sum":                 # 1
+        return sum(A)                 # n
+    else:
+        return [a * b for a in A for b in A]   # n²
+# worst case คือ mode != "sum" → O(n²)</pre></div>
+</section>
+
+<!-- ================= SLIDE 23 ================= -->
+<section class="slide" data-p="23" data-toc="ตัวอย่าง Function2">
+  <h2>ตัวอย่างการวิเคราะห์: Function2</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="pseudo" data-label="Function2(X[], n, A[])">/* 1*/ for i in range(n):
+/* 2*/     s = X[0]
+/* 3*/     for j in range(1, i + 1):
+/* 4*/         s += X[j]
+/* 5*/     A[i] = s / (i + 1)
+/* 6*/ return 0</pre>
+    <div class="tblwrap"><table class="tbl">
+      <tr><th>บรรทัด</th><th>ทำงานกี่ครั้ง</th></tr>
+      <tr><td>1</td><td>n</td></tr>
+      <tr><td>2</td><td>1 × n = n</td></tr>
+      <tr><td>3</td><td>Σ (ทุก i) ≈ 1 + 2 + … + (n−1) = (n−1)n/2 ≈ <b>n²</b></td></tr>
+      <tr><td>4</td><td>≈ <b>n²</b></td></tr>
+      <tr><td>5</td><td>1 × n = n</td></tr>
+      <tr><td>6</td><td>1</td></tr>
+      <tr><th>รวม</th><th>T(n) = 2n² + 3n + 1 = O(n²)</th></tr>
+    </table></div>
+  </div>
+  <h3>จุดสำคัญ: ลูปในวิ่งไม่เท่ากันในแต่ละรอบ</h3>
+  <p>ลูปใน <span class="k">for j in range(1, i + 1)</span> วิ่ง <b>i รอบ</b> ซึ่งขึ้นกับรอบของลูปนอก: i = 0 → 0 รอบ, i = 1 → 1 รอบ, …, i = n−1 → n−1 รอบ จึงต้องใช้ผลรวม:</p>
+  <div class="eq">Σ<sub>i=0</sub><sup>n−1</sup> i = 0 + 1 + 2 + … + (n−1) = (n−1)n / 2 = ½n² − ½n</div>
+  <p>สไลด์ปัดเป็น “= n²” เลย เพราะ ½ เป็นค่าคงที่ที่จะถูกตัดทิ้งอยู่แล้ว ได้ <b>O(n²)</b> เหมือนกัน</p>
+  <div class="tip">Function2 คืออัลกอริทึม <b>prefixAverages1</b> ในสไลด์ 28 นั่นเอง (หาค่าเฉลี่ยสะสม) ดูการทำงานแบบเคลื่อนไหวได้ในสไลด์ 30</div>
+  <div class="small muted">กฎในสไลด์: ตัด constant time c ออกก่อนและคิดแยกบรรทัด · ไม่อิง syntax ภาษาใด · X[ ], A[ ] หมายถึงอาร์เรย์หรือ list</div>
+  <div data-widget="loops" data-pattern="tri" data-n="5"></div>
+</section>
+
+<!-- ================= SLIDE 24 ================= -->
+<section class="slide" data-p="24" data-toc="ตัวอย่าง Function3">
+  <h2>ตัวอย่างการวิเคราะห์: Function3</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="pseudo" data-label="Function3(A[], n)">/* 1*/ MaxSum = 0
+/* 2*/ for i in range(1, n + 1){
+/* 3*/     sum = 0
+/* 4*/     for j in range(i, n + 1):
+/* 5*/         sum += A[j]
+/* 6*/     if (sum > MaxSum):
+/* 7*/         MaxSum = sum
+/* 8*/ }
+/* 9*/ return MaxSum</pre>
+    <div class="tblwrap"><table class="tbl">
+      <tr><th>บรรทัด</th><th>ทำงานกี่ครั้ง</th></tr>
+      <tr><td>1</td><td>1</td></tr>
+      <tr><td>2</td><td>n</td></tr>
+      <tr><td>3</td><td>1 × n = n</td></tr>
+      <tr><td>4</td><td>Σ (n − i + 1) = n + (n−1) + … + 1 ≈ <b>n²</b></td></tr>
+      <tr><td>5</td><td>≈ <b>n²</b></td></tr>
+      <tr><td>6–7</td><td>1 × n = n</td></tr>
+      <tr><td>9</td><td>1</td></tr>
+      <tr><th>รวม</th><th>T(n) = 2n² + 3n + 2 = O(n²)</th></tr>
+    </table></div>
+  </div>
+  <p>ลูปใน <span class="k">for j in range(i, n + 1)</span> วิ่ง <b>n − i + 1</b> รอบ: i = 1 → n รอบ, i = 2 → n − 1 รอบ, … , i = n → 1 รอบ</p>
+  <div class="eq">Σ<sub>i=1</sub><sup>n</sup> (n − i + 1) = n + (n−1) + … + 1 = n(n+1)/2 ≈ n²</div>
+  <div class="key"><b class="t">หลักที่สไลด์เน้น</b>“ในลูป for i เวลา n − i + 1 คือกลุ่มคำสั่งที่ใช้เวลามากสุด” ให้หาลูปที่ซ้อนลึกที่สุดก่อน แล้วนับว่ามันทำงานรวมกี่ครั้ง ส่วนนั้นจะกำหนด Big-O</div>
+  <div class="tip">ถ้าย้าย <span class="k">if (sum &gt; MaxSum)</span> เข้าไปอยู่ในลูป j จะกลายเป็นอัลกอริทึมหา <b>Maximum subarray sum</b> แบบ O(n²) ที่มีชื่อเสียง บรรทัด 6–7 จะทำงาน ≈ n² ครั้ง ได้ T(n) ≈ 4n² + … แต่ยังเป็น O(n²) เหมือนเดิม</div>
+  <div data-widget="loops" data-pattern="tri2" data-n="5"></div>
+</section>
+
+<!-- ================= SLIDE 25 ================= -->
+<section class="slide" data-p="25" data-toc="ตัวอย่าง Function4: log n">
+  <h2>ตัวอย่างการวิเคราะห์: Function4 (ลูปหารครึ่ง → log n)</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="pseudo" data-label="Function4(int n) ตามสไลด์">/*1*/ sum = 0, i = n
+/*2*/ while i > 0:
+/*3*/     for j in range(n):
+/*4*/         sum++;
+/*5*/     i = i/2
+/*6*/ return sum;</pre>
+    <div class="tblwrap"><table class="tbl">
+      <tr><th>บรรทัด</th><th>ทำงานกี่ครั้ง</th></tr>
+      <tr><td>1</td><td>1</td></tr>
+      <tr><td>2</td><td>log n</td></tr>
+      <tr><td>3</td><td>n × log n</td></tr>
+      <tr><td>4</td><td>n × log n</td></tr>
+      <tr><td>5</td><td>1 × log n</td></tr>
+      <tr><td>6</td><td>1</td></tr>
+      <tr><th>รวม</th><th>T(n) = 2n log n + 2 log n + 2 = O(n log n)</th></tr>
+    </table></div>
+  </div>
+  <h3>หาจำนวนรอบ K ของลูป while</h3>
+  <p>ค่า i ลดลงครึ่งหนึ่งทุกรอบ:</p>
+  <div class="eq l">รอบที่ 1: i = n<br>รอบที่ 2: i = n/2<br>รอบที่ 3: i = n/4 = n/2²<br>รอบที่ 4: i = n/8 = n/2³<br>…<br>รอบที่ K: i = n/2<sup>K−1</sup> &nbsp; (รอบสุดท้าย i = 1)</div>
+  <div class="eq">1 = n / 2<sup>K−1</sup> &nbsp;⟹&nbsp; 2<sup>K−1</sup> = n &nbsp;⟹&nbsp; K − 1 = log₂ n &nbsp;⟹&nbsp; <b>K = log₂ n + 1 ≈ log n</b></div>
+  <div class="analogy"><b class="t">เปรียบเทียบ</b>log₂ n ตอบคำถามว่า “ต้องพับครึ่ง n กี่ครั้งถึงเหลือ 1” เช่น สมุดโทรศัพท์ 1,000,000 หน้า ถ้าเปิดตรงกลางแล้วตัดทิ้งครึ่งที่ไม่ใช่ไปเรื่อยๆ ใช้แค่ประมาณ 20 ครั้งก็เจอ (2²⁰ ≈ 1,000,000)</div>
+  <div data-widget="halving"></div>
+  <div class="bug"><b class="t">ระวัง: ถ้าเขียนเป็น Python ตรงๆ จะผิด</b>
+    <ul>
+      <li><span class="k">i = i/2</span> ใน Python 3 ได้ <b>float</b> (32 → 16.0 → … → 1.0 → 0.5 → 0.25 …) ค่าไม่เคยเป็น 0 ตรงๆ จนกว่าจะเล็กจน underflow ลูปจึงวิ่งประมาณ <b>1,080 รอบ</b> สำหรับ n = 32 แทนที่จะเป็น 6 รอบ ต้องใช้ <span class="k">i = i // 2</span> (หารปัดเศษทิ้ง)</li>
+      <li><span class="k">sum = 0, i = n</span> และ <span class="k">sum++</span> เป็นไวยากรณ์แบบภาษา C ใน Python ต้องเขียน <span class="k">total, i = 0, n</span> และ <span class="k">total += 1</span> (และไม่ควรตั้งชื่อตัวแปรว่า <span class="k">sum</span> เพราะจะทับฟังก์ชัน built-in)</li>
+    </ul>
+    <pre class="code" data-lang="py" data-label="Function4 ที่รันได้จริงใน Python" data-hl="6">def function4(n):
+    total, i = 0, n
+    while i > 0:
+        for j in range(n):
+            total += 1
+        i = i // 2          # ใช้ // ไม่ใช่ /
+    return total
+
+print(function4(32))        # 32 × 6 = 192</pre>
+  </div>
+  <div data-widget="loops" data-pattern="halfn" data-n="8"></div>
+</section>
+
+<!-- ================= SLIDE 26 ================= -->
+<section class="slide" data-p="26" data-toc="แบบฝึกหัด Function5 (มีเฉลย)">
+  <h2>แบบฝึกหัด: Function5</h2>
+  <pre class="code" data-lang="pseudo" data-label="Function5(A[], n)">/* 1*/ for i in range(n, 1, -1):{
+/* 2*/     j = 1
+/* 3*/     for k in range(2, i):
+/* 4*/         if (A[j] &lt; A[k]) j = k
+/* 5*/     swap(A, i, j)    # เรียกฟังก์ชันเพื่อสลับค่าในอาร์เรย์
+/* 6*/ return 0
+       }</pre>
+  <p>ลองเติมจำนวนครั้งของแต่ละบรรทัดเองก่อน แล้วค่อยเปิดเฉลย คำใบ้: <span class="k">range(n, 1, -1)</span> นับถอยหลัง n, n−1, …, 2 และ <span class="k">swap</span> สลับค่า 2 ช่อง ใช้เวลาคงที่</p>
+  <details class="answer"><summary>เฉลย Function5</summary>
+    <div class="tblwrap"><table class="tbl">
+      <tr><th>บรรทัด</th><th>ทำงานกี่ครั้ง</th><th>เหตุผล</th></tr>
+      <tr><td>1</td><td>n</td><td class="small">i = n, n−1, …, 2 รวม n − 1 รอบ ≈ n</td></tr>
+      <tr><td>2</td><td>1 × n = n</td><td class="small">ทำ 1 ครั้งต่อรอบของ i</td></tr>
+      <tr><td>3</td><td>Σ i ≈ <b>n²</b></td><td class="small">ลูป k วิ่ง i − 2 รอบ รวม 0 + 1 + … + (n−2) = (n−2)(n−1)/2 ≈ n²</td></tr>
+      <tr><td>4</td><td>≈ <b>n²</b></td><td class="small">อยู่ในลูป k</td></tr>
+      <tr><td>5</td><td>1 × n = n</td><td class="small">swap ใช้เวลาคงที่ ทำรอบละ 1 ครั้ง</td></tr>
+      <tr><td>6</td><td>1</td><td></td></tr>
+      <tr><th colspan="3">T(n) = 2n² + 3n + 1 = <span class="hit">O(n²)</span></th></tr>
+    </table></div>
+    <p>Function5 คือ <b>Selection Sort</b> แบบหาค่ามากที่สุด: แต่ละรอบหาตำแหน่ง j ของค่ามากสุด แล้วสลับไปไว้ท้ายช่วง (ตำแหน่ง i) ตรงกับตารางในสไลด์ 6 ที่บอกว่า Selection Sort เป็น n² ทุกกรณี</p>
+    <div class="bug"><b class="t">ข้อสังเกตเรื่องความถูกต้อง (ไม่กระทบ Big-O)</b>โค้ดเขียนแบบอาร์เรย์เริ่มที่ index 1 (A[1..n]) ถ้าจะให้เรียงถูกต้อง ลูปในควรเป็น <span class="k">range(2, i + 1)</span> เพื่อให้รวม A[i] ด้วย มิฉะนั้นค่ามากสุดที่อยู่ที่ A[i] อยู่แล้วจะถูกสลับออก เวอร์ชัน Python (index เริ่ม 0) ที่ถูกต้อง:
+      <pre class="code" data-lang="py">def function5(A):
+    n = len(A)
+    for i in range(n - 1, 0, -1):     # i = n-1 ... 1
+        j = 0
+        for k in range(1, i + 1):     # หาค่ามากสุดใน A[0..i]
+            if A[j] &lt; A[k]:
+                j = k
+        A[i], A[j] = A[j], A[i]       # swap
+    return A
+
+print(function5([5, 9, 1, 3, 7]))     # [1, 3, 5, 7, 9]</pre></div>
+  </details>
+</section>
+
+<!-- ================= SLIDE 27 ================= -->
+<section class="slide" data-p="27" data-toc="Prefix Averages คืออะไร">
+  <h2>Computing Prefix Averages</h2>
+  <p>สไลด์ 27–30 ใช้ปัญหานี้แสดงว่า <b>ปัญหาเดียวกัน</b> เขียนได้ทั้งแบบ O(n²) และ O(n)</p>
+  <div class="key"><b class="t">นิยาม</b>The i-th prefix average ของอาร์เรย์ X คือค่าเฉลี่ยของข้อมูล (i + 1) ตัวแรก:
+    <div class="eq">A[i] = (X[0] + X[1] + … + X[i]) / (i + 1)</div></div>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>i</th><td class="c">0</td><td class="c">1</td><td class="c">2</td><td class="c">3</td><td class="c">4</td></tr>
+    <tr><th>X[i]</th><td class="c">10</td><td class="c">20</td><td class="c">30</td><td class="c">15</td><td class="c">25</td></tr>
+    <tr><th>A[i]</th><td class="c">10/1 = 10</td><td class="c">30/2 = 15</td><td class="c">60/3 = 20</td><td class="c">75/4 = 18.75</td><td class="c">100/5 = 20</td></tr>
+  </table></div>
+  <p><b>การใช้งาน:</b> การวิเคราะห์ทางการเงิน (financial analysis) เช่น ค่าเฉลี่ยราคาหุ้นสะสมตั้งแต่วันแรกจนถึงวันที่ i ซึ่งช่วยให้เห็นแนวโน้มโดยลดผลของการแกว่งรายวัน</p>
+</section>
+
+<!-- ================= SLIDE 28 ================= -->
+<section class="slide" data-p="28" data-toc="prefixAverages1: O(n²)">
+  <h2>Prefix Averages แบบ Quadratic: prefixAverages1</h2>
+  <p>คำนวณตรงตามนิยาม: ทุกตำแหน่ง i บวก X[0..i] ใหม่ตั้งแต่ต้น</p>
+  <div class="codegrid">
+    <pre class="code" data-lang="pseudo" data-label="Algorithm prefixAverages1(X, n)">Input array X of n integers
+Output array A of prefix averages of X
+                                  #operations
+A ← new array of n integers       n
+for i ← 0 to n − 1 do             n
+    s ← X[0]                      n
+    for j ← 1 to i do             1 + 2 + … + (n − 1)
+        s ← s + X[j]              1 + 2 + … + (n − 1)
+    A[i] ← s / (i + 1)            n
+return A                          1</pre>
+    <pre class="code" data-lang="py" data-label="Python">def prefix_averages1(X):
+    n = len(X)
+    A = [0] * n
+    for i in range(n):
+        s = X[0]
+        for j in range(1, i + 1):
+            s = s + X[j]
+        A[i] = s / (i + 1)
+    return A
+
+print(prefix_averages1([10, 20, 30, 15, 25]))
+# [10.0, 15.0, 20.0, 18.75, 20.0]</pre>
+  </div>
+  <p>ส่วนที่แพงคือลูปใน ซึ่งรวมกันได้ 1 + 2 + … + (n − 1) ครั้ง ซึ่งเป็นอนุกรมเลขคณิต (ดูสไลด์ถัดไป)</p>
+  <div class="warn">ลูกศร <span class="k">←</span> ใน pseudocode แปลว่า “กำหนดค่า” (เหมือน <span class="k">=</span> ใน Python) และ <span class="k">for i ← 0 to n − 1</span> รวมค่า n − 1 ด้วย ตรงกับ <span class="k">range(n)</span></div>
+</section>
+
+<!-- ================= SLIDE 29 ================= -->
+<section class="slide" data-p="29" data-toc="Arithmetic Progression">
+  <h2>Arithmetic Progression: 1 + 2 + … + n</h2>
+  <ul>
+    <li>running time ของ prefixAverages1 คือ <b>O(1 + 2 + … + n)</b></li>
+    <li>ผลรวมของจำนวนเต็ม n ตัวแรกคือ <b>n(n + 1) / 2</b> ซึ่งมีวิธีพิสูจน์ด้วยภาพง่ายๆ (ดูด้านล่าง)</li>
+    <li>ดังนั้น prefixAverages1 ทำงานในเวลา <b>O(n²)</b></li>
+  </ul>
+  <div data-widget="staircase"></div>
+  <div class="tip">อีกวิธีที่นิยม (ที่มาของเกาส์): เขียน S = 1 + 2 + … + n และ S = n + (n−1) + … + 1 แล้วบวกกันแนวตั้ง ได้ 2S = (n+1) + (n+1) + … = n(n+1) จึงได้ S = n(n+1)/2</div>
+</section>
+
+<!-- ================= SLIDE 30 ================= -->
+<section class="slide" data-p="30" data-toc="prefixAverages2: O(n)">
+  <h2>Prefix Averages แบบ Linear: prefixAverages2</h2>
+  <p>ไอเดีย: เก็บ <b>ผลรวมสะสม (running sum)</b> ไว้ในตัวแปร s ไม่ต้องบวกใหม่ตั้งแต่ต้นทุกครั้ง เพราะ X[0] + … + X[i] = (X[0] + … + X[i−1]) + X[i]</p>
+  <div class="codegrid">
+    <pre class="code" data-lang="pseudo" data-label="Algorithm prefixAverages2(X, n)">                                  #operations
+A ← new array of n integers       n
+s ← 0                             1
+for i ← 0 to n − 1 do             n
+    s ← s + X[i]                  n
+    A[i] ← s / (i + 1)            n
+return A                          1</pre>
+    <pre class="code" data-lang="py" data-label="Python">def prefix_averages2(X):
+    n = len(X)
+    A = [0] * n
+    s = 0
+    for i in range(n):
+        s = s + X[i]          # ต่อยอดจากผลรวมเดิม
+        A[i] = s / (i + 1)
+    return A</pre>
+  </div>
+  <div class="eq">T(n) = n + 1 + n + n + n + 1 = 4n + 2 = <b>O(n)</b></div>
+  <p>เทียบกันแบบเคลื่อนไหว: กดวิธีที่ 1 แล้ววิธีที่ 2 นับจำนวนครั้งที่ต้องบวก</p>
+  <div data-widget="prefix"></div>
+  <div class="key"><b class="t">บทเรียน</b>การ <b>จำผลลัพธ์ที่คำนวณไปแล้ว</b> (ไม่คำนวณซ้ำ) เปลี่ยน O(n²) เป็น O(n) ได้ ที่ n = 1,000,000 วิธีแรกต้องบวกราว 5 × 10¹¹ ครั้ง (หลายนาที) แต่วิธีที่สองบวกแค่ 10⁶ ครั้ง (เสี้ยววินาที)</div>
+</section>
+
+<!-- ================= SLIDE 31 ================= -->
+<section class="slide" data-p="31" data-toc="Best/Average/Worst: FindPos">
+  <h2>สรุป: Best, Average, Worst case ด้วยตัวอย่าง FindPos</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="pseudo" data-label="FindPos(A[], n, x)">FindPos(A[], n, x) {
+  # ค้นหาว่าค่า x อยู่ตำแหน่งใดในอาร์เรย์ A ขนาด n
+  for i in range(n):        # n
+      if (x == A[i]):       # 1 × n
+          return (i)
+  return (-1)               # 1
+}
+# T(n) = 2n + 1 = O(n)</pre>
+    <div class="tblwrap"><table class="tbl">
+      <tr><th>กรณี</th><th>เมื่อไร</th><th>Big-O</th></tr>
+      <tr><td class="good">Best</td><td class="small">เจอที่ตำแหน่งแรก</td><td>O(1)</td></tr>
+      <tr><td>Average</td><td class="small">x อยู่ตำแหน่งใดก็ได้ด้วยโอกาสพอๆ กัน เฉลี่ยต้องดู ≈ n/2 ตัว</td><td>O(n)</td></tr>
+      <tr><td class="bad">Worst</td><td class="small">อยู่ตำแหน่งสุดท้าย หรือหาไม่เจอ</td><td>O(n)</td></tr>
+    </table></div>
+  </div>
+  <ul>
+    <li>Running time มี 3 กรณี: Best, Average, Worst</li>
+    <li>เราสนใจเฉพาะ <b>Worst case running time</b> เพราะวิเคราะห์ฟังก์ชัน T(n) ได้ง่าย และเป็นการรับประกันขอบบน</li>
+  </ul>
+  <div data-widget="lsearch"></div>
+</section>
+
+<!-- ================= SLIDE 32 ================= -->
+<section class="slide" data-p="32" data-toc="Big-Oh Rules">
+  <h2>สรุป: Big-Oh Rules</h2>
+  <ol>
+    <li>ถ้า f(n) เป็นพหุนามดีกรี d แล้ว f(n) คือ <b>O(n<sup>d</sup>)</b> โดย
+      <ul><li>Drop lower-order terms</li><li>Drop constant factors</li></ul></li>
+    <li><b>ใช้คลาสฟังก์ชันที่เล็กที่สุดเท่าที่เป็นไปได้</b><br>เขียน “2n is O(n)” แทนที่จะเป็น “2n is O(n²)”</li>
+    <li><b>Use the simplest expression of the class</b><br>เขียน “3n + 5 is O(n)” แทนที่จะเป็น “3n + 5 is O(3n)”</li>
+  </ol>
+  <div class="tip"><b class="t">ทำไมข้อ 2 ถึงสำคัญ</b>ตามนิยาม 2n ≤ 1·n² ทุก n ≥ 2 ดังนั้น “2n is O(n²)” <b>ไม่ผิด</b> แต่ไม่มีประโยชน์ เหมือนพูดว่า “ฉันสูงไม่เกิน 10 เมตร” ซึ่งจริงแต่ไม่ได้บอกอะไร เราจึงใช้ขอบเขตที่ <b>แคบที่สุด</b> เสมอ</div>
+</section>
+
+<!-- ================= SLIDE 33 ================= -->
+<section class="slide" data-p="33" data-toc="Big-Oh และ Growth Rate">
+  <h2>สรุป: Big-Oh and Growth Rate</h2>
+  <ul>
+    <li>Big-Oh notation ให้ <b>ขอบเขตบน (upper bound)</b> ของอัตราการเติบโตของฟังก์ชัน</li>
+    <li>“f(n) is O(g(n))” หมายความว่า อัตราการเติบโตของ f(n) <b>ไม่เกิน</b> (no more than) อัตราการเติบโตของ g(n)</li>
+    <li>เราใช้ Big-Oh เพื่อ <b>จัดอันดับฟังก์ชัน</b> ตามอัตราการเติบโตได้</li>
+  </ul>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th></th><th class="c">f(n) is O(g(n))</th><th class="c">g(n) is O(f(n))</th><th>ตัวอย่าง</th></tr>
+    <tr><td><b>g(n) grows more</b></td><td class="c good">Yes</td><td class="c bad">No</td><td class="small">f = n, g = n²</td></tr>
+    <tr><td><b>f(n) grows more</b></td><td class="c bad">No</td><td class="c good">Yes</td><td class="small">f = n², g = n</td></tr>
+    <tr><td><b>Same growth</b></td><td class="c good">Yes</td><td class="c good">Yes</td><td class="small">f = 3n + 5, g = n</td></tr>
+  </table></div>
+</section>
+
+<!-- ================= EXTRA ================= -->
+<section class="slide" data-label="เสริม" data-toc="เสริม: Big-Ω และ Big-Θ">
+  <h2>เสริม (นอกสไลด์): Big-Omega และ Big-Theta</h2>
+  <p>Big-O เป็นแค่หนึ่งในสามสัญกรณ์ที่ใช้บ่อย หนังสืออ้างอิงของวิชา (Goodrich et al. และ CLRS) นิยามอีกสองตัวดังนี้:</p>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>สัญกรณ์</th><th>ความหมาย</th><th>นิยาม</th><th>เปรียบเทียบ</th></tr>
+    <tr><td><b>O(g(n))</b></td><td>ขอบบน (โตไม่เร็วกว่า)</td><td class="small">f(n) ≤ c·g(n) ทุก n ≥ n₀</td><td>≤</td></tr>
+    <tr><td><b>Ω(g(n))</b></td><td>ขอบล่าง (โตไม่ช้ากว่า)</td><td class="small">f(n) ≥ c·g(n) ทุก n ≥ n₀</td><td>≥</td></tr>
+    <tr><td><b>Θ(g(n))</b></td><td>โตเท่ากัน (ทั้งบนและล่าง)</td><td class="small">c₁·g(n) ≤ f(n) ≤ c₂·g(n) ทุก n ≥ n₀</td><td>=</td></tr>
+  </table></div>
+  <p>เช่น 3n + 5 เป็นทั้ง O(n), Ω(n) และ Θ(n) ส่วน 2n เป็น O(n²) แต่ไม่เป็น Θ(n²) ในวิชานี้ถ้าเขียน Big-O ตามกฎในสไลด์ 32 (ใช้คลาสเล็กที่สุด) ก็ใกล้เคียงกับ Θ ที่ใช้ในตำราอยู่แล้ว</p>
+</section>
+
+<section class="slide" data-label="ทบทวน" data-toc="สรุปรูปแบบโค้ด → Big-O">
+  <h2>สรุปรูปแบบโค้ดที่พบบ่อย → Big-O</h2>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>รูปแบบโค้ด</th><th>จำนวนรอบ</th><th>Big-O</th></tr>
+    <tr><td class="code">x = A[i] + 1</td><td>1</td><td>O(1)</td></tr>
+    <tr><td class="code">while i &gt; 0: i = i // 2</td><td>log₂ n + 1</td><td>O(log n)</td></tr>
+    <tr><td class="code">for i in range(n): ...</td><td>n</td><td>O(n)</td></tr>
+    <tr><td class="code">for i in range(n): (ลูป // 2 ข้างใน)</td><td>n log n</td><td>O(n log n)</td></tr>
+    <tr><td class="code">for i in range(n):
+    for j in range(n): ...</td><td>n²</td><td>O(n²)</td></tr>
+    <tr><td class="code">for i in range(n):
+    for j in range(i): ...</td><td>n(n−1)/2</td><td>O(n²)</td></tr>
+    <tr><td class="code">for i in range(n):
+    for j in range(5): ...</td><td>5n</td><td>O(n) ⚠️ ลูปในคงที่</td></tr>
+    <tr><td class="code">ส่วน A ตามด้วยส่วน B</td><td>T<sub>A</sub> + T<sub>B</sub></td><td>O(max)</td></tr>
+    <tr><td class="code">if ... else ...</td><td>1 + max(ทางเลือก)</td><td>O(ทางที่แพงสุด)</td></tr>
+  </table></div>
+  <div class="warn">ลูปซ้อนไม่ได้แปลว่า O(n²) เสมอไป ต้องดูว่าลูปในวิ่งกี่รอบ ถ้าลูปในวิ่งจำนวนคงที่ (เช่น 5 รอบ) ก็ยังเป็น O(n) และถ้าลูปในหารครึ่ง ก็เป็น O(n log n)</div>
+</section>
+
+<section class="slide" data-label="ทบทวน" data-toc="คำศัพท์สำคัญ">
+  <h2>คำศัพท์สำคัญของบทนี้</h2>
+  <div class="glossary">
+    <div><b>Instance</b>ข้อมูลนำเข้าชุดหนึ่งของปัญหา</div>
+    <div><b>Correctness</b>ให้คำตอบถูกและหยุดทำงานกับทุก input</div>
+    <div><b>Time complexity</b>เวลาที่ใช้ เขียนเป็นฟังก์ชันของ n</div>
+    <div><b>Space complexity</b>หน่วยความจำที่ใช้ เขียนเป็นฟังก์ชันของ n</div>
+    <div><b>Primitive operation</b>คำสั่งพื้นฐานที่ใช้เวลาคงที่</div>
+    <div><b>T(n)</b>จำนวน operation ทั้งหมดเมื่อ input มีขนาด n</div>
+    <div><b>Growth rate</b>อัตราที่ T(n) โตขึ้นเมื่อ n โต</div>
+    <div><b>Big-O</b>ขอบบนของ growth rate: f(n) ≤ c·g(n) ทุก n ≥ n₀</div>
+    <div><b>Worst case</b>input ที่ทำให้ช้าที่สุด (กรณีที่ใช้วิเคราะห์)</div>
+    <div><b>Asymptotic</b>พฤติกรรมเมื่อ n ใหญ่มากๆ</div>
+    <div><b>Prefix average</b>ค่าเฉลี่ยของ i + 1 ตัวแรก</div>
+    <div><b>Arithmetic progression</b>อนุกรมเลขคณิต 1 + 2 + … + n = n(n+1)/2</div>
+  </div>
+</section>
+
+<section class="slide" data-label="แบบทดสอบ" data-toc="แบบทดสอบท้ายบท">
+  <h2>แบบทดสอบท้ายบท (กดเลือกคำตอบ)</h2>
+  <div class="quiz">
+    <div class="q" data-ans="2"><p>1) T(n) = 5n³ + 100n² + 1000 เป็น Big-O อะไร?</p><div class="opts"><button>O(1000)</button><button>O(n²)</button><button>O(n³)</button><button>O(5n³)</button></div><div class="why">พหุนามดีกรี 3 → ตัดพจน์ต่ำและตัวคูณ 5 ทิ้ง ได้ O(n³) (O(5n³) ผิดกฎ simplest expression)</div></div>
+    <div class="q" data-ans="1"><p>2) โค้ด <span class="k">i = 1</span> / <span class="k">while i &lt; n: i = i * 2</span> มี time complexity เท่าใด?</p><div class="opts"><button>O(n)</button><button>O(log n)</button><button>O(n²)</button><button>O(1)</button></div><div class="why">i เพิ่มเป็น 2 เท่าทุกรอบ (1, 2, 4, 8, …) ถึง n ใช้ประมาณ log₂ n รอบ เหมือนลูปหารครึ่งแต่กลับทิศ</div></div>
+    <div class="q" data-ans="0"><p>3) <span class="k">for i in range(n): for j in range(i): ...</span> เป็น Big-O อะไร?</p><div class="opts"><button>O(n²)</button><button>O(n)</button><button>O(n log n)</button></div><div class="why">ลูปในวิ่ง 0 + 1 + … + (n−1) = n(n−1)/2 รอบ ≈ ½n² → O(n²)</div></div>
+    <div class="q" data-ans="3"><p>4) จากนิยาม Big-O ข้อใดพิสูจน์ว่า 2n + 10 เป็น O(n) ได้ถูกต้อง?</p><div class="opts"><button>c = 2, n₀ = 1</button><button>c = 1, n₀ = 10</button><button>c = 2, n₀ = 10</button><button>c = 3, n₀ = 10</button></div><div class="why">c = 3: 2n + 10 ≤ 3n ⇔ n ≥ 10 ส่วน c = 2 ได้ 10 ≤ 0 ซึ่งไม่จริง และ c = 1 ยิ่งไม่ได้</div></div>
+    <div class="q" data-ans="1"><p>5) Best case ของ linear search (FindPos) คือ?</p><div class="opts"><button>O(n)</button><button>O(1)</button><button>O(log n)</button></div><div class="why">ถ้า x อยู่ตำแหน่งแรก เปรียบเทียบครั้งเดียวก็เจอ</div></div>
+    <div class="q" data-ans="1"><p>6) ทำไม prefixAverages2 เร็วกว่า prefixAverages1?</p><div class="opts"><button>เพราะใช้ภาษาที่เร็วกว่า</button><button>เพราะเก็บผลรวมสะสมไว้ ไม่บวกซ้ำตั้งแต่ต้น</button><button>เพราะใช้อาร์เรย์เล็กกว่า</button></div><div class="why">running sum ทำให้แต่ละรอบบวกแค่ 1 ครั้ง รวม n ครั้ง → O(n)</div></div>
+    <div class="q" data-ans="0"><p>7) ข้อใดเขียนตามกฎ Big-Oh ได้เหมาะสมที่สุดสำหรับ 3n + 5?</p><div class="opts"><button>O(n)</button><button>O(3n)</button><button>O(n²)</button></div><div class="why">ใช้คลาสที่เล็กที่สุด (ไม่ใช่ n²) และเขียนแบบง่ายที่สุด (ไม่ใช่ 3n)</div></div>
+  </div>
+</section>
+
+<section class="slide" data-label="อ้างอิง" data-toc="อ้างอิง">
+  <h2>อ้างอิง</h2>
+  <ol class="reflist">
+    <li>เอกสารประกอบการสอน CS252 “Analysis of Algorithms” (<a href="../252Ch2Analysis%20(1).pdf" target="_blank">252Ch2Analysis (1).pdf</a>) สไลด์ 1–33</li>
+    <li>M. T. Goodrich, R. Tamassia, M. H. Goldwasser, <i>Data Structures and Algorithms in Python</i>, Wiley, 2013, บทที่ 3 Algorithm Analysis: นิยาม Big-Oh, Prefix Averages, Big-Oh Rules และภาพในสไลด์ 5, 13, 15, 27–33</li>
+    <li>T. H. Cormen, C. E. Leiserson, R. L. Rivest, C. Stein, <i>Introduction to Algorithms</i>, 4th ed., MIT Press, 2022, บทที่ 2–3 (Sorting problem, O/Ω/Θ notation)</li>
+    <li>B. N. Miller, D. L. Ranum, <i>Problem Solving with Algorithms and Data Structures using Python</i>, บทที่ 2 Analysis: <a href="https://runestone.academy/ns/books/published/pythonds3/AlgorithmAnalysis/toctree.html" target="_blank" rel="noopener">runestone.academy</a></li>
+    <li>Python Wiki, “TimeComplexity”: <a href="https://wiki.python.org/moin/TimeComplexity" target="_blank" rel="noopener">wiki.python.org/moin/TimeComplexity</a></li>
+    <li>VisuAlgo, Sorting visualisation: <a href="https://visualgo.net/en/sorting" target="_blank" rel="noopener">visualgo.net/en/sorting</a></li>
+    <li>E. Rowell, “Big-O Cheat Sheet”: <a href="https://www.bigocheatsheet.com/" target="_blank" rel="noopener">bigocheatsheet.com</a></li>
+  </ol>
+</section>
+
+</div></main></div>
+<script src="assets/common.js"></script>
+<script src="assets/w-core.js"></script>
+<script src="assets/w-analysis.js"></script>
+</body>
+</html>

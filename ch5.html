@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 5 Queues — สรุป CS252</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="c5" data-ch="ch5">
+<div class="layout">
+<aside class="sidebar"><h4>สารบัญตามสไลด์</h4><ul class="toc"></ul></aside>
+<main><div class="wrap">
+
+<div class="hero">
+  <svg class="deco" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="6"><circle cx="100" cy="100" r="62"/><circle cx="100" cy="38" r="12"/><circle cx="162" cy="100" r="12"/><circle cx="100" cy="162" r="12"/><circle cx="38" cy="100" r="12"/><path d="M150 50l12-12M150 50h14M150 50V36"/></svg>
+  <div class="kicker">บทที่ 5 · ไฟล์ 252Ch5Oueue_1and2.pdf · 24 สไลด์</div>
+  <h1>Queues: คิว เข้าก่อน ออกก่อน</h1>
+  <p>รู้จัก <b>Queue ADT (FIFO)</b> แล้วสร้างด้วย <b>circular array</b> (พร้อมปัญหาแยกคิวเต็มกับคิวว่างไม่ออก และวิธีแก้ด้วยตัวนับ count), <b>growable array</b> และ <b>linked list</b> ทั้งแบบมีตัวชี้หน้า-หลัง และแบบ <b>circular linked list ที่มีแค่ backPtr</b> ปิดท้ายด้วยการเทียบ stack กับ queue และการนำไปใช้</p>
+  <div class="meta"><span>⏱ อ่านประมาณ 55 นาที</span><span>▶ ตัวจำลอง 4 ตัว</span><span>✏️ เฉลยโค้ดที่เว้นไว้ และจุดผิดในสไลด์ทุกจุด</span></div>
+</div>
+<div class="learn">
+  <div><b>อธิบาย</b> Queue ADT: enqueue / dequeue / getFront / size / isEmpty และ EmptyQueueException</div>
+  <div><b>คำนวณ</b> ตำแหน่งใน circular array ด้วย mod และขนาดคิว (N − f + r) mod N</div>
+  <div><b>แยก</b> คิวเต็มกับคิวว่างให้ออก ด้วยการเว้นว่าง 1 ช่อง หรือใช้ตัวนับ count</div>
+  <div><b>เขียน</b> queue ด้วย circular linked list ที่มีแค่ backPtr ใน Python</div>
+</div>
+
+<!-- ================= SLIDE 1 ================= -->
+<section class="slide" data-p="1" data-toc="หน้าปก: Queues">
+  <h2>หน้าปก: Chapter 5 Queues</h2>
+  <p>บทที่แล้วเราเรียน stack ซึ่งเข้า-ออกทางเดียวกัน (ด้านบน) บทนี้เป็นโครงสร้างที่ <b>เข้าทางหนึ่ง ออกอีกทางหนึ่ง</b> เหมือนแถวคิวในชีวิตจริง</p>
+  <div class="analogy"><b class="t">เปรียบเทียบ</b><span class="term">Queue</span> คือแถวซื้อตั๋วหนัง คนมาใหม่ต่อ <b>ท้ายแถว (rear/back)</b> คนที่ได้ซื้อและออกจากแถวคือคน <b>หัวแถว (front)</b> ใครมาก่อนได้ก่อนเสมอ ไม่มีการแซงคิว</div>
+</section>
+
+<!-- ================= SLIDE 2 ================= -->
+<section class="slide" data-p="2" data-toc="Outline">
+  <h2>Outline: หัวข้อในบทนี้</h2>
+  <div class="grid3">
+    <div class="card"><h4>1. Queue ADT</h4><p class="small">นิยาม FIFO และคำสั่งต่างๆ (สไลด์ 3–4)</p></div>
+    <div class="card"><h4>2. Circular array</h4><p class="small">ใช้อาร์เรย์แบบวนรอบ ตัวแปร f, r และ count (สไลด์ 5–14)</p></div>
+    <div class="card"><h4>3. Growable array</h4><p class="small">ขยายอาร์เรย์เมื่อเต็ม (สไลด์ 15)</p></div>
+    <div class="card"><h4>4. Pointer-based</h4><p class="small">ใช้ linked list แบบเส้นตรงและแบบวงกลม (สไลด์ 16–21)</p></div>
+    <div class="card"><h4>5. สรุปและการใช้งาน</h4><p class="small">เทียบ List / Stack / Queue และตัวอย่างการใช้คิว (สไลด์ 22–24)</p></div>
+  </div>
+</section>
+
+<!-- ================= SLIDE 3 ================= -->
+<section class="slide" data-p="3" data-toc="Queue ADT: FIFO">
+  <h2>The Queue ADT: เข้าก่อน ออกก่อน (FIFO)</h2>
+  <p>Queue เก็บรายการวัตถุ โดยการเพิ่มและลบเป็นแบบ <span class="term">First-In First-Out (FIFO)</span> <b>แทรกข้อมูลใหม่ที่ด้านหลัง (rear)</b> และ <b>ลบข้อมูลที่ด้านหน้า (front)</b></p>
+  <div class="fig">
+    <svg viewBox="0 0 560 130" width="100%" style="max-width:620px">
+      <defs><marker id="qa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--ink2)"/></marker></defs>
+      <line x1="110" y1="30" x2="450" y2="30" style="stroke:var(--ink2)" stroke-width="3"/><line x1="110" y1="100" x2="450" y2="100" style="stroke:var(--ink2)" stroke-width="3"/>
+      <g style="fill:var(--acc)"><rect x="125" y="42" width="60" height="46" rx="8"/><rect x="195" y="42" width="60" height="46" rx="8" opacity=".85"/><rect x="265" y="42" width="60" height="46" rx="8" opacity=".7"/><rect x="335" y="42" width="60" height="46" rx="8" opacity=".55"/></g>
+      <g fill="#fff" font-weight="700" text-anchor="middle" font-size="18"><text x="155" y="72">A</text><text x="225" y="72">B</text><text x="295" y="72">C</text><text x="365" y="72">D</text></g>
+      <line x1="118" y1="65" x2="40" y2="65" style="stroke:var(--ink2)" stroke-width="2.5" marker-end="url(#qa)"/>
+      <line x1="530" y1="65" x2="460" y2="65" style="stroke:var(--ink2)" stroke-width="2.5" marker-end="url(#qa)"/>
+      <text x="60" y="55" text-anchor="middle" class="svgtxt">dequeue()</text><text x="155" y="122" text-anchor="middle" class="svgmut">front</text>
+      <text x="505" y="55" text-anchor="middle" class="svgtxt">enqueue(E)</text><text x="365" y="122" text-anchor="middle" class="svgmut">rear</text>
+    </svg>
+    <figcaption>A เข้ามาก่อนจึงอยู่หน้าสุด และจะออกก่อน ส่วน E ที่เพิ่งมาจะไปต่อหลัง D</figcaption>
+  </div>
+  <h3>คำสั่งหลัก (Main queue operations)</h3>
+  <ul>
+    <li><span class="k">enqueue(o)</span> ใส่ o ไว้ <b>ท้าย</b> คิว</li>
+    <li><span class="k">dequeue()</span> เอาสมาชิก <b>หน้าสุด</b> ออก และคืนค่าตัวนั้น</li>
+  </ul>
+</section>
+
+<!-- ================= SLIDE 4 ================= -->
+<section class="slide" data-p="4" data-toc="คำสั่งเสริมและ Exception">
+  <h2>คำสั่งเสริม และข้อผิดพลาด</h2>
+  <div class="grid2">
+    <div class="card"><h4>Auxiliary operations</h4>
+      <ul class="small">
+        <li><span class="k">getFront()</span> ดูตัวหน้าสุด <b>โดยไม่เอาออก</b></li>
+        <li><span class="k">size()</span> จำนวนสมาชิก</li>
+        <li><span class="k">isEmpty()</span> คืน True ถ้าคิวว่าง</li>
+      </ul></div>
+    <div class="card"><h4>Exceptions</h4>
+      <p class="small">ถ้าสั่ง <span class="k">dequeue</span> หรือ <span class="k">getFront</span> ตอนคิวว่าง ให้ throw <b>EmptyQueueException</b> (ใน Python มักคืน None หรือ raise exception)</p></div>
+  </div>
+  <h3>ลองไล่ตัวอย่าง</h3>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>คำสั่ง</th><th>ค่าที่คืน</th><th>คิว (front → rear)</th></tr>
+    <tr><td class="code">enqueue(5)</td><td>–</td><td class="code">[5]</td></tr>
+    <tr><td class="code">enqueue(3)</td><td>–</td><td class="code">[5, 3]</td></tr>
+    <tr><td class="code">getFront()</td><td>5</td><td class="code">[5, 3]</td></tr>
+    <tr><td class="code">dequeue()</td><td>5</td><td class="code">[3]</td></tr>
+    <tr><td class="code">enqueue(7)</td><td>–</td><td class="code">[3, 7]</td></tr>
+    <tr><td class="code">size()</td><td>2</td><td class="code">[3, 7]</td></tr>
+    <tr><td class="code">dequeue()</td><td>3</td><td class="code">[7]</td></tr>
+    <tr><td class="code">dequeue()</td><td>7</td><td class="code">[]</td></tr>
+    <tr><td class="code">isEmpty()</td><td>True</td><td class="code">[]</td></tr>
+    <tr><td class="code">dequeue()</td><td class="bad">EmptyQueueException</td><td class="code">[]</td></tr>
+  </table></div>
+  <div class="key"><b class="t">เทียบกับ stack</b>ถ้าทำคำสั่งชุดเดียวกันกับ stack (push แทน enqueue, pop แทน dequeue) ค่าที่ได้จะต่างกัน เพราะ stack เอาตัวล่าสุดออก ส่วน queue เอาตัวที่รอนานที่สุดออก</div>
+</section>
+
+<!-- ================= SLIDE 5 ================= -->
+<section class="slide" data-p="5" data-toc="Circular array: f และ r">
+  <h2>Array-based Queue: ใช้อาร์เรย์แบบวงกลม (Circular array)</h2>
+  <p>ถ้าใช้อาร์เรย์ธรรมดา dequeue ที่ช่อง 0 แล้วเลื่อนทุกตัวมาข้างหน้าจะเสียเวลา O(n) ทุกครั้ง แนวคิดที่ดีกว่าคือ <b>ไม่เลื่อนข้อมูล แต่เลื่อนตัวชี้แทน</b> และเมื่อตัวชี้เลยท้ายอาร์เรย์ ให้ <b>วนกลับมาช่อง 0</b> เหมือนอาร์เรย์ต่อกันเป็นวงกลม</p>
+  <p>ใช้อาร์เรย์ Q ขนาด <b>N</b> กับตัวแปร 2 ตัว:</p>
+  <ul>
+    <li><span class="k">f</span> index ของสมาชิก <b>หน้าสุด (front)</b></li>
+    <li><span class="k">r</span> index ของช่อง <b>ถัดจากตัวท้ายสุด (immediately past the rear)</b> ดังนั้นช่องที่ r ชี้อยู่จะว่างเสมอ เป็นที่สำหรับ enqueue ครั้งต่อไป</li>
+  </ul>
+  <div class="grid2">
+    <div class="card"><h4>Normal configuration (f ≤ r)</h4>
+      <div class="cells pad"><div class="cell empty"><span class="ix">0</span></div><div class="cell acc">A<span class="ix">1</span><span class="tag">f</span></div><div class="cell hl">B<span class="ix">2</span></div><div class="cell hl">C<span class="ix">3</span></div><div class="cell empty"><span class="ix">4</span><span class="tag">r</span></div><div class="cell empty"><span class="ix">5</span></div><div class="cell empty"><span class="ix">6</span></div><div class="cell empty"><span class="ix">7</span></div></div>
+      <p class="small">ข้อมูลอยู่ติดกันตั้งแต่ f ถึง r − 1</p></div>
+    <div class="card"><h4>Wrapped-around configuration (r &lt; f)</h4>
+      <div class="cells pad"><div class="cell hl">C<span class="ix">0</span></div><div class="cell hl">D<span class="ix">1</span></div><div class="cell empty"><span class="ix">2</span><span class="tag">r</span></div><div class="cell empty"><span class="ix">3</span></div><div class="cell empty"><span class="ix">4</span></div><div class="cell empty"><span class="ix">5</span></div><div class="cell acc">A<span class="ix">6</span><span class="tag">f</span></div><div class="cell hl">B<span class="ix">7</span></div></div>
+      <p class="small">ข้อมูลเริ่มที่ f ไปจนสุดอาร์เรย์ แล้ววนต่อที่ช่อง 0</p></div>
+  </div>
+  <div class="fig">
+    <svg viewBox="-14 -14 248 248" width="240">
+      <circle cx="110" cy="110" r="80" fill="none" style="stroke:var(--line2)" stroke-width="2" stroke-dasharray="4 5"/>
+      <g stroke-width="2.5">
+        <circle cx="110" cy="30" r="19" style="fill:var(--acc-soft);stroke:var(--acc)"/>
+        <circle cx="166.6" cy="53.4" r="19" style="fill:var(--acc-soft);stroke:var(--acc)"/>
+        <circle cx="190" cy="110" r="19" style="fill:var(--surface2);stroke:var(--ink2)" stroke-dasharray="4 3"/>
+        <circle cx="166.6" cy="166.6" r="19" style="fill:var(--surface2);stroke:var(--line2)"/>
+        <circle cx="110" cy="190" r="19" style="fill:var(--surface2);stroke:var(--line2)"/>
+        <circle cx="53.4" cy="166.6" r="19" style="fill:var(--surface2);stroke:var(--line2)"/>
+        <circle cx="30" cy="110" r="19" style="fill:var(--acc);stroke:var(--acc)"/>
+        <circle cx="53.4" cy="53.4" r="19" style="fill:var(--acc-soft);stroke:var(--acc)"/>
+      </g>
+      <g text-anchor="middle" font-weight="700" font-size="15"><text x="110" y="35" style="fill:var(--ink2)">C</text><text x="166.6" y="58.4" style="fill:var(--ink2)">D</text><text x="30" y="115" fill="#fff">A</text><text x="53.4" y="58.4" style="fill:var(--ink2)">B</text></g>
+      <g text-anchor="middle" class="svgmut"><text x="110" y="-1">0</text><text x="190" y="32">1</text><text x="224" y="114">2</text><text x="190" y="196">3</text><text x="110" y="232">4</text><text x="30" y="196">5</text><text x="-4" y="114">6</text><text x="30" y="32">7</text></g>
+      <text x="110" y="104" text-anchor="middle" class="svgtxt" font-weight="700">f = 6</text><text x="110" y="124" text-anchor="middle" class="svgtxt" font-weight="700">r = 2</text>
+    </svg>
+    <figcaption>คิวแบบ wrapped-around ด้านบน วาดเป็นวงกลม: ช่อง 7 ต่อกับช่อง 0 พอดี ลำดับคิวคือ A, B, C, D และช่อง 2 (เส้นประ) คือที่ที่ enqueue ครั้งต่อไปจะใส่</figcaption>
+  </div>
+</section>
+
+<!-- ================= SLIDE 6 ================= -->
+<section class="slide" data-p="6" data-toc="size และ isEmpty ด้วย mod">
+  <h2>Queue Operations: size() และ isEmpty() ด้วย modulo</h2>
+  <p>ใช้ตัวดำเนินการ <span class="term">mod</span> (เศษจากการหาร, ใน Python คือ <span class="k">%</span>) คำนวณขนาดคิวและตำแหน่งที่วนรอบ</p>
+  <div class="codegrid">
+    <pre class="code" data-lang="pseudo" data-label="สไลด์ 6">Algorithm size()
+  return (N − f + r) mod N
+
+Algorithm isEmpty()
+  return (f = r)</pre>
+    <div>
+      <p><b>ทำไมสูตรนี้ใช้ได้ทั้ง 2 แบบ?</b></p>
+      <ul class="small">
+        <li>แบบปกติ (f ≤ r): ขนาดคือ r − f บวก N เข้าไปแล้ว mod N ค่าก็ยังเท่าเดิม</li>
+        <li>แบบวนรอบ (r &lt; f): r − f ติดลบ การบวก N ช่วยนับส่วนที่วนกลับมาให้ถูก</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>สถานการณ์ (N = 8)</th><th>f</th><th>r</th><th>size = (N − f + r) mod N</th></tr>
+    <tr><td>ปกติ: สมาชิกที่ช่อง 3, 4</td><td>3</td><td>5</td><td>(8 − 3 + 5) mod 8 = 10 mod 8 = <b>2</b></td></tr>
+    <tr><td>วนรอบ: สมาชิกที่ช่อง 6, 7, 0, 1</td><td>6</td><td>2</td><td>(8 − 6 + 2) mod 8 = 4 mod 8 = <b>4</b></td></tr>
+    <tr><td>ว่าง</td><td>5</td><td>5</td><td>(8 − 5 + 5) mod 8 = <b>0</b> → isEmpty() เพราะ f = r</td></tr>
+  </table></div>
+</section>
+
+<!-- ================= SLIDE 7 ================= -->
+<section class="slide" data-p="7" data-toc="enqueue">
+  <h2>Queue Operations: enqueue()</h2>
+  <ul>
+    <li>ถ้าคิว <b>ไม่เต็ม</b> ใส่ค่าใหม่ไว้ท้ายคิว (ช่องที่ r ชี้) แล้วเลื่อน r ไปข้างหน้าแบบวนรอบ</li>
+    <li>ถ้าคิว <b>เต็ม</b> ให้ throw <b>FullQueueException</b> (หรือจัดการตามที่ออกแบบไว้ เช่น ขยายอาร์เรย์)</li>
+  </ul>
+  <div class="codegrid">
+    <pre class="code" data-lang="pseudo" data-label="สไลด์ 7">Algorithm enqueue(o)
+  if isFull() then throw FullQueueException
+  else
+    Q[r] = data
+    r = (r + 1) mod N</pre>
+    <div>
+      <p><span class="k">(r + 1) mod N</span> คือหัวใจของการวนรอบ: ถ้า N = 8 และ r = 7 ช่องถัดไปคือ (7 + 1) mod 8 = <b>0</b> กลับไปต้นอาร์เรย์</p>
+      <p class="small muted">สไลด์ใช้ชื่อพารามิเตอร์ o แต่ในบรรทัดถัดไปเขียน data ทั้งสองคือค่าเดียวกัน</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SLIDE 8 ================= -->
+<section class="slide" data-p="8" data-toc="dequeue">
+  <h2>Queue Operations: dequeue()</h2>
+  <ul>
+    <li>ถ้าคิว <b>ไม่ว่าง</b> เอาค่าหน้าสุดออก (ช่องที่ f ชี้) แล้วเลื่อน f ไปข้างหน้าแบบวนรอบ</li>
+    <li>ถ้าคิว <b>ว่าง</b> ให้ throw <b>EmptyQueueException</b></li>
+  </ul>
+  <div class="codegrid">
+    <pre class="code" data-lang="pseudo" data-label="สไลด์ 8">Algorithm dequeue()
+  if isEmpty() then throw EmptyQueueException
+  else
+    data ← Q[f]
+    f ← (f + 1) mod N
+    return data</pre>
+    <div class="key"><b class="t">สังเกต</b>ทั้ง enqueue และ dequeue ไม่มีลูปเลย แค่อ่าน/เขียนหนึ่งช่องและเลื่อนตัวชี้หนึ่งตัว จึงเป็น <b>O(1)</b> ต่างจากการใช้อาร์เรย์ธรรมดาแล้วเลื่อนทุกตัวซึ่งเป็น O(n)</div>
+  </div>
+</section>
+
+<!-- ================= SLIDE 9 ================= -->
+<section class="slide" data-p="9" data-toc="ตัวอย่าง: dequeue จนว่าง">
+  <h2>ตัวอย่าง (N = 8): dequeue จนคิวว่าง</h2>
+  <div class="grid2">
+    <div class="card"><h4>เริ่มต้น: f = 3, r = 5</h4>
+      <div class="cells pad"><div class="cell empty"><span class="ix">0</span></div><div class="cell empty"><span class="ix">1</span></div><div class="cell empty"><span class="ix">2</span></div><div class="cell acc">8<span class="ix">3</span><span class="tag">f</span></div><div class="cell hl">9<span class="ix">4</span></div><div class="cell empty"><span class="ix">5</span><span class="tag">r</span></div><div class="cell empty"><span class="ix">6</span></div><div class="cell empty"><span class="ix">7</span></div></div>
+      <p class="small">Queue Empty? f = r? → <b class="bad">NO</b> (3 ≠ 5)</p></div>
+    <div class="card"><h4>หลัง dequeue 2 ครั้ง: f = 5, r = 5</h4>
+      <div class="cells pad"><div class="cell empty"><span class="ix">0</span></div><div class="cell empty"><span class="ix">1</span></div><div class="cell empty"><span class="ix">2</span></div><div class="cell empty"><span class="ix">3</span></div><div class="cell empty"><span class="ix">4</span></div><div class="cell empty"><span class="ix">5</span><span class="tag">f=r</span></div><div class="cell empty"><span class="ix">6</span></div><div class="cell empty"><span class="ix">7</span></div></div>
+      <p class="small">dequeue ได้ 8 แล้ว 9 · Queue Empty? f = r? → <b class="good">YES</b></p></div>
+  </div>
+  <p>ลองเล่นเองในตัวจำลองด้านล่าง (โหลดตัวอย่างสไลด์ 9 ไว้แล้ว) กด dequeue 2 ครั้งแล้วดูว่า f ไล่ทัน r ส่วนปุ่ม “สไลด์ 10” และ “สไลด์ 13” ใช้ดูตัวอย่างในหัวข้อถัดไป</p>
+  <div data-widget="cqueue" data-preset="9"></div>
+</section>
+
+<!-- ================= SLIDE 10 ================= -->
+<section class="slide" data-p="10" data-toc="ปัญหา: เต็มกับว่างแยกไม่ออก">
+  <h2>ปัญหาของ circular array: คิวเต็มกับคิวว่าง “หน้าตาเหมือนกัน”</h2>
+  <p>N = 8 มีสมาชิก 7 ตัว (f = 0, r = 7) size = (8 − 0 + 7) mod 8 = <b>7</b> ถ้าฝืน <span class="k">enqueue(1)</span> โดยทำ Q[r] ← 1 และ r ← (r + 1) mod N</p>
+  <div class="grid2">
+    <div class="card"><h4>ก่อน enqueue(1)</h4>
+      <div class="cells pad"><div class="cell acc">7<span class="ix">0</span><span class="tag">f</span></div><div class="cell hl">6<span class="ix">1</span></div><div class="cell hl">3<span class="ix">2</span></div><div class="cell hl">8<span class="ix">3</span></div><div class="cell hl">9<span class="ix">4</span></div><div class="cell hl">2<span class="ix">5</span></div><div class="cell hl">4<span class="ix">6</span></div><div class="cell empty"><span class="ix">7</span><span class="tag">r</span></div></div></div>
+    <div class="card"><h4>หลัง enqueue(1)</h4>
+      <div class="cells pad"><div class="cell bad">7<span class="ix">0</span><span class="tag">f=r</span></div><div class="cell hl">6<span class="ix">1</span></div><div class="cell hl">3<span class="ix">2</span></div><div class="cell hl">8<span class="ix">3</span></div><div class="cell hl">9<span class="ix">4</span></div><div class="cell hl">2<span class="ix">5</span></div><div class="cell hl">4<span class="ix">6</span></div><div class="cell ok">1<span class="ix">7</span></div></div></div>
+  </div>
+  <ul>
+    <li>r วนกลับเป็น 0 จึงได้ <b>f = r = 0</b></li>
+    <li><span class="k">isEmpty()</span> คืน <b>True</b> ทั้งที่คิวเต็มทุกช่อง ❌</li>
+    <li><span class="k">size()</span> = (8 − 0 + 0) mod 8 = <b>0</b> ❌</li>
+  </ul>
+  <div class="bug"><b class="t">สรุปปัญหา (ตามสไลด์)</b>ถ้ามีแค่ f และ r เราไม่สามารถแยก “queue-full” กับ “queue-empty” ออกจากกันได้ เพราะทั้งสองกรณีให้ f = r เหมือนกัน</div>
+  <h3>วิธีแก้ 2 แบบ</h3>
+  <div class="grid2">
+    <div class="card"><h4>แบบที่ 1: เว้นว่างไว้ 1 ช่องเสมอ</h4><p class="small">ถือว่าเต็มเมื่อ size() = N − 1 ดังนั้น <span class="k">isFull()</span> ในสไลด์ 7 คือ <span class="k">size() == N − 1</span> คิวเก็บได้มากสุด N − 1 ตัว ในตัวอย่างนี้คิวเต็มตั้งแต่มี 7 ตัว enqueue(1) ต้องถูกปฏิเสธ</p></div>
+    <div class="card"><h4>แบบที่ 2: เพิ่มตัวแปร count</h4><p class="small">นับจำนวนสมาชิกตรงๆ ว่าง = count == 0, เต็ม = count == N ใช้ได้ครบทุกช่อง (สไลด์ 11–13)</p></div>
+  </div>
+  <p class="small">ในตัวจำลองด้านบน กดปุ่ม <b>สไลด์ 10</b> แล้วกด <b>⚠ บังคับ enqueue ตอนเกือบเต็ม</b> เพื่อดูปัญหานี้เกิดขึ้นจริง</p>
+</section>
+
+<!-- ================= SLIDE 11 ================= -->
+<section class="slide" data-p="11" data-toc="แก้ด้วยตัวแปร count">
+  <h2>วิธีแก้: เพิ่มตัวแปร count</h2>
+  <p>เพิ่มตัวแปร <span class="k">count</span> เก็บจำนวนข้อมูลในคิว และ <b>เปลี่ยนความหมายของ r</b> เป็น “index ของตัวท้ายสุดจริงๆ” ค่าเริ่มต้นคือ</p>
+  <ul>
+    <li><span class="k">front (f) = 0</span></li>
+    <li><span class="k">rear (r) = N − 1</span> <span class="small muted">(สไลด์สะกดว่า rare)</span></li>
+    <li><span class="k">count = 0</span></li>
+  </ul>
+  <div class="fig">
+    <div class="cells pad" style="justify-content:center"><div class="cell empty"><span class="ix">0</span><span class="tag">f</span></div><div class="cell empty"><span class="ix">1</span></div><div class="cell empty"><span class="ix">2</span></div><div class="cell empty"><span class="ix">3</span></div><div class="cell empty"><span class="ix">4</span></div><div class="cell empty"><span class="ix">5</span></div><div class="cell empty"><span class="ix">6</span></div><div class="cell empty"><span class="ix">7</span><span class="tag">r</span></div></div>
+    <figcaption>คิวว่าง N = 8: f = 0, r = 7, count = 0</figcaption>
+  </div>
+  <div class="tip"><b class="t">ทำไมเริ่ม r = N − 1?</b>เพราะการ enqueue แบบนี้ “เลื่อน r ก่อนแล้วค่อยใส่” ครั้งแรกจะได้ r = (N − 1 + 1) mod N = 0 ข้อมูลตัวแรกจึงลงช่อง 0 ตรงกับ f พอดี</div>
+</section>
+
+<!-- ================= SLIDE 12 ================= -->
+<section class="slide" data-p="12" data-toc="enqueue / dequeue แบบมี count">
+  <h2>Inserting / Deleting เมื่อใช้ count</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="pseudo" data-label="Inserting (enqueue)">r = (r + 1) mod N
+Q[r] = newItem
+count += 1</pre>
+    <pre class="code" data-lang="pseudo" data-label="Deleting (dequeue)">data = Q[f]
+f = (f + 1) mod N
+count -= 1
+return data</pre>
+  </div>
+  <div class="grid3">
+    <div class="card"><h4>คิวว่าง</h4><p class="small">count = 0, f = 0, r = 7</p>
+      <div class="cells"><div class="cell empty"><span class="ix">0</span></div><div class="cell empty"><span class="ix">1</span></div><div class="cell empty"><span class="ix">2</span></div><div class="cell empty"><span class="ix">7</span></div></div></div>
+    <div class="card"><h4>หลัง enqueue(8)</h4><p class="small">r = (7 + 1) mod 8 = 0 → Q[0] = 8 → count = 1, f = 0</p>
+      <div class="cells"><div class="cell ok">8<span class="ix">0</span></div><div class="cell empty"><span class="ix">1</span></div><div class="cell empty"><span class="ix">2</span></div><div class="cell empty"><span class="ix">7</span></div></div></div>
+    <div class="card"><h4>หลัง dequeue</h4><p class="small">ได้ 8 → f = 1, r = 0, count = 0 (ว่างอีกครั้ง แม้ f ≠ r)</p>
+      <div class="cells"><div class="cell empty"><span class="ix">0</span></div><div class="cell empty"><span class="ix">1</span></div><div class="cell empty"><span class="ix">2</span></div><div class="cell empty"><span class="ix">7</span></div></div></div>
+  </div>
+  <div class="key"><b class="t">จุดที่ต่างจากแบบแรก</b>ตอนนี้ตัดสินว่าว่างหรือเต็มจาก <b>count</b> เท่านั้น ไม่ดู f กับ r แล้ว (สังเกตว่าหลัง dequeue ได้ f = 1, r = 0 แต่คิวว่าง)</div>
+</section>
+
+<!-- ================= SLIDE 13 ================= -->
+<section class="slide" data-p="13" data-toc="ตัวอย่างแบบมี count">
+  <h2>ตัวอย่าง (N = 8): คิวเต็มทุกช่องแบบมี count</h2>
+  <p>เริ่มที่ count = 7, f = 0, r = 6 (Q = 7, 6, 3, 8, 9, 2, 4) <span class="k">size()</span> คืน count = <b>7</b> จากนั้น <span class="k">enqueue(1)</span>: r = (6 + 1) mod 8 = 7, Q[7] = 1, count = 8</p>
+  <div class="cells pad" style="justify-content:center"><div class="cell acc">7<span class="ix">0</span><span class="tag">f</span></div><div class="cell hl">6<span class="ix">1</span></div><div class="cell hl">3<span class="ix">2</span></div><div class="cell hl">8<span class="ix">3</span></div><div class="cell hl">9<span class="ix">4</span></div><div class="cell hl">2<span class="ix">5</span></div><div class="cell hl">4<span class="ix">6</span></div><div class="cell ok">1<span class="ix">7</span><span class="tag">r</span></div></div>
+  <p>สไลด์เว้นช่องให้เติมว่า isEmpty() และ isFull() ต้องเขียนอย่างไร</p>
+  <details class="answer"><summary>เฉลย</summary>
+    <ul>
+      <li><span class="k">isEmpty()</span>: <span class="k">return count == 0</span> → 8 ≠ 0 จึงได้ <b>No</b></li>
+      <li><span class="k">isFull()</span>: <span class="k">return count == N</span> → 8 == 8 จึงได้ <b>Yes</b></li>
+    </ul>
+    <p class="small">ข้อดี: ใช้ได้ครบทั้ง 8 ช่อง ไม่ต้องเว้นว่าง 1 ช่องแบบวิธีแรก</p>
+  </details>
+  <p>ลองในตัวจำลอง (ตั้งเป็นแบบ count และโหลดตัวอย่างสไลด์ 13 ไว้แล้ว) กด enqueue(1) แล้วกด isEmpty() / size() ดู</p>
+  <div data-widget="cqueue" data-mode="B" data-preset="13"></div>
+</section>
+
+<!-- ================= SLIDE 14 ================= -->
+<section class="slide" data-p="14" data-toc="getFront (เฉลย)">
+  <h2>getFront(): ดูตัวหน้าสุด (แบบฝึกเขียนเอง)</h2>
+  <p>ถ้าคิวไม่ว่าง ตัวหน้าสุด (queueFront) คือสมาชิกที่ถูกใส่เข้ามา <b>เก่าที่สุด</b> สไลด์เว้นตัวฟังก์ชันไว้ให้เขียน</p>
+  <details class="answer"><summary>เฉลย getFront()</summary>
+    <pre class="code" data-lang="py">def getFront(self):
+    if self.isEmpty():
+        return None              # หรือ raise EmptyQueueException
+    return self._items[self._front]</pre>
+    <p class="small">อ่านอย่างเดียว ไม่เลื่อน f และไม่ลด count</p>
+  </details>
+  <details class="answer"><summary>class ArrayQueue ฉบับเต็ม (แบบมี count, ทดสอบรันแล้ว)</summary>
+    <pre class="code" data-lang="py" data-label="ArrayQueue">class ArrayQueue:
+    def __init__(self, N=8):
+        self._N = N
+        self._items = [None] * N
+        self._front = 0              # f
+        self._back = N - 1           # r
+        self._count = 0
+
+    def isEmpty(self):
+        return self._count == 0
+
+    def isFull(self):
+        return self._count == self._N
+
+    def size(self):
+        return self._count
+
+    def enqueue(self, newItem):
+        if self.isFull():
+            print("Queue is full")
+            return False
+        self._back = (self._back + 1) % self._N
+        self._items[self._back] = newItem
+        self._count += 1
+        return True
+
+    def dequeue(self):
+        if self.isEmpty():
+            return None
+        data = self._items[self._front]
+        self._items[self._front] = None
+        self._front = (self._front + 1) % self._N
+        self._count -= 1
+        return data
+
+    def getFront(self):
+        if self.isEmpty():
+            return None
+        return self._items[self._front]
+
+q = ArrayQueue(8)
+for x in [7, 6, 3, 8, 9, 2, 4]:
+    q.enqueue(x)
+print(q.size())                       # 7
+q.enqueue(1)
+print(q.isEmpty(), q.isFull())        # False True
+print(q.getFront())                   # 7
+print(q.enqueue(5))                   # Queue is full / False</pre>
+  </details>
+</section>
+
+<!-- ================= SLIDE 15 ================= -->
+<section class="slide" data-p="15" data-toc="Growable Array-based Queue">
+  <h2>Growable Array-based Queue</h2>
+  <p>แทนที่จะ throw FullQueueException เมื่ออาร์เรย์เต็ม ให้ <b>สร้างอาร์เรย์ใหม่ที่ใหญ่กว่า</b> แล้วย้ายข้อมูลไป (ใช้กับ array-based stack ได้เช่นกัน ดูบทที่ 4 สไลด์ 21)</p>
+  <ul>
+    <li>เวลาเฉลี่ยต่อ enqueue (amortized): <b>O(n)</b> ถ้าขยายทีละค่าคงที่ (incremental) และ <b>O(1)</b> ถ้าขยายเป็น 2 เท่า (doubling)</li>
+    <li>เทคนิค doubling ใช้ใน dynamic array ทั่วไป เช่น ArrayList ของ Java, std::vector ของ C++ และ list ของ Python</li>
+  </ul>
+  <div class="warn"><b class="t">จุดที่ต้องระวังของ queue: ต้อง “คลี่วง” ตอนคัดลอก</b>ข้อมูลใน circular array อาจวนรอบอยู่ (เช่นเริ่มที่ช่อง 2 แล้ววนไปจบที่ช่อง 1) ถ้าคัดลอกช่องต่อช่องไปที่ตำแหน่งเดิม ลำดับจะผิด ต้องคัดลอกตามลำดับคิว เริ่มจาก f แล้ววางที่ช่อง 0, 1, 2, … ของอาร์เรย์ใหม่ และตั้ง f = 0</div>
+  <div class="grid2">
+    <div class="card"><h4>ก่อนขยาย (N = 4, เต็ม, f = 2)</h4>
+      <div class="cells pad"><div class="cell hl">E<span class="ix">0</span></div><div class="cell hl">F<span class="ix">1</span></div><div class="cell acc">C<span class="ix">2</span><span class="tag">f</span></div><div class="cell hl">D<span class="ix">3</span></div></div>
+      <p class="small">ลำดับคิวจริง: C, D, E, F</p></div>
+    <div class="card"><h4>หลังขยาย (N = 8) แล้ว enqueue(G)</h4>
+      <div class="cells pad"><div class="cell acc">C<span class="ix">0</span><span class="tag">f</span></div><div class="cell hl">D<span class="ix">1</span></div><div class="cell hl">E<span class="ix">2</span></div><div class="cell hl">F<span class="ix">3</span></div><div class="cell ok">G<span class="ix">4</span></div><div class="cell empty"><span class="ix">5</span></div><div class="cell empty"><span class="ix">6</span></div><div class="cell empty"><span class="ix">7</span></div></div>
+      <p class="small">คลี่วงแล้ว ลำดับยังเป็น C, D, E, F, G</p></div>
+  </div>
+  <pre class="code" data-lang="py" data-label="ส่วนสำคัญของ growable queue (ทดสอบแล้ว)">def enqueue(self, x):
+    N = len(self._items)
+    if self._count == N:                      # เต็ม → ขยาย 2 เท่า
+        self._resize(2 * N)
+        N = 2 * N
+    back = (self._front + self._count) % N   # ช่องว่างถัดจากตัวท้าย
+    self._items[back] = x
+    self._count += 1
+
+def _resize(self, cap):
+    old, N = self._items, len(self._items)
+    self._items = [None] * cap
+    for k in range(self._count):             # คลี่วงตามลำดับคิว
+        self._items[k] = old[(self._front + k) % N]
+    self._front = 0</pre>
+</section>
+
+<!-- ================= SLIDE 16 ================= -->
+<section class="slide" data-p="16" data-toc="Pointer-based: 2 แบบ">
+  <h2>Pointer-Based Implementation: 2 วิธี</h2>
+  <h3>1) Linear linked list + ตัวชี้ภายนอก 2 ตัว</h3>
+  <div class="fig">
+    <div class="ll" style="justify-content:center"><span class="lbl">frontPtr</span><div class="arrow"></div><div class="node"><span>20</span><span>•</span></div><div class="arrow"></div><div class="node"><span>40</span><span>•</span></div><div class="arrow"></div><div class="node"><span>60</span><span>•</span></div><div class="arrow"></div><div class="node cur"><span>90</span><span>∅</span></div><span class="lbl">← backPtr</span></div>
+    <figcaption>frontPtr ชี้หัวแถว (dequeue ที่นี่) และ backPtr ชี้ท้ายแถว (enqueue ที่นี่) ทั้งสองทำได้ O(1)</figcaption>
+  </div>
+  <h3>2) Circular linked list + ตัวชี้ภายนอกตัวเดียว (backPtr)</h3>
+  <div class="fig">
+    <svg viewBox="0 -10 560 134" width="100%" style="max-width:600px">
+      <defs><marker id="qb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--ink2)"/></marker></defs>
+      <g stroke-width="2" style="stroke:var(--ink2)" fill="none">
+        <rect x="30" y="50" width="70" height="36" rx="6" style="fill:var(--surface2)"/><line x1="72" y1="50" x2="72" y2="86"/>
+        <rect x="150" y="50" width="70" height="36" rx="6" style="fill:var(--surface2)"/><line x1="192" y1="50" x2="192" y2="86"/>
+        <rect x="270" y="50" width="70" height="36" rx="6" style="fill:var(--surface2)"/><line x1="312" y1="50" x2="312" y2="86"/>
+        <rect x="390" y="50" width="70" height="36" rx="6" style="fill:var(--acc-soft);stroke:var(--acc)"/><line x1="432" y1="50" x2="432" y2="86"/>
+        <line x1="86" y1="68" x2="148" y2="68" marker-end="url(#qb)"/><line x1="206" y1="68" x2="268" y2="68" marker-end="url(#qb)"/><line x1="326" y1="68" x2="388" y2="68" marker-end="url(#qb)"/>
+        <path d="M446 50 C446 10, 60 10, 55 48" marker-end="url(#qb)"/>
+        <line x1="470" y1="112" x2="440" y2="90" marker-end="url(#qb)"/>
+      </g>
+      <g text-anchor="middle" font-weight="700" class="svgtxt"><text x="51" y="73">20</text><text x="171" y="73">40</text><text x="291" y="73">60</text><text x="411" y="73">90</text></g>
+      <text x="486" y="116" class="svgtxt" font-weight="700">backPtr</text>
+      <text x="250" y="4" text-anchor="middle" class="svgmut">backPtr.next = front</text>
+    </svg>
+    <figcaption>โหนดสุดท้าย (90) ชี้กลับไปโหนดแรก (20) จึงไม่ต้องมี frontPtr แยก เพราะ front คือ backPtr.next เสมอ</figcaption>
+  </div>
+  <div class="tip"><b class="t">ทำไมเก็บ backPtr ไม่ใช่ frontPtr?</b>ถ้าเก็บแค่ front การ enqueue ต้องเดินไปหาตัวท้ายใช้ O(n) แต่ถ้าเก็บ back เราเข้าถึงตัวท้ายได้ทันที และตัวหน้าก็อยู่ห่างแค่ก้าวเดียว (back.next) ทั้ง enqueue และ dequeue จึงเป็น O(1)</div>
+  <details class="answer"><summary>โค้ดแบบที่ 1 (frontPtr + backPtr) สำหรับเปรียบเทียบ (ทดสอบแล้ว)</summary>
+    <pre class="code" data-lang="py">class LinkedQueue:
+    class Node:
+        def __init__(self, data):
+            self.item = data
+            self.next = None
+
+    def __init__(self):
+        self._frontPtr = None
+        self._backPtr = None
+        self._N = 0
+
+    def isEmpty(self):
+        return self._frontPtr == None
+
+    def enqueue(self, x):
+        newPtr = self.Node(x)
+        if self.isEmpty():
+            self._frontPtr = newPtr           # ตัวแรก: front = back
+        else:
+            self._backPtr.next = newPtr       # ต่อท้าย
+        self._backPtr = newPtr
+        self._N += 1
+
+    def dequeue(self):
+        if self.isEmpty():
+            return None
+        tempPtr = self._frontPtr
+        self._frontPtr = tempPtr.next
+        if self._frontPtr == None:            # เอาตัวสุดท้ายออกแล้ว
+            self._backPtr = None
+        self._N -= 1
+        return tempPtr.item</pre>
+  </details>
+</section>
+
+<!-- ================= SLIDE 17 ================= -->
+<section class="slide" data-p="17" data-toc="Python: class ListQueue">
+  <h2>Python: class ListQueue (circular linked list)</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="สไลด์ 17">class ListQueue:
+    class QueueNode:
+        def __init__(self, data):
+            self.item = data
+            self.next = None
+
+    def __init__(self):
+        self._backPtr = None
+        self._countnode = 0
+
+    def is_empty(self):
+        return (self._countnode == 0)
+
+#การสร้าง Empty Queue
+ListQ = ListQueue()
+ListQ.is_empty()       # True</pre>
+    <div>
+      <ul>
+        <li><b>QueueNode</b> เป็น nested class มี item และ next</li>
+        <li>เก็บแค่ <span class="k">_backPtr</span> (ตัวท้าย) ตามแบบที่ 2 ของสไลด์ 16</li>
+        <li><span class="k">_countnode</span> นับจำนวนโหนด ใช้ตรวจคิวว่าง</li>
+      </ul>
+      <div class="bug"><b class="t">ชื่อเมธอดไม่ตรงกัน</b>สไลด์นี้ตั้งชื่อ <span class="k">is_empty</span> แต่สไลด์ 18, 20, 21 เรียก <span class="k">self.isEmpty()</span> ถ้ารันรวมกันจะเกิด <b>AttributeError: 'ListQueue' object has no attribute 'isEmpty'</b> (ทดลองแล้ว) ต้องตั้งชื่อให้ตรงกันชื่อเดียว</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SLIDE 18 ================= -->
+<section class="slide" data-p="18" data-toc="Python: getFront">
+  <h2>Python: getFront() ของ ListQueue</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="สไลด์ 18" data-hl="5">def getFront(self):
+    if (self.isEmpty()):
+        return None
+    else:
+        //queue is not empty; retrieve front
+        return self._backPtr .next.item</pre>
+    <div>
+      <p>ตัวหน้าสุดของ circular linked list คือ <span class="k">backPtr.next</span> จึงคืน <span class="k">self._backPtr.next.item</span></p>
+      <div class="bug"><b class="t">จุดผิด</b><span class="k">//</span> ไม่ใช่คอมเมนต์ใน Python (เป็นของ C/Java) จะเกิด <b>SyntaxError</b> ต้องใช้ <span class="k">#</span> นอกจากนี้หัวสไลด์เขียนว่า “Array-Based Implementation” แต่โค้ดนี้เป็น pointer-based</div>
+      <p class="small muted">การเว้นวรรคก่อนจุด เช่น <span class="k">self._backPtr .next</span> ไม่ผิด Python รันได้ แต่ไม่นิยมเขียน</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SLIDE 19 ================= -->
+<section class="slide" data-p="19" data-toc="Python: circularenqueue">
+  <h2>Python: circularenqueue() เพิ่มต่อท้าย</h2>
+  <pre class="code" data-lang="py" data-label="สไลด์ 19" data-hl="2">def circularenqueue(self, newItem):
+    newPtr = QueueNode(newItem)
+    if (self._backPtr == None):   # Insert an item to the empty queue
+        self._backPtr = newPtr
+        self._backPtr.next = self._backPtr
+    else:
+        newPtr.next = self._backPtr.next
+        self._backPtr.next = newPtr
+        self._backPtr = newPtr
+    self._countnode = self._countnode + 1</pre>
+  <div class="bug"><b class="t">จุดผิด: QueueNode(newItem)</b>QueueNode ถูกนิยามซ้อนอยู่ใน ListQueue ถ้าเรียกชื่อเปล่าๆ จะเกิด <b>NameError: name 'QueueNode' is not defined</b> (ทดลองแล้ว) ต้องเขียน <span class="k">self.QueueNode(newItem)</span> หรือ <span class="k">ListQueue.QueueNode(newItem)</span></div>
+  <div class="grid2">
+    <div class="card"><h4>กรณีคิวว่าง</h4><p class="small">โหนดใหม่เป็นทั้งตัวแรกและตัวท้าย จึงให้ <b>ชี้หาตัวเอง</b> (backPtr.next = backPtr)</p>
+      <div class="ll"><span class="lbl">backPtr</span><div class="arrow"></div><div class="node new"><span>10</span><span>↺</span></div></div></div>
+    <div class="card"><h4>กรณีคิวมีข้อมูล (3 ขั้น)</h4>
+      <ol class="small">
+        <li><span class="k">newPtr.next = backPtr.next</span> โหนดใหม่ชี้ไปตัวหน้า (ปิดวง)</li>
+        <li><span class="k">backPtr.next = newPtr</span> ตัวท้ายเดิมชี้มาโหนดใหม่</li>
+        <li><span class="k">backPtr = newPtr</span> โหนดใหม่กลายเป็นตัวท้าย</li>
+      </ol></div>
+  </div>
+  <div class="warn"><b class="t">ลำดับสำคัญ</b>ต้องทำข้อ 1 ก่อนข้อ 2 เพราะถ้าเปลี่ยน backPtr.next ก่อน เราจะเสียการอ้างอิงถึงตัวหน้า (front) ไป</div>
+</section>
+
+<!-- ================= SLIDE 20 ================= -->
+<section class="slide" data-p="20" data-toc="Python: circulardequeue">
+  <h2>Python: circulardequeue() เอาตัวหน้าออก</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="สไลด์ 20" data-hl="5">def circulardequeue(self):
+    if (self.isEmpty()):
+        return False
+    # queue is not empty; remove front
+    if (tempPtr == self._backPtr):   # exactly one node
+        self._backPtr.next = None
+        self._backPtr = None
+    else:
+        tempPtr = self._backPtr.next
+        self._backPtr.next = tempPtr.next
+        tempPtr.next = None   # defensive strategy
+        tempPtr = None
+    self._countnode = self._countnode - 1
+    return True</pre>
+    <div>
+      <div class="bug"><b class="t">จุดผิด: ใช้ tempPtr ก่อนกำหนดค่า</b>บรรทัด 5 เทียบ tempPtr ทั้งที่ยังไม่ได้กำหนด (กำหนดในบรรทัด 9 ใน else) จะเกิด <b>UnboundLocalError</b> (ทดลองแล้ว) ต้องย้าย <span class="k">tempPtr = self._backPtr.next</span> ขึ้นไปก่อน if</div>
+      <ul class="small">
+        <li><b>มีโหนดเดียว</b> (front คือ back): ตั้ง backPtr = None คิวว่าง</li>
+        <li><b>หลายโหนด</b>: ให้ตัวท้ายข้ามตัวหน้าไปชี้ตัวที่สอง <span class="k">backPtr.next = tempPtr.next</span></li>
+        <li><span class="k">tempPtr.next = None</span> ตัดลิงก์ของโหนดที่เอาออก (defensive strategy) กันไม่ให้ใครใช้ต่อโดยไม่ตั้งใจ</li>
+        <li>คืน True แทนข้อมูล ทำให้ผู้เรียกไม่รู้ว่าเอาอะไรออกไป ควรคืน item แบบ dequeue ปกติ</li>
+      </ul>
+    </div>
+  </div>
+  <pre class="code" data-lang="py" data-label="dequeue ที่แก้แล้ว (คืนข้อมูล)">def dequeue(self):
+    if self.isEmpty():
+        return None
+    tempPtr = self._backPtr.next          # ตัวหน้าสุด
+    if tempPtr == self._backPtr:          # มีโหนดเดียว
+        self._backPtr = None
+    else:
+        self._backPtr.next = tempPtr.next # ข้ามตัวหน้าไป
+    tempPtr.next = None                   # defensive
+    self._countnode -= 1
+    return tempPtr.item</pre>
+</section>
+
+<!-- ================= SLIDE 21 ================= -->
+<section class="slide" data-p="21" data-toc="ตัวอย่าง circulardisplay">
+  <h2>ตัวอย่าง: circulardisplay() และการเรียกใช้</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="สไลด์ 21">def circulardisplay(self):
+    if not(self.isEmpty()):
+        tempPtr = self._backPtr.next
+        print(" ", tempPtr.item)
+        while(tempPtr != self._backPtr):
+            tempPtr = tempPtr.next
+            print(" ", tempPtr.item)
+
+CQ = ListQueue()
+CQ.circularenqueue(10)
+CQ.circularenqueue(20)
+CQ.circularenqueue(30)
+CQ.circulardequeue()
+CQ.circularenqueue(40)
+CQ.circulardisplay()</pre>
+    <div>
+      <p>display เริ่มที่ตัวหน้า (backPtr.next) พิมพ์ไปเรื่อยๆ จนถึงตัวท้าย (backPtr) ไม่ใช้เงื่อนไข “เจอ None” เพราะ circular list ไม่มี None ถ้าใช้จะวนไม่รู้จบ</p>
+      <details class="answer"><summary>ผลลัพธ์ (เมื่อแก้จุดผิดแล้ว, ทดสอบรันแล้ว)</summary>
+        <pre class="code" data-lang="out">  20
+  30
+  40</pre>
+        <p class="small">enqueue 10, 20, 30 → dequeue เอา 10 (มาก่อน) ออก → enqueue 40 → เหลือ 20, 30, 40 และ print(" ", x) พิมพ์ช่องว่าง 2 ตัวนำหน้า</p>
+      </details>
+    </div>
+  </div>
+  <p>กด <b>▶ ตัวอย่างสไลด์ 21</b> เพื่อดูการเปลี่ยน pointer ทีละขั้น</p>
+  <div data-widget="lqueue"></div>
+  <details class="answer"><summary>ListQueue ฉบับสมบูรณ์ (แก้ทุกจุดแล้ว, ทดสอบรันแล้ว)</summary>
+    <pre class="code" data-lang="py">class ListQueue:
+    class QueueNode:
+        def __init__(self, data):
+            self.item = data
+            self.next = None
+
+    def __init__(self):
+        self._backPtr = None
+        self._countnode = 0
+
+    def isEmpty(self):
+        return self._countnode == 0
+
+    def size(self):
+        return self._countnode
+
+    def getFront(self):
+        if self.isEmpty():
+            return None
+        return self._backPtr.next.item
+
+    def enqueue(self, newItem):
+        newPtr = self.QueueNode(newItem)
+        if self._backPtr == None:
+            self._backPtr = newPtr
+            self._backPtr.next = self._backPtr
+        else:
+            newPtr.next = self._backPtr.next
+            self._backPtr.next = newPtr
+            self._backPtr = newPtr
+        self._countnode += 1
+
+    def dequeue(self):
+        if self.isEmpty():
+            return None
+        tempPtr = self._backPtr.next
+        if tempPtr == self._backPtr:
+            self._backPtr = None
+        else:
+            self._backPtr.next = tempPtr.next
+        tempPtr.next = None
+        self._countnode -= 1
+        return tempPtr.item
+
+    def display(self):
+        if not self.isEmpty():
+            tempPtr = self._backPtr.next
+            print(" ", tempPtr.item)
+            while tempPtr != self._backPtr:
+                tempPtr = tempPtr.next
+                print(" ", tempPtr.item)</pre>
+  </details>
+</section>
+
+<!-- ================= SLIDE 22 ================= -->
+<section class="slide" data-p="22" data-toc="Position-oriented ADTs">
+  <h2>สรุป Position-Oriented ADTs</h2>
+  <p><span class="term">Position-oriented ADT</span> คือ ADT ที่ทำงานกับข้อมูลตาม <b>ตำแหน่ง</b> (ไม่ได้ค้นตามค่า) มี 3 ตัวที่เรียนมาแล้ว</p>
+  <div class="grid3">
+    <div class="card"><h4>List</h4><p class="small">เข้าถึงได้ <b>ทุกตำแหน่ง</b> (insert / remove / retrieve ที่ตำแหน่งใดก็ได้)</p></div>
+    <div class="card"><h4>Stack</h4><p class="small">เข้าถึงได้เฉพาะ <b>ปลายด้านเดียว</b> (top)</p></div>
+    <div class="card"><h4>Queue</h4><p class="small">เข้าถึงได้เฉพาะ <b>ปลายสองด้าน</b>: ใส่ที่ rear ออกที่ front</p></div>
+  </div>
+  <div class="key"><b class="t">ข้อจำกัดคือจุดแข็ง</b>stack และ queue ยอมให้แตะแค่ปลาย จึงสร้างให้ทุกคำสั่งเป็น O(1) ได้ง่าย และโค้ดที่ใช้ก็อ่านเข้าใจง่ายกว่าการใช้ list ทั่วไป</div>
+</section>
+
+<!-- ================= SLIDE 23 ================= -->
+<section class="slide" data-p="23" data-toc="Stack กับ Queue จับคู่กัน">
+  <h2>Stack กับ Queue คล้ายกันมาก: คำสั่งจับคู่กันได้</h2>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>Stack</th><th>Queue</th><th>ความต่าง</th></tr>
+    <tr><td class="code">createStack</td><td class="code">createQueue</td><td>สร้างโครงสร้างว่าง</td></tr>
+    <tr><td class="code">isEmpty</td><td class="code">isEmpty</td><td>เหมือนกัน</td></tr>
+    <tr><td class="code">push</td><td class="code">enqueue</td><td>ใส่ด้านบน vs ใส่ท้ายแถว</td></tr>
+    <tr><td class="code">pop</td><td class="code">dequeue</td><td>เอา <b>ตัวล่าสุด</b> ออก vs เอา <b>ตัวเก่าสุด</b> ออก</td></tr>
+    <tr><td class="code">getTop</td><td class="code">getFront</td><td>ดูตัวล่าสุด vs ดูตัวเก่าสุด</td></tr>
+  </table></div>
+  <p>ใส่ข้อมูลชุดเดียวกันเข้า stack และ queue แล้วดูลำดับที่ออกมา (กด เริ่ม ▶ เพื่อเล่นซ้ำ)</p>
+  <div data-widget="stackqueue"></div>
+</section>
+
+<!-- ================= SLIDE 24 ================= -->
+<section class="slide" data-p="24" data-toc="การประยุกต์ใช้ Queue">
+  <h2>Applications of Queues</h2>
+  <div class="grid2">
+    <div class="card"><h4>การใช้งานโดยตรง (Direct)</h4>
+      <ul class="small">
+        <li><b>สถานการณ์จริง:</b> รายชื่อรอ (waiting list), คิวรับบริการราชการ, แถวซื้อตั๋วหนัง</li>
+        <li><b>วิทยาการคอมพิวเตอร์:</b> การใช้ทรัพยากรร่วมกัน เช่น งานที่สั่งพิมพ์เข้าคิวเครื่องพิมพ์ทีละงาน</li>
+        <li><b>Multiprogramming:</b> ระบบปฏิบัติการผลัดกันให้โปรแกรมที่รออยู่ใช้ CPU ตามคิว</li>
+      </ul></div>
+    <div class="card"><h4>การใช้งานโดยอ้อม (Indirect)</h4>
+      <ul class="small">
+        <li><b>โครงสร้างข้อมูลช่วยในอัลกอริทึม</b> เช่น การค้นหาแบบกว้างก่อน (Breadth-First Search) ในกราฟ</li>
+        <li><b>ส่วนประกอบของโครงสร้างข้อมูลอื่น</b> เช่น บัฟเฟอร์ข้อมูลระหว่างโปรแกรม</li>
+      </ul></div>
+  </div>
+  <h3>ตัวอย่าง: CPU ผลัดกันทำงานแบบ Round-robin</h3>
+  <p>มีโปรแกรม P1 (ต้องใช้ 3 หน่วยเวลา), P2 (1 หน่วย), P3 (2 หน่วย) CPU ให้แต่ละตัวทำงานครั้งละ 1 หน่วย: dequeue ตัวหน้ามาทำงาน ถ้ายังไม่เสร็จก็ enqueue กลับไปต่อท้าย</p>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>รอบ</th><th>คิวก่อนเริ่มรอบ (front → rear)</th><th>ทำงาน</th><th>เหลือ</th></tr>
+    <tr><td>1</td><td class="code">P1(3) P2(1) P3(2)</td><td>P1</td><td>P1 เหลือ 2 → ต่อท้าย</td></tr>
+    <tr><td>2</td><td class="code">P2(1) P3(2) P1(2)</td><td>P2</td><td>เสร็จ</td></tr>
+    <tr><td>3</td><td class="code">P3(2) P1(2)</td><td>P3</td><td>P3 เหลือ 1 → ต่อท้าย</td></tr>
+    <tr><td>4</td><td class="code">P1(2) P3(1)</td><td>P1</td><td>P1 เหลือ 1 → ต่อท้าย</td></tr>
+    <tr><td>5</td><td class="code">P3(1) P1(1)</td><td>P3</td><td>เสร็จ</td></tr>
+    <tr><td>6</td><td class="code">P1(1)</td><td>P1</td><td>เสร็จ</td></tr>
+  </table></div>
+  <p class="small">ลำดับที่ได้ใช้ CPU: P1, P2, P3, P1, P3, P1 (ตรวจด้วยการรันโปรแกรมจำลองแล้ว) ทุกโปรแกรมได้ผลัดกันใช้อย่างยุติธรรม</p>
+</section>
+
+<!-- ================= EXTRA ================= -->
+<section class="slide" data-label="เสริม" data-toc="เสริม: Queue ใน Python จริง">
+  <h2>เสริม: ใช้ Queue ใน Python จริงๆ ควรใช้อะไร</h2>
+  <div class="warn"><b class="t">อย่าใช้ list.pop(0)</b>list ของ Python เป็นอาร์เรย์ การเอาตัวแรกออกด้วย <span class="k">pop(0)</span> ต้องเลื่อนสมาชิกที่เหลือทุกตัวมาข้างหน้า ใช้เวลา O(n) ถ้าคิวยาวจะช้ามาก</div>
+  <p>ไลบรารีมาตรฐานมี <span class="k">collections.deque</span> (double-ended queue) ที่เพิ่ม/ลบได้ทั้งสองปลายใน O(1)</p>
+  <pre class="code" data-lang="py" data-label="collections.deque">from collections import deque
+
+q = deque()
+q.append("A")        # enqueue
+q.append("B")
+print(q.popleft())   # dequeue  → A
+print(q[0])          # getFront → B
+print(len(q))        # size     → 1
+print(not q)         # isEmpty  → False</pre>
+  <p class="small">ถ้าทำงานหลายเธรดพร้อมกัน (เช่น producer–consumer) ใช้ <span class="k">queue.Queue</span> ซึ่งจัดการการล็อกให้</p>
+</section>
+
+<section class="slide" data-label="ทบทวน" data-toc="สรุปทั้งบท">
+  <h2>สรุปทั้งบท (Cheat sheet)</h2>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>วิธีสร้าง</th><th>ตัวแปร</th><th>ว่าง / เต็ม</th><th>enqueue / dequeue</th></tr>
+    <tr><td>Circular array แบบ A (สไลด์ 5–10)</td><td>f = หน้า, r = ถัดจากท้าย</td><td>ว่าง: f = r · เต็ม: size = N − 1</td><td>Q[r] = x; r = (r+1) mod N · x = Q[f]; f = (f+1) mod N</td></tr>
+    <tr><td>Circular array แบบ count (11–13)</td><td>f = หน้า, r = ท้ายจริง, count</td><td>ว่าง: count = 0 · เต็ม: count = N</td><td>r = (r+1) mod N; Q[r] = x; count++ · x = Q[f]; f = (f+1) mod N; count−−</td></tr>
+    <tr><td>Growable array (15)</td><td>เหมือนข้างบน</td><td>ไม่มีวันเต็ม (ขยาย 2 เท่า + คลี่วง)</td><td>O(1) เฉลี่ย</td></tr>
+    <tr><td>Linked list front/back (16)</td><td>frontPtr, backPtr</td><td>ว่าง: frontPtr = None</td><td>ต่อท้ายที่ back · เอาออกที่ front</td></tr>
+    <tr><td>Circular linked list (16–21)</td><td>backPtr (front = backPtr.next)</td><td>ว่าง: backPtr = None</td><td>แทรกหลัง back แล้วเลื่อน back · ตัด back.next</td></tr>
+  </table></div>
+  <div class="glossary">
+    <div><b>FIFO</b> First-In First-Out เข้าก่อนออกก่อน</div>
+    <div><b>front / rear</b> หัวแถว (ที่ dequeue) / ท้ายแถว (ที่ enqueue)</div>
+    <div><b>Circular array</b> อาร์เรย์ที่ตัวชี้วนจากช่องสุดท้ายกลับช่อง 0 ด้วย mod</div>
+    <div><b>mod</b> เศษจากการหาร เช่น 9 mod 8 = 1</div>
+    <div><b>EmptyQueueException</b> dequeue หรือ getFront ตอนคิวว่าง</div>
+    <div><b>FullQueueException</b> enqueue ตอนอาร์เรย์เต็ม</div>
+    <div><b>backPtr</b> ตัวชี้โหนดท้ายใน circular linked list (front = backPtr.next)</div>
+    <div><b>Position-oriented ADT</b> ADT ที่ทำงานตามตำแหน่ง: list, stack, queue</div>
+  </div>
+</section>
+
+<section class="slide" data-label="แบบทดสอบ" data-toc="แบบทดสอบท้ายบท">
+  <h2>แบบทดสอบท้ายบท (กดเลือกคำตอบ)</h2>
+  <div class="quiz">
+    <div class="q" data-ans="0"><p>1) enqueue(A), enqueue(B), enqueue(C) แล้ว dequeue() จะได้ค่าใด?</p><div class="opts"><button>A</button><button>B</button><button>C</button></div><div class="why">FIFO: A เข้ามาก่อนจึงออกก่อน</div></div>
+    <div class="q" data-ans="2"><p>2) circular array แบบ A, N = 8, f = 6, r = 2 คิวมีสมาชิกกี่ตัว?</p><div class="opts"><button>−4</button><button>2</button><button>4</button><button>6</button></div><div class="why">(8 − 6 + 2) mod 8 = 4 คือช่อง 6, 7, 0, 1</div></div>
+    <div class="q" data-ans="1"><p>3) ทำไม circular array แบบที่ใช้แค่ f และ r จึงเก็บข้อมูลได้มากสุด N − 1 ตัว?</p><div class="opts"><button>เพราะช่อง 0 ใช้ไม่ได้</button><button>เพราะถ้าเต็มทุกช่องจะได้ f = r ซึ่งซ้ำกับกรณีคิวว่าง</button><button>เพราะ mod N ทำให้หายไปหนึ่งช่อง</button></div><div class="why">ต้องเว้นว่าง 1 ช่องเพื่อแยกเต็มกับว่าง หรือใช้ count แทน</div></div>
+    <div class="q" data-ans="0"><p>4) แบบมี count (N = 8) เริ่มต้น f = 0, r = 7, count = 0 หลัง enqueue(5) ค่า r เป็นเท่าใด?</p><div class="opts"><button>0</button><button>1</button><button>7</button><button>8</button></div><div class="why">r = (7 + 1) mod 8 = 0 แล้วใส่ 5 ที่ Q[0]</div></div>
+    <div class="q" data-ans="2"><p>5) ใน circular linked list ที่มีแค่ backPtr ตัวหน้าสุดของคิวคือ?</p><div class="opts"><button>backPtr</button><button>backPtr.prev</button><button>backPtr.next</button><button>ต้องเดินหาจาก None</button></div><div class="why">โหนดท้ายชี้วนกลับไปโหนดแรก</div></div>
+    <div class="q" data-ans="1"><p>6) circulardequeue เมื่อคิวมีโหนดเดียว ต้องทำอย่างไร?</p><div class="opts"><button>backPtr = backPtr.next</button><button>ตั้ง backPtr = None (คิวว่าง)</button><button>ไม่ต้องทำอะไร</button></div><div class="why">โหนดเดียวชี้หาตัวเอง ถ้าเอาออกแล้วคิวต้องว่าง</div></div>
+    <div class="q" data-ans="3"><p>7) คำสั่งคู่ใดจับคู่ stack กับ queue <b>ผิด</b>?</p><div class="opts"><button>push ↔ enqueue</button><button>pop ↔ dequeue</button><button>getTop ↔ getFront</button><button>pop ↔ getFront</button></div><div class="why">pop คู่กับ dequeue (ทั้งคู่เอาข้อมูลออก) ส่วน getFront คู่กับ getTop (ดูเฉยๆ)</div></div>
+    <div class="q" data-ans="1"><p>8) ใน Python โครงสร้างใดเหมาะทำ queue ที่สุด?</p><div class="opts"><button>list กับ pop(0)</button><button>collections.deque กับ popleft()</button><button>dict</button></div><div class="why">deque เอาออกด้านหน้าได้ O(1) ส่วน list.pop(0) เป็น O(n)</div></div>
+  </div>
+</section>
+
+<section class="slide" data-label="อ้างอิง" data-toc="อ้างอิง">
+  <h2>อ้างอิง</h2>
+  <ol class="reflist">
+    <li>เอกสารประกอบการสอน CS252 บทที่ 5 “Queues” (<a href="../252Ch5Oueue_1and2.pdf" target="_blank">252Ch5Oueue_1and2.pdf</a>) สไลด์ 1–24</li>
+    <li>M. T. Goodrich, R. Tamassia, M. H. Goldwasser, <i>Data Structures and Algorithms in Python</i>, Wiley, 2013, บทที่ 6.2 Queues (ArrayQueue แบบวงกลม และการ resize), 7.1.2 linked queue และ 7.2 Circularly Linked Lists (CircularQueue ที่เก็บแค่ tail)</li>
+    <li>F. M. Carrano, T. Henry, <i>Data Abstraction &amp; Problem Solving with C++: Walls and Mirrors</i>, Pearson, บท Queues (array-based แบบมี count, pointer-based แบบ frontPtr/backPtr และ circular, A Summary of Position-Oriented ADTs)</li>
+    <li>M. A. Weiss, <i>Data Structures and Algorithm Analysis in C</i>, 2nd ed., Addison-Wesley, 1997, บทที่ 3.4 The Queue ADT (array implementation แบบวงกลม)</li>
+    <li>Python Documentation, “Using Lists as Queues”: <a href="https://docs.python.org/3/tutorial/datastructures.html#using-lists-as-queues" target="_blank" rel="noopener">docs.python.org/3/tutorial/datastructures.html</a></li>
+    <li>Python Documentation, <span class="k">collections.deque</span>: <a href="https://docs.python.org/3/library/collections.html#collections.deque" target="_blank" rel="noopener">docs.python.org/3/library/collections.html</a></li>
+    <li>VisuAlgo, Queue: <a href="https://visualgo.net/en/list" target="_blank" rel="noopener">visualgo.net/en/list</a> (เลือกแท็บ Queue)</li>
+  </ol>
+</section>
+
+</div></main></div>
+<script src="assets/common.js"></script>
+<script src="assets/w-core.js"></script>
+<script src="assets/w-sq.js"></script>
+</body>
+</html>

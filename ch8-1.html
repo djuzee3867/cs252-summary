@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 8 Maps, Dictionaries and Hashing (Part I) — สรุป CS252</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="c8" data-ch="ch8-1">
+<div class="layout">
+<aside class="sidebar"><h4>สารบัญตามสไลด์</h4><ul class="toc"></ul></aside>
+<main><div class="wrap">
+
+<div class="hero">
+  <svg class="deco" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="6"><rect x="20" y="30" width="44" height="140" rx="6"/><path d="M20 65h44M20 100h44M20 135h44"/><path d="M64 48h40M64 118h40"/><rect x="106" y="34" width="60" height="28" rx="6"/><rect x="106" y="104" width="60" height="28" rx="6"/></svg>
+  <div class="kicker">บทที่ 8 ส่วนที่ 1 · ไฟล์ 252Ch8Hashing_1.pdf · 24 สไลด์</div>
+  <h1>Maps, Dictionaries และ Hash Tables</h1>
+  <p>เก็บข้อมูลแบบ <b>“คีย์ → ค่า”</b> แล้วค้นหาด้วยคีย์ เริ่มจาก <b>Map ADT</b> (คีย์ห้ามซ้ำ) และ <b>Dictionary ADT</b> (คีย์ซ้ำได้) เทียบวิธีสร้างแบบ list, log file และ direct address table แล้วไปถึง <b>Hash Table</b> ที่ใช้ฟังก์ชันแฮชแปลงคีย์เป็น index พร้อมแก้การชนกันด้วย <b>Chaining</b></p>
+  <div class="meta"><span>⏱ อ่านประมาณ 45 นาที</span><span>▶ ตัวจำลอง 4 ตัว</span><span>✏️ เฉลย Practice สไลด์ 23</span></div>
+</div>
+<div class="learn">
+  <div><b>แยก</b> Map ADT กับ Dictionary ADT และคำสั่ง find / insertItem / removeElement</div>
+  <div><b>เปรียบเทียบ</b> ประสิทธิภาพของ log file, direct address table และ hash table</div>
+  <div><b>คำนวณ</b> hash value ด้วย h(k) = k mod N และอธิบายว่า collision คืออะไร</div>
+  <div><b>วาด</b> hash table ที่แก้การชนด้วย chaining ได้</div>
+</div>
+
+<!-- ================= SLIDE 1 ================= -->
+<section class="slide" data-p="1" data-toc="หน้าปก">
+  <h2>หน้าปก: Chapter 8 Maps, Dictionaries and Hashing (Part I)</h2>
+  <p>บทก่อนๆ (list, stack, queue) เข้าถึงข้อมูลตาม <b>ตำแหน่ง</b> บทนี้เปลี่ยนมุมมองเป็นเข้าถึงตาม <b>คีย์ (key)</b> เราอยากถามว่า “ข้อมูลของรหัส 6501234 อยู่ไหน?” แล้วได้คำตอบทันทีโดยไม่ต้องไล่ดูทีละตัว</p>
+  <div class="analogy"><b class="t">เปรียบเทียบ</b>ตู้ล็อกเกอร์ที่มีหมายเลข ถ้ารู้หมายเลขก็เดินไปเปิดได้ทันที ไม่ต้องเปิดดูทุกตู้ hash table ทำแบบเดียวกัน คือคำนวณ “หมายเลขตู้” จากคีย์</div>
+</section>
+
+<!-- ================= SLIDE 2 ================= -->
+<section class="slide" data-p="2" data-toc="Outline">
+  <h2>Outline</h2>
+  <div class="grid3">
+    <div class="card"><h4>Map ADT</h4><p class="small">คู่ (key, value) ที่คีย์ไม่ซ้ำกัน (สไลด์ 3–9)</p></div>
+    <div class="card"><h4>Dictionary ADT</h4><p class="small">เหมือน map แต่คีย์ซ้ำได้ (สไลด์ 10–14)</p></div>
+    <div class="card"><h4>Hash Tables</h4><p class="small">ฟังก์ชันแฮช, การชน และ chaining (สไลด์ 15–24)</p></div>
+  </div>
+</section>
+
+<!-- ================= SLIDE 3 ================= -->
+<section class="slide" data-p="3" data-toc="Map ADT">
+  <h2>Map ADT</h2>
+  <p>Map ใช้จัดการกลุ่มข้อมูลที่ <b>ค้นหาด้วยค่าคีย์</b> ข้อมูลแต่ละรายการเป็น <span class="term">key-element item</span> คือคู่ของ <b>คีย์</b> (ใช้ค้นหา) กับ <b>element / value</b> (ข้อมูลที่ต้องการ)</p>
+  <div class="fig">
+    <div class="ll" style="justify-content:center"><div class="node cur"><span>key</span><span>element</span></div></div>
+    <figcaption>key-element item: ช่องซ้ายคือคีย์ ช่องขวาคือข้อมูล</figcaption>
+  </div>
+  <ul>
+    <li><b>คำสั่งหลัก:</b> ค้นหา (searching), เพิ่ม (inserting), ลบ (deleting)</li>
+    <li><b>ไม่อนุญาตให้มีคีย์ซ้ำกัน</b> แต่ละคีย์มีค่าได้ค่าเดียว</li>
+  </ul>
+  <div class="grid2">
+    <div class="card"><h4>📒 สมุดที่อยู่ (address book)</h4><p class="small">key = ชื่อ, value = ที่อยู่ / เบอร์โทร</p></div>
+    <div class="card"><h4>🌐 DNS</h4><p class="small">key = ชื่อโฮสต์ (เช่น cs16.net), value = IP address (เช่น 128.148.34.101)</p></div>
+  </div>
+  <div class="tip"><b class="t">ใน Python</b><span class="k">dict</span> คือ map นั่นเอง เช่น <span class="k">phone = {"Ann": "081-111", "Bob": "089-222"}</span> และ <span class="k">phone["Ann"]</span> คือการค้นด้วยคีย์</div>
+</section>
+
+<!-- ================= SLIDE 4 ================= -->
+<section class="slide" data-p="4" data-toc="Map ADT Operations">
+  <h2>Map ADT Operations</h2>
+  <p>กำหนด map M มีคำสั่งดังนี้</p>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>คำสั่ง</th><th>ความหมาย</th></tr>
+    <tr><td class="code">find(k)</td><td>ถ้า M มีรายการที่คีย์เป็น k คืน <b>ตำแหน่ง</b> ของรายการนั้น ไม่เช่นนั้นคืน null</td></tr>
+    <tr><td class="code">insertItem(k, v)</td><td>ถ้ายังไม่มีคีย์ k ให้เพิ่ม (k, v) ถ้ามีอยู่แล้ว <b>แทนค่าเดิมด้วย v</b> (เพราะคีย์ห้ามซ้ำ) แล้วคืนตำแหน่ง</td></tr>
+    <tr><td class="code">removeElement(k)</td><td>ลบรายการที่คีย์เป็น k ถ้าไม่มีคีย์นี้ให้แจ้ง error</td></tr>
+    <tr><td class="code">size()</td><td>จำนวนรายการใน M</td></tr>
+    <tr><td class="code">isEmpty()</td><td>True ถ้า M ว่าง</td></tr>
+  </table></div>
+</section>
+
+<!-- ================= SLIDE 5 ================= -->
+<section class="slide" data-p="5" data-toc="Direct Address Table">
+  <h2>Map แบบ Direct Address Table</h2>
+  <p>ถ้าคีย์เป็นจำนวนเต็มในช่วง <b>{0, 1, 2, …, N − 1}</b> เราใช้อาร์เรย์ T ขนาด N แล้วเก็บรายการที่มีคีย์ k ไว้ที่ <span class="k">T[k]</span> ตรงๆ ได้เลย</p>
+  <div class="fig">
+    <div class="cells pad" style="justify-content:center"><div class="cell empty"><span class="ix">0</span></div><div class="cell empty"><span class="ix">1</span></div><div class="cell hl">C<span class="ix">2</span></div><div class="cell empty"><span class="ix">3</span></div><div class="cell empty"><span class="ix">4</span></div><div class="cell hl">A<span class="ix">5</span></div><div class="cell empty"><span class="ix">6</span></div><div class="cell hl">B<span class="ix">7</span></div><div class="cell empty"><span class="ix">8</span></div><div class="cell empty"><span class="ix">9</span></div></div>
+    <figcaption>เก็บ (5, A), (7, B), (2, C) ในตารางขนาด N = 10: คีย์คือ index</figcaption>
+  </div>
+  <div class="grid2">
+    <div class="card"><h4>ข้อดี</h4><p class="small">insertItem, find, removeElement เป็น <b>O(1)</b> ทุกคำสั่ง เพราะคีย์บอกตำแหน่งตรงๆ</p></div>
+    <div class="card"><h4>ข้อเสีย</h4><p class="small">ใช้พื้นที่ <b>O(N)</b> เสมอ ไม่ขึ้นกับจำนวนข้อมูลจริง n คุ้มเฉพาะเมื่อ n ใกล้เคียง N</p></div>
+  </div>
+  <div class="ex"><b class="t">ตัวอย่างที่ไม่คุ้ม</b>ถ้าคีย์คือเลขบัตรประชาชน 13 หลัก ตารางต้องมี 10¹³ ช่อง (หลายสิบล้านล้านช่อง) เพื่อเก็บนักศึกษาแค่ 100 คน hash table (สไลด์ 15 เป็นต้นไป) เกิดขึ้นมาเพื่อแก้ปัญหานี้</div>
+</section>
+
+<!-- ================= SLIDE 6 ================= -->
+<section class="slide" data-p="6" data-toc="ตัวอย่าง Map ADT">
+  <h2>Map ADT: ตัวอย่างทีละคำสั่ง</h2>
+  <p>กด <b>คำสั่งถัดไป</b> ทีละครั้ง แล้วสังเกต 2 จุดสำคัญ</p>
+  <ul>
+    <li><span class="k">insertItem(2, E)</span> ตอนที่มีคีย์ 2 อยู่แล้ว ไม่ได้เพิ่มรายการใหม่ แต่ <b>แทน C ด้วย E</b></li>
+    <li><span class="k">removeElement(5)</span> ครั้งที่สองเกิด <b>error</b> เพราะไม่มีคีย์ 5 แล้ว ส่วน <span class="k">find</span> คีย์ที่ไม่มีจะได้ <b>null</b> (ไม่ใช่ error)</li>
+  </ul>
+  <div data-widget="mapdict" data-mode="map"></div>
+  <p class="small muted">p(B) ในตารางหมายถึง “ตำแหน่งของรายการที่มีค่า B”</p>
+</section>
+
+<!-- ================= SLIDE 7 ================= -->
+<section class="slide" data-p="7" data-toc="List-based Map: find">
+  <h2>สร้าง Map ด้วย List (1): find(k)</h2>
+  <p>วิธีง่ายสุดคือเก็บทุกคู่ (k, v) ไว้ในลิสต์ L แล้ว <b>ไล่หาทีละตัว</b> สัญลักษณ์ <span class="k">[L.begin(), L.end())</span> หมายถึงทุกตำแหน่งตั้งแต่ L.begin() ไปจนถึง <b>ก่อน</b> L.end() (วงเล็บปิดด้านขวาแบบ “)” แปลว่าไม่รวม end)</p>
+  <pre class="code" data-lang="pseudo" data-label="สไลด์ 7">Algorithm find(k):
+  Input: A key k
+  Output: The position of the matching entry of L, or null
+  for each position p ∈ [L.begin(), L.end()) do
+    if p.key() = k then
+      return p
+  return null      {there is no entry with key equal to k}</pre>
+  <p>กรณีแย่สุดคือหาไม่เจอ ต้องดูครบ n ตัว จึงเป็น <b>O(n)</b></p>
+</section>
+
+<!-- ================= SLIDE 8 ================= -->
+<section class="slide" data-p="8" data-toc="List-based Map: insertItem">
+  <h2>สร้าง Map ด้วย List (2): insertItem(k, v)</h2>
+  <pre class="code" data-lang="pseudo" data-label="สไลด์ 8">Algorithm insertItem(k, v):
+  Input: A key-value pair (k, v)
+  Output: The position of the inserted/modified entry
+  for each position p ∈ [L.begin(), L.end()) do
+    if p.key() = k then
+      *p ← (k, v)
+      return p          {return the position of the modified entry}
+  p ← L.insertLast((k, v))     // เรียกใช้ operation ของ List
+  n ← n + 1             {increment variable storing number of entries}
+  return p              {return the position of the inserted entry}</pre>
+  <ul>
+    <li>ต้อง <b>ไล่หาก่อน</b> ว่าคีย์ซ้ำไหม ถ้าซ้ำให้เขียนทับ (<span class="k">*p ← (k, v)</span> คือแก้ข้อมูลที่ตำแหน่ง p)</li>
+    <li>ถ้าไม่ซ้ำค่อยต่อท้ายลิสต์ด้วย <span class="k">insertLast</span> และเพิ่มตัวนับ n</li>
+    <li>เพราะต้องไล่หาก่อน insert ของ map จึงเป็น <b>O(n)</b> ด้วย</li>
+  </ul>
+</section>
+
+<!-- ================= SLIDE 9 ================= -->
+<section class="slide" data-p="9" data-toc="List-based Map: removeElement">
+  <h2>สร้าง Map ด้วย List (3): removeElement(k)</h2>
+  <pre class="code" data-lang="pseudo" data-label="สไลด์ 9">Algorithm removeElement(k):
+  Input: A key k
+  Output: None
+  for each position p ∈ [L.begin(), L.end()) do
+    if p.key() = k then
+      L.remove(p)        // เรียกใช้ operation ของ List
+      n ← n − 1          {decrement variable storing number of entries}
+      break</pre>
+  <p class="small muted">สไลด์เขียน <span class="k">L.remove( )</span> โดยไม่ระบุว่าลบตำแหน่งไหน ความหมายคือลบตำแหน่ง p ที่เจอ ตาม ADT สไลด์ 4 ถ้าวนจนจบแล้วไม่เจอควรแจ้ง error ด้วย</p>
+  <details class="answer"><summary>ตัวอย่างโค้ด Python: Map ด้วย list (ทดสอบรันแล้วกับตัวอย่างสไลด์ 6)</summary>
+    <pre class="code" data-lang="py" data-label="ListMap">class ListMap:
+    def __init__(self):
+        self._L = []                      # เก็บคู่ [key, value]
+
+    def find(self, k):
+        for p in self._L:
+            if p[0] == k:
+                return p[1]
+        return None                       # null
+
+    def insertItem(self, k, v):
+        for p in self._L:
+            if p[0] == k:
+                p[1] = v                  # คีย์ซ้ำ → แทนค่า
+                return
+        self._L.append([k, v])            # insertLast
+
+    def removeElement(self, k):
+        for i, p in enumerate(self._L):
+            if p[0] == k:
+                del self._L[i]
+                return
+        raise KeyError(k)                 # ไม่มีคีย์ → error
+
+    def size(self):
+        return len(self._L)
+
+    def isEmpty(self):
+        return len(self._L) == 0
+
+M = ListMap()
+M.insertItem(5, 'A'); M.insertItem(7, 'B')
+M.insertItem(2, 'C'); M.insertItem(2, 'E')
+print(M.find(7), M.find(4), M.find(2), M.size())   # B None E 3</pre>
+  </details>
+</section>
+
+<!-- ================= SLIDE 10 ================= -->
+<section class="slide" data-p="10" data-toc="Dictionary ADT">
+  <h2>Dictionary ADT</h2>
+  <p>Dictionary ก็ใช้จัดการข้อมูลที่ค้นด้วยคีย์เหมือน map แต่ต่างกันที่ <b>อนุญาตให้คีย์ซ้ำได้</b> โครงสร้างที่รองรับ dictionary จึงรองรับทุกคำสั่งของ map ด้วย</p>
+  <div class="ex"><b class="t">ตัวอย่าง</b>พจนานุกรมจริง คำเดียวมีหลายความหมาย เช่น คำว่า “bank” มีทั้ง (bank, ธนาคาร) และ (bank, ตลิ่ง) คีย์ “bank” จึงปรากฏสองครั้ง</div>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th></th><th>Map</th><th>Dictionary</th></tr>
+    <tr><td>คีย์ซ้ำ</td><td class="c bad">ไม่ได้</td><td class="c good">ได้</td></tr>
+    <tr><td>insertItem คีย์ที่มีอยู่แล้ว</td><td class="c">แทนค่าเดิม</td><td class="c">เพิ่มเป็นรายการใหม่</td></tr>
+    <tr><td>ตัวอย่างใน Python</td><td class="c"><span class="k">dict</span></td><td class="c"><span class="k">dict</span> ที่ value เป็น list เช่น {"bank": ["ธนาคาร", "ตลิ่ง"]}</td></tr>
+  </table></div>
+</section>
+
+<!-- ================= SLIDE 11 ================= -->
+<section class="slide" data-p="11" data-toc="Dictionary ADT Operations">
+  <h2>Dictionary ADT Operations</h2>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>คำสั่ง</th><th>ความหมาย</th></tr>
+    <tr><td class="code">find(k)</td><td>คืนตำแหน่งของรายการ <b>หนึ่งรายการ</b> ที่คีย์เป็น k หรือ null ถ้าไม่มี</td></tr>
+    <tr><td class="code">findAll(k)</td><td>คืน iterator ของตำแหน่ง <b>ทุกรายการ</b> ที่คีย์เป็น k</td></tr>
+    <tr><td class="code">insertItem(k, e)</td><td>เพิ่มรายการ (k, e) เสมอ (ไม่แทนค่าเดิม)</td></tr>
+    <tr><td class="code">removeElement(k)</td><td>ลบรายการใดก็ได้ <b>หนึ่งรายการ</b> ที่คีย์เป็น k ถ้าไม่มีให้แจ้ง error</td></tr>
+    <tr><td class="code">removeAllElement(k)</td><td>ลบ <b>ทุกรายการ</b> ที่คีย์เป็น k และคืนรายการเหล่านั้น</td></tr>
+    <tr><td class="code">size(), isEmpty()</td><td>เหมือน map</td></tr>
+  </table></div>
+  <div class="tip"><b class="t">จำง่ายๆ</b>คำสั่งที่มีคำว่า All (findAll, removeAllElement) มีไว้เพราะคีย์ซ้ำได้ ใน map ไม่จำเป็นต้องมี</div>
+</section>
+
+<!-- ================= SLIDE 12 ================= -->
+<section class="slide" data-p="12" data-toc="ตัวอย่าง Dictionary ADT">
+  <h2>Dictionary ADT: ตัวอย่างทีละคำสั่ง</h2>
+  <p>เทียบกับตัวอย่าง map ในสไลด์ 6: ตอนนี้ <span class="k">insertItem(2, E)</span> ทำให้มีคีย์ 2 สองรายการ (2, C) และ (2, E) และ <span class="k">findAll(2)</span> คืนทั้งสองตำแหน่ง</p>
+  <div data-widget="mapdict" data-mode="dict"></div>
+  <div class="warn"><b class="t">ข้อสังเกตในสไลด์</b>บรรทัดสุดท้าย <span class="k">find(2)</span> หลัง removeAllElement(2) สไลด์เขียนผลลัพธ์ว่า “error” แต่ตามนิยามในสไลด์ 11 find ที่หาไม่เจอต้องคืน <b>null</b> (error ใช้กับ removeElement) ดังนั้นคำตอบที่สอดคล้องกับนิยามคือ “null”</div>
+</section>
+
+<!-- ================= SLIDE 13 ================= -->
+<section class="slide" data-p="13" data-toc="Log File">
+  <h2>Map/Dictionary แบบ Log File (ไม่เรียงลำดับ)</h2>
+  <p><span class="term">Log file</span> คือการเก็บรายการแบบ <b>ไม่เรียงลำดับ</b> ไว้ใน doubly linked list หรือ circular array เพิ่มของใหม่ต่อท้ายไปเรื่อยๆ เหมือนสมุดบันทึกที่เขียนต่อหน้าถัดไป</p>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>คำสั่ง</th><th>เวลา</th><th>เหตุผล</th></tr>
+    <tr><td>insert</td><td class="c good">O(1)</td><td>เพิ่มที่ต้นหรือท้ายลำดับ ไม่ต้องหาตำแหน่ง (สำหรับ dictionary ที่คีย์ซ้ำได้)</td></tr>
+    <tr><td>find, remove</td><td class="c bad">O(n)</td><td>ต้องไล่หาทั้งหมด กรณีแย่สุดคือหาไม่เจอ</td></tr>
+    <tr><td>Space</td><td class="c">O(n)</td><td>n คือจำนวนรายการ</td></tr>
+  </table></div>
+  <div class="ex"><b class="t">เหมาะกับงานแบบไหน?</b>dictionary ขนาดเล็ก หรืองานที่ insert เป็นส่วนใหญ่ และนานๆ ครั้งจึง find / remove เช่น บันทึกประวัติการ login เข้าเครื่องคอมพิวเตอร์ (เขียนทุกครั้งที่ login แต่แทบไม่มีใครเปิดดู)</div>
+</section>
+
+<!-- ================= SLIDE 14 ================= -->
+<section class="slide" data-p="14" data-toc="เปรียบเทียบการสร้าง Map/Dictionary">
+  <h2>เปรียบเทียบวิธีสร้าง Map / Dictionary</h2>
+  <p>n คือจำนวนรายการ, N คือขนาดตาราง</p>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>วิธี</th><th>Insert</th><th>Find</th><th>Space</th></tr>
+    <tr><td>Log File</td><td class="c good">O(1)</td><td class="c bad">O(n)</td><td class="c">O(n)</td></tr>
+    <tr><td>Direct Address Table (map only)</td><td class="c good">O(1)</td><td class="c good">O(1)</td><td class="c">O(N) *</td></tr>
+    <tr><td><b>Hash Table (เพิ่มเติม, chaining)</b></td><td class="c good">O(1) เฉลี่ย</td><td class="c good">O(1) เฉลี่ย, O(n) แย่สุด</td><td class="c">O(n + N)</td></tr>
+  </table></div>
+  <p class="small">* สไลด์ 14 เขียนช่อง Space ของ direct address table ว่า O(n) แต่สไลด์ 5 อธิบายว่าใช้พื้นที่ O(N) ไม่ขึ้นกับ n ซึ่งเป็นค่าที่ถูกต้อง (N คือช่วงของคีย์ทั้งหมด)</p>
+  <div class="key"><b class="t">เป้าหมายของ hash table</b>ได้ความเร็ว O(1) แบบ direct address table แต่ใช้พื้นที่ใกล้เคียงจำนวนข้อมูลจริงแบบ log file</div>
+</section>
+
+<!-- ================= SLIDE 15 ================= -->
+<section class="slide" data-p="15" data-toc="Hash Tables: ภาพรวม">
+  <h2>Hash Tables: ภาพรวม</h2>
+  <p><span class="term">Hashing</span> ประกอบด้วย 2 ส่วน</p>
+  <ul>
+    <li><b>Hash table</b> คืออาร์เรย์ H ขนาด N (H[0..N − 1])</li>
+    <li><b>Hash function h</b> แปลงคีย์ให้เป็น index ใน H</li>
+  </ul>
+  <div class="fig">
+    <svg viewBox="0 0 560 150" width="100%" style="max-width:600px">
+      <defs><marker id="ha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--ink2)"/></marker></defs>
+      <g text-anchor="middle" font-weight="700">
+        <rect x="10" y="20" width="110" height="34" rx="8" style="fill:var(--surface2);stroke:var(--ink2)" stroke-width="2"/><text x="65" y="42" class="svgtxt">key 1234</text>
+        <rect x="10" y="94" width="110" height="34" rx="8" style="fill:var(--surface2);stroke:var(--ink2)" stroke-width="2"/><text x="65" y="116" class="svgtxt">key 5634</text>
+        <rect x="180" y="50" width="160" height="48" rx="24" style="fill:var(--acc)"/><text x="260" y="79" fill="#fff">h(k) = k mod 100</text>
+      </g>
+      <g style="stroke:var(--ink2)" stroke-width="2" fill="none"><path d="M120 37 L178 64" marker-end="url(#ha)"/><path d="M120 111 L178 86" marker-end="url(#ha)"/><path d="M340 74 L418 74" marker-end="url(#ha)"/></g>
+      <g><rect x="420" y="10" width="70" height="26" style="fill:var(--surface2);stroke:var(--line2)"/><rect x="420" y="36" width="70" height="26" style="fill:var(--surface2);stroke:var(--line2)"/><rect x="420" y="62" width="70" height="26" style="fill:var(--bad-soft);stroke:var(--bad)" stroke-width="2"/><rect x="420" y="88" width="70" height="26" style="fill:var(--surface2);stroke:var(--line2)"/><rect x="420" y="114" width="70" height="26" style="fill:var(--surface2);stroke:var(--line2)"/></g>
+      <g class="svgmut" text-anchor="end"><text x="414" y="28">32</text><text x="414" y="54">33</text><text x="414" y="80">34</text><text x="414" y="106">35</text><text x="414" y="132">36</text></g>
+      <text x="455" y="80" text-anchor="middle" style="fill:var(--bad);font-size:12px;font-weight:700">ชน!</text>
+      <text x="379" y="64" text-anchor="middle" class="svgmut">index 34</text>
+    </svg>
+    <figcaption>คีย์ต่างกันสองตัว (1234 และ 5634) ได้ index เดียวกัน (34) เรียกว่า collision</figcaption>
+  </div>
+  <h3>ประเด็นที่ต้องคิด</h3>
+  <ol>
+    <li><b>Hash function</b> จะแปลงคีย์เป็น index อย่างไรให้กระจายดี</li>
+    <li><b>Collisions</b> หลายคีย์ได้ index เดียวกัน (direct address table ไม่มีปัญหานี้เพราะคีย์คือ index) แก้ได้หลายวิธี:
+      <ul>
+        <li><b>Chaining</b> เก็บสมาชิกที่ได้ index เดียวกันไว้ใน linked list ของช่องนั้น (ส่วนนี้)</li>
+        <li><b>Open addressing</b> ถ้าชน ให้หาช่องอื่นในตารางตามวิธีที่กำหนด (Part II)</li>
+      </ul></li>
+  </ol>
+</section>
+
+<!-- ================= SLIDE 16 ================= -->
+<section class="slide" data-p="16" data-toc="Hash Function: h(x) = x mod N">
+  <h2>Hash Functions และ Hash Tables</h2>
+  <ul>
+    <li><b>Hash function h</b> แปลงคีย์ให้เป็นจำนวนเต็มในช่วง <b>[0, N − 1]</b></li>
+    <li>ตัวอย่างสำหรับคีย์จำนวนเต็ม: <span class="k">h(x) = x mod N</span></li>
+    <li>ค่า h(x) เรียกว่า <span class="term">hash value</span> ของคีย์ x</li>
+    <li>Hash table ประกอบด้วย <b>hash function h</b> และ <b>อาร์เรย์ (table) ขนาด N</b></li>
+    <li>เมื่อใช้ hash table สร้าง dictionary เป้าหมายคือเก็บรายการ (k, o) ไว้ที่ index <span class="k">i = h(k)</span></li>
+  </ul>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>x</th><th>h(x) = x mod 10</th><th>h(x) = x mod 13</th></tr>
+    <tr><td>25</td><td>5</td><td>12</td></tr>
+    <tr><td>40</td><td>0</td><td>1</td></tr>
+    <tr><td>55</td><td>5 (ชนกับ 25)</td><td>3</td></tr>
+    <tr><td>130</td><td>0 (ชนกับ 40)</td><td>0</td></tr>
+  </table></div>
+  <div class="tip"><b class="t">ทำไมนิยมให้ N เป็นจำนวนเฉพาะ?</b>ถ้า N = 10 คีย์ที่ลงท้ายด้วยเลขเดียวกันจะชนกันหมด (h ใช้แค่หลักหน่วย) เมื่อ N เป็นจำนวนเฉพาะ ทุกหลักของคีย์มีผลต่อผลลัพธ์ คีย์จึงกระจายดีขึ้น ดูตัวอย่างในตาราง: mod 13 ไม่ชนเลย</div>
+</section>
+
+<!-- ================= SLIDE 17 ================= -->
+<section class="slide" data-p="17" data-toc="ตัวอย่าง: SSN">
+  <h2>ตัวอย่าง: Dictionary ของ (SSN, Name)</h2>
+  <p>SSN (social security number) เป็นเลข 9 หลัก ใช้ตารางขนาด <b>N = 10,000</b> และ <b>h(x) = เลข 4 ตัวท้ายของ x</b> (ซึ่งก็คือ x mod 10000)</p>
+  <div class="fig">
+    <div class="htab">
+      <div class="row"><span class="hix">0</span><span class="null">∅</span></div>
+      <div class="row"><span class="hix">1</span><div class="ll"><div class="arrow"></div><div class="node"><span>025-12-0001</span></div></div></div>
+      <div class="row"><span class="hix">2</span><div class="ll"><div class="arrow"></div><div class="node"><span>981-01-0002</span></div></div></div>
+      <div class="row"><span class="hix">3</span><span class="null">∅</span></div>
+      <div class="row"><span class="hix">4</span><div class="ll"><div class="arrow"></div><div class="node"><span>451-29-0004</span></div></div></div>
+      <div class="row"><span class="dots">⋮</span></div>
+      <div class="row"><span class="hix">9997</span><span class="null">∅</span></div>
+      <div class="row"><span class="hix">9998</span><div class="ll"><div class="arrow"></div><div class="node"><span>200-71-9998</span></div></div></div>
+      <div class="row"><span class="hix">9999</span><span class="null">∅</span></div>
+    </div>
+    <figcaption>SSN 4 ตัวท้าย 0001, 0002, 0004, 9998 จึงลงช่อง 1, 2, 4, 9998</figcaption>
+  </div>
+  <p>ลองพิมพ์ SSN อื่นเพิ่ม เช่น <span class="k">981-11-0004</span> จะลงช่องเดียวกับ 451-29-0004 (เกิด collision)</p>
+  <div data-widget="ssn"></div>
+</section>
+
+<!-- ================= SLIDE 18 ================= -->
+<section class="slide" data-p="18" data-toc="Collisions">
+  <h2>Collisions: เมื่อหลายคีย์ได้ index เดียวกัน</h2>
+  <p><span class="term">Collision</span> คือเหตุการณ์ที่หลายคีย์ถูก map ไปที่ index เดียวกัน ต้องแก้เสมอ ด้วย 2 แนวทาง</p>
+  <div class="grid2">
+    <div class="card"><h4>Chaining</h4><p class="small">เก็บไว้ในลิสต์ <b>นอกตาราง</b> แต่ละช่องของตารางชี้ไปที่ลิสต์</p></div>
+    <div class="card"><h4>Open addressing</h4><p class="small">เก็บใน <b>ช่องอื่นภายในตาราง</b> เอง (linear probing, double hashing ใน Part II)</p></div>
+  </div>
+  <h3>ตัวอย่างวิธี modulo: h(k) = k mod N, N = 10</h3>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>h(k)</th><th>คีย์ที่ได้ค่านี้</th></tr>
+    <tr><td>0</td><td>0, 10, 20, 30, …</td></tr>
+    <tr><td>1</td><td>1, 11, 21, 31, …</td></tr>
+    <tr><td>…</td><td>…</td></tr>
+    <tr><td>9</td><td>9, 19, 29, 39, …</td></tr>
+  </table></div>
+  <div class="key"><b class="t">เลี่ยงไม่ได้</b>จำนวนคีย์ที่เป็นไปได้มีมากกว่าจำนวนช่อง N เสมอ (ไม่งั้นใช้ direct address table ไปแล้ว) ดังนั้นต้องมีคีย์อย่างน้อยสองตัวที่ได้ช่องเดียวกัน (หลักรังนกพิราบ, pigeonhole principle) ฟังก์ชันแฮชที่ดีจึงทำได้แค่ “ลด” การชน ส่วนการ “แก้” ต้องใช้ chaining หรือ open addressing</div>
+</section>
+
+<!-- ================= SLIDE 19 ================= -->
+<section class="slide" data-p="19" data-toc="Chaining">
+  <h2>แก้การชนด้วย Chaining</h2>
+  <p>ให้ <b>แต่ละช่องของตารางชี้ไปที่ linked list</b> ของสมาชิกทุกตัวที่ได้ index นั้น ถ้าชนก็แค่ต่อลิสต์ยาวขึ้น</p>
+  <div class="fig">
+    <div class="htab">
+      <div class="row"><span class="hix">0</span><span class="null">∅</span></div>
+      <div class="row"><span class="hix">1</span><div class="ll"><div class="arrow"></div><div class="node"><span>025-62-0001</span></div></div></div>
+      <div class="row"><span class="hix">2</span><span class="null">∅</span></div>
+      <div class="row"><span class="hix">3</span><span class="null">∅</span></div>
+      <div class="row"><span class="hix hit">4</span><div class="ll"><div class="arrow"></div><div class="node"><span>451-29-0004</span></div><div class="arrow"></div><div class="node new"><span>981-11-0004</span></div></div></div>
+    </div>
+    <figcaption>451-29-0004 และ 981-11-0004 ได้ h = 4 ทั้งคู่ จึงอยู่ในลิสต์เดียวกันที่ช่อง 4</figcaption>
+  </div>
+  <div class="grid2">
+    <div class="card"><h4>ข้อดี</h4><p class="small">เข้าใจง่าย เขียนง่าย ตารางไม่มีวันเต็ม (ลิสต์ยาวได้เรื่อยๆ)</p></div>
+    <div class="card"><h4>ข้อเสีย</h4><p class="small">ต้องใช้ <b>หน่วยความจำเพิ่มนอกตาราง</b> (โหนดของลิสต์และ pointer) และถ้าลิสต์ยาว การค้นจะช้าลง</p></div>
+  </div>
+</section>
+
+<!-- ================= SLIDE 20 ================= -->
+<section class="slide" data-p="20" data-toc="Chaining: find">
+  <h2>Chaining: find(k)</h2>
+  <pre class="code" data-lang="pseudo" data-label="สไลด์ 20">find(k):
+  L ← A[h(k)]      {assign a pointer which stores a list to L}
+  if L is empty then
+    return Position(NULL)
+  else
+    {search for the key k in the sequence for this bucket}
+    return L.findKey(k)      // เรียกใช้ operation ของ List</pre>
+  <ol>
+    <li>คำนวณ h(k) แล้วไปที่ช่องนั้นทันที (O(1))</li>
+    <li>ถ้าช่องว่าง แปลว่าไม่มีคีย์นี้แน่นอน</li>
+    <li>ถ้าไม่ว่าง ไล่หาในลิสต์ของช่องนั้น <b>เฉพาะช่องนั้น</b> ไม่ต้องดูช่องอื่น</li>
+  </ol>
+  <p class="small">ช่องหนึ่งช่องในตารางมักเรียกว่า <span class="term">bucket</span> (ถัง)</p>
+</section>
+
+<!-- ================= SLIDE 21 ================= -->
+<section class="slide" data-p="21" data-toc="Chaining: insertItem">
+  <h2>Chaining: insertItem(k, e)</h2>
+  <pre class="code" data-lang="pseudo" data-label="สไลด์ 21">insertItem(k, e):
+  if A[h(k)] is empty then
+    Create a new initially empty, sequence-based dictionary L
+    A[h(k)] ← L
+  else
+    L ← A[h(k)]
+  L.insertKey(k, e)       // เรียกใช้ operation ของ List</pre>
+  <ul>
+    <li>ถ้าช่องยังไม่มีลิสต์ สร้างลิสต์ใหม่ไว้ก่อน</li>
+    <li>จากนั้น <b>ทั้งสองกรณี</b> ต้องเรียก <span class="k">L.insertKey(k, e)</span> (ในสไลด์บรรทัดนี้ย่อหน้าอยู่ใต้ else แต่ความหมายคือทำหลัง if-else)</li>
+    <li>ถ้าเป็น map ต้องเช็กก่อนว่าคีย์ซ้ำไหม ถ้าซ้ำให้แทนค่า ถ้าเป็น dictionary ต่อเพิ่มได้เลย</li>
+  </ul>
+</section>
+
+<!-- ================= SLIDE 22 ================= -->
+<section class="slide" data-p="22" data-toc="Chaining: removeElement">
+  <h2>Chaining: removeElement(k)</h2>
+  <pre class="code" data-lang="pseudo" data-label="สไลด์ 22">removeElement(k):
+  L ← A[h(k)]
+  if L is empty then
+    throw a NonexistentElementException
+  else
+    L.removeKey(k)     // เรียกใช้ operation ของ List</pre>
+  <p>ทั้ง find, insertItem และ removeElement ทำงาน 2 ขั้นเหมือนกัน: <b>หาช่องด้วย h(k)</b> แล้ว <b>ทำงานกับลิสต์ของช่องนั้น</b> เวลาจึงขึ้นกับความยาวลิสต์</p>
+  <details class="answer"><summary>ตัวอย่างโค้ด Python: Hash Map แบบ chaining (ทดสอบรันแล้ว)</summary>
+    <pre class="code" data-lang="py" data-label="ChainHashMap">class ChainHashMap:
+    def __init__(self, N=9):
+        self._N = N
+        self._A = [None] * N             # แต่ละช่องเก็บลิสต์ หรือ None
+        self._n = 0
+
+    def _h(self, k):
+        return k % self._N
+
+    def find(self, k):
+        L = self._A[self._h(k)]
+        if L is None:
+            return None
+        for key, v in L:
+            if key == k:
+                return v
+        return None
+
+    def insertItem(self, k, e):
+        i = self._h(k)
+        if self._A[i] is None:           # ช่องว่าง → สร้างลิสต์ใหม่
+            self._A[i] = []
+        L = self._A[i]
+        for p in L:
+            if p[0] == k:                # map: คีย์ซ้ำ → แทนค่า
+                p[1] = e
+                return
+        L.append([k, e])
+        self._n += 1
+
+    def removeElement(self, k):
+        L = self._A[self._h(k)]
+        if L is not None:
+            for j, p in enumerate(L):
+                if p[0] == k:
+                    del L[j]
+                    self._n -= 1
+                    return
+        raise KeyError(k)                # NonexistentElementException</pre>
+  </details>
+</section>
+
+<!-- ================= SLIDE 23-24 ================= -->
+<section class="slide" data-p="23-24" data-toc="Practice: chaining (เฉลย)">
+  <h2>Practice: แทรกคีย์ลง hash table แบบ chaining</h2>
+  <p>ตาราง H มี <b>N = 9</b> ช่อง (H[0..8]) และ <b>h(k) = k mod 9</b> จงวาดภาพการแทรกคีย์ <b>5, 28, 19, 15, 20, 33, 12, 17, 10</b> ตามลำดับ โดยแก้การชนด้วย chaining</p>
+  <p>ลองคิดเองก่อน แล้วใช้ตัวจำลองตรวจคำตอบ (กด <b>แทรกทีละตัว</b> เพื่อดูการคำนวณทีละคีย์)</p>
+  <div data-widget="hash" data-mode="chain" data-n="9" data-keys="5, 28, 19, 15, 20, 33, 12, 17, 10" data-find="19" data-title="Practice สไลด์ 23: Chaining, N = 9"></div>
+  <details class="answer"><summary>เฉลย (ตรงกับสไลด์ 24, ตรวจด้วยโปรแกรมแล้ว)</summary>
+    <div class="tblwrap"><table class="tbl">
+      <tr><th>k</th><td>5</td><td>28</td><td>19</td><td>15</td><td>20</td><td>33</td><td>12</td><td>17</td><td>10</td></tr>
+      <tr><th>k mod 9</th><td>5</td><td>1</td><td><b class="bad">1</b></td><td>6</td><td>2</td><td><b class="bad">6</b></td><td>3</td><td>8</td><td><b class="bad">1</b></td></tr>
+    </table></div>
+    <div class="htab">
+      <div class="row"><span class="hix">0</span><span class="null">∅</span></div>
+      <div class="row"><span class="hix hit">1</span><div class="ll"><div class="arrow"></div><div class="node"><span>28</span></div><div class="arrow"></div><div class="node"><span>19</span></div><div class="arrow"></div><div class="node"><span>10</span></div></div></div>
+      <div class="row"><span class="hix">2</span><div class="ll"><div class="arrow"></div><div class="node"><span>20</span></div></div></div>
+      <div class="row"><span class="hix">3</span><div class="ll"><div class="arrow"></div><div class="node"><span>12</span></div></div></div>
+      <div class="row"><span class="hix">4</span><span class="null">∅</span></div>
+      <div class="row"><span class="hix">5</span><div class="ll"><div class="arrow"></div><div class="node"><span>5</span></div></div></div>
+      <div class="row"><span class="hix hit">6</span><div class="ll"><div class="arrow"></div><div class="node"><span>15</span></div><div class="arrow"></div><div class="node"><span>33</span></div></div></div>
+      <div class="row"><span class="hix">7</span><span class="null">∅</span></div>
+      <div class="row"><span class="hix">8</span><div class="ll"><div class="arrow"></div><div class="node"><span>17</span></div></div></div>
+    </div>
+    <ul class="small">
+      <li>เกิดการชน 3 ครั้ง: 19 และ 10 ชนที่ช่อง 1, 33 ชนที่ช่อง 6</li>
+      <li>ช่อง 0, 4, 7 ว่าง ทั้งที่มี 9 คีย์ใน 9 ช่อง (load factor α = 9/9 = 1) แสดงว่าการกระจายไม่ได้สม่ำเสมอเสมอไป</li>
+      <li>ภาพนี้ต่อสมาชิกใหม่ไว้ท้ายลิสต์ ถ้าเลือกแทรกที่หัวลิสต์ (เร็วกว่า O(1)) ช่อง 1 จะเป็น 10 → 19 → 28 ซึ่งก็ถูกต้องเช่นกัน</li>
+    </ul>
+  </details>
+</section>
+
+<!-- ================= EXTRA ================= -->
+<section class="slide" data-label="เสริม" data-toc="เสริม: Load factor และ Python dict">
+  <h2>เสริม: Load factor และประสิทธิภาพของ chaining</h2>
+  <p>ให้ n = จำนวนคีย์ และ N = จำนวนช่อง <span class="term">load factor</span> คือ</p>
+  <div class="eq">α = n / N &nbsp;(ความยาวลิสต์เฉลี่ยต่อช่อง)</div>
+  <ul>
+    <li>ถ้าฟังก์ชันแฮชกระจายคีย์สม่ำเสมอ find / insert / remove ใช้เวลาเฉลี่ย <b>O(1 + α)</b></li>
+    <li>ถ้ารักษาให้ α ไม่เกินค่าคงที่ (เช่นขยายตารางเมื่อ α &gt; 0.75) ทุกคำสั่งจะเป็น <b>O(1) โดยเฉลี่ย</b></li>
+    <li>กรณีแย่สุด ทุกคีย์ลงช่องเดียวกัน ลิสต์ยาว n จึงเป็น <b>O(n)</b> (เหมือน log file)</li>
+  </ul>
+  <div class="tip"><b class="t">Python dict ก็คือ hash table</b><span class="k">hash(k)</span> ให้ hash value ของคีย์ (เช่น <span class="k">hash(10)</span> = 10) แล้ว dict ใช้ open addressing เก็บข้อมูลและขยายตารางอัตโนมัติ คีย์ของ dict จึงต้องเป็นค่าที่ hash ได้และไม่เปลี่ยนแปลง (immutable) เช่น int, str, tuple แต่ใช้ list เป็นคีย์ไม่ได้</div>
+</section>
+
+<section class="slide" data-label="ทบทวน" data-toc="สรุปและคำศัพท์">
+  <h2>สรุปทั้งบท และคำศัพท์</h2>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>หัวข้อ</th><th>ใจความสำคัญ</th></tr>
+    <tr><td>Map</td><td>คู่ (key, value) คีย์ห้ามซ้ำ, insert คีย์เดิม = แทนค่า, find ไม่เจอ = null, remove ไม่เจอ = error</td></tr>
+    <tr><td>Dictionary</td><td>คีย์ซ้ำได้, มี findAll และ removeAllElement</td></tr>
+    <tr><td>List / Log file</td><td>insert O(1) (dictionary), find / remove O(n)</td></tr>
+    <tr><td>Direct address</td><td>T[k] ตรงๆ ทุกคำสั่ง O(1) แต่พื้นที่ O(N) ตามช่วงของคีย์</td></tr>
+    <tr><td>Hash table</td><td>index = h(k) เช่น k mod N, ต้องแก้ collision</td></tr>
+    <tr><td>Chaining</td><td>แต่ละช่องเป็นลิสต์ เฉลี่ย O(1 + α)</td></tr>
+  </table></div>
+  <div class="glossary">
+    <div><b>Key</b> ค่าที่ใช้ค้นหารายการ</div>
+    <div><b>Map</b> ADT เก็บคู่ (key, value) โดยคีย์ไม่ซ้ำ</div>
+    <div><b>Dictionary</b> ADT เก็บคู่ (key, value) โดยคีย์ซ้ำได้</div>
+    <div><b>Direct address table</b> ตารางที่ใช้คีย์เป็น index โดยตรง</div>
+    <div><b>Hash function</b> ฟังก์ชันแปลงคีย์เป็น index ในช่วง [0, N − 1]</div>
+    <div><b>Hash value</b> ผลลัพธ์ h(k)</div>
+    <div><b>Collision</b> คีย์ต่างกันแต่ได้ hash value เดียวกัน</div>
+    <div><b>Chaining</b> แก้การชนด้วยลิสต์ในแต่ละช่อง</div>
+    <div><b>Bucket</b> ช่องหนึ่งช่องของ hash table</div>
+    <div><b>Load factor (α)</b> n / N</div>
+  </div>
+</section>
+
+<section class="slide" data-label="แบบทดสอบ" data-toc="แบบทดสอบท้ายบท">
+  <h2>แบบทดสอบท้ายบท (กดเลือกคำตอบ)</h2>
+  <div class="quiz">
+    <div class="q" data-ans="1"><p>1) Map M มี (2, C) อยู่แล้ว ถ้าเรียก insertItem(2, E) ผลคือ?</p><div class="opts"><button>M มีทั้ง (2, C) และ (2, E)</button><button>(2, C) ถูกแทนด้วย (2, E)</button><button>เกิด error</button></div><div class="why">Map ห้ามคีย์ซ้ำ จึงแทนค่าเดิม (ถ้าเป็น dictionary จะได้สองรายการ)</div></div>
+    <div class="q" data-ans="2"><p>2) คำสั่งใดมีเฉพาะใน Dictionary ADT?</p><div class="opts"><button>find(k)</button><button>size()</button><button>findAll(k)</button><button>insertItem(k, e)</button></div><div class="why">findAll มีไว้เพราะคีย์ซ้ำได้</div></div>
+    <div class="q" data-ans="0"><p>3) ข้อเสียหลักของ direct address table คือ?</p><div class="opts"><button>ใช้พื้นที่ O(N) ตามช่วงของคีย์ แม้มีข้อมูลน้อย</button><button>find ช้า O(n)</button><button>เกิด collision บ่อย</button></div><div class="why">ทุกคำสั่งเร็ว O(1) แต่ต้องจองตารางเท่าช่วงคีย์ทั้งหมด</div></div>
+    <div class="q" data-ans="3"><p>4) h(k) = k mod 9 คีย์ใดชนกับ 28?</p><div class="opts"><button>18</button><button>27</button><button>29</button><button>37</button></div><div class="why">28 mod 9 = 1 และ 37 mod 9 = 1</div></div>
+    <div class="q" data-ans="1"><p>5) ใน chaining การ find(k) ต้องไล่ดูอะไรบ้าง?</p><div class="opts"><button>ทุกช่องในตาราง</button><button>เฉพาะลิสต์ในช่อง h(k)</button><button>ช่อง h(k) และช่องถัดไปเรื่อยๆ</button></div><div class="why">คีย์ k ถ้ามีต้องอยู่ในช่อง h(k) เท่านั้น (การดูช่องถัดไปคือ linear probing)</div></div>
+    <div class="q" data-ans="0"><p>6) Log file เหมาะกับงานแบบใด?</p><div class="opts"><button>insert บ่อย แต่ find / remove นานๆ ครั้ง</button><button>find บ่อยมาก</button><button>ต้องเรียงข้อมูลตามคีย์ตลอดเวลา</button></div><div class="why">insert O(1) แต่ find / remove O(n)</div></div>
+    <div class="q" data-ans="2"><p>7) ตาราง N = 9 มี 9 คีย์ load factor α เท่าใด?</p><div class="opts"><button>0</button><button>0.5</button><button>1</button><button>9</button></div><div class="why">α = n / N = 9 / 9 = 1</div></div>
+  </div>
+</section>
+
+<section class="slide" data-label="อ้างอิง" data-toc="อ้างอิง">
+  <h2>อ้างอิง</h2>
+  <ol class="reflist">
+    <li>เอกสารประกอบการสอน CS252 บทที่ 8 “Maps, Dictionaries and Hashing Part I” (<a href="../252Ch8Hashing_1.pdf" target="_blank">252Ch8Hashing_1.pdf</a>) สไลด์ 1–24</li>
+    <li>M. T. Goodrich, R. Tamassia, <i>Data Structures and Algorithms in C++ / Java</i>, Wiley, บท Maps and Dictionaries (Map ADT, Dictionary ADT, list-based map, log file, hash tables, SSN example)</li>
+    <li>M. T. Goodrich, R. Tamassia, M. H. Goldwasser, <i>Data Structures and Algorithms in Python</i>, Wiley, 2013, บทที่ 10.1 Maps and Dictionaries และ 10.2 Hash Tables (separate chaining, load factor)</li>
+    <li>T. H. Cormen, C. E. Leiserson, R. L. Rivest, C. Stein, <i>Introduction to Algorithms</i>, 3rd ed., MIT Press, 2009, บทที่ 11.1 Direct-address tables และ 11.2 Hash tables (collision resolution by chaining, O(1 + α))</li>
+    <li>Python Documentation, Mapping Types — dict: <a href="https://docs.python.org/3/library/stdtypes.html#mapping-types-dict" target="_blank" rel="noopener">docs.python.org/3/library/stdtypes.html</a></li>
+    <li>VisuAlgo, Hash Table: <a href="https://visualgo.net/en/hashtable" target="_blank" rel="noopener">visualgo.net/en/hashtable</a> (มีโหมด Separate Chaining)</li>
+  </ol>
+</section>
+
+</div></main></div>
+<script src="assets/common.js"></script>
+<script src="assets/w-core.js"></script>
+<script src="assets/w-hash.js"></script>
+</body>
+</html>

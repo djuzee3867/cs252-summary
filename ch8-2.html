@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 8 Hashing (Part II): Open Addressing — สรุป CS252</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="c82" data-ch="ch8-2">
+<div class="layout">
+<aside class="sidebar"><h4>สารบัญตามสไลด์</h4><ul class="toc"></ul></aside>
+<main><div class="wrap">
+
+<div class="hero">
+  <svg class="deco" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="6"><rect x="14" y="80" width="34" height="34" rx="5"/><rect x="58" y="80" width="34" height="34" rx="5"/><rect x="102" y="80" width="34" height="34" rx="5"/><rect x="146" y="80" width="34" height="34" rx="5"/><path d="M31 70c0-30 70-30 70 0M75 124c0 30 70 30 70 0"/></svg>
+  <div class="kicker">บทที่ 8 ส่วนที่ 2 · ไฟล์ 252Ch8Hashing_2.pdf · 15 สไลด์</div>
+  <h1>Hashing: Open Addressing</h1>
+  <p>แก้การชนโดย <b>เก็บทุกอย่างไว้ในตารางเอง</b> ถ้าช่องที่คำนวณได้มีคนจองแล้วก็ “probe” หาช่องอื่น ด้วย <b>Linear probing</b> และ <b>Double hashing</b> เรียนการค้นหา การลบด้วยเครื่องหมาย <b>AVAILABLE</b>, ส่วนประกอบของฟังก์ชันแฮช (hash code + compression) และผลของ <b>load factor</b> ต่อความเร็ว</p>
+  <div class="meta"><span>⏱ อ่านประมาณ 45 นาที</span><span>▶ ตัวจำลอง 6 ตัว</span><span>✏️ เฉลย Practice ทั้ง 2 ข้อพร้อมลำดับ probe</span></div>
+</div>
+<div class="learn">
+  <div><b>คำนวณ</b> ลำดับ probe ของ linear probing (h(k) + i) mod N และ double hashing (h(k) + i·d(k)) mod N</div>
+  <div><b>อธิบาย</b> ว่าทำไมการลบต้องใช้ AVAILABLE แทนการปล่อยช่องว่าง</div>
+  <div><b>แยก</b> hash code map กับ compression map และเลือก N ให้เหมาะ</div>
+  <div><b>เปรียบเทียบ</b> ประสิทธิภาพของ chaining กับ open addressing ตาม load factor</div>
+</div>
+
+<!-- ================= SLIDE 1 ================= -->
+<section class="slide" data-p="1" data-toc="หน้าปก Part II">
+  <h2>หน้าปก: Maps, Dictionaries and Hashing (Part II)</h2>
+  <p>Part I แก้การชนด้วย <b>chaining</b> (ต่อลิสต์ออกไปนอกตาราง) ส่วนนี้เป็นแนวทางที่สองคือ <span class="term">open addressing</span> ที่ <b>ไม่ใช้ลิสต์เลย</b> ทุกคีย์อยู่ในอาร์เรย์ของตารางเอง</p>
+  <div class="analogy"><b class="t">เปรียบเทียบ</b>ที่จอดรถมีหมายเลขช่อง บัตรจอดบอกว่าให้จอดช่อง 5 แต่ช่อง 5 มีรถอยู่แล้ว linear probing คือขับไปดูช่อง 6, 7, 8 … จนเจอช่องว่าง ส่วน double hashing คือกระโดดข้ามไปทีละหลายช่อง โดยระยะกระโดดคำนวณจากทะเบียนรถของเราเอง</div>
+</section>
+
+<!-- ================= SLIDE 2 ================= -->
+<section class="slide" data-p="2" data-toc="Linear Probing">
+  <h2>Open Addressing (1): Linear Probing</h2>
+  <p>Open addressing: ข้อมูลที่คีย์ชนกันจะถูก <b>วางในตำแหน่งอื่นของตาราง</b> แทน มี 2 วิธี วิธีแรกคือ <span class="term">linear probing</span> วางรายการที่ชนไว้ใน <b>ช่องว่างถัดไป (วนรอบได้)</b> ช่องที่ตรวจเป็นครั้งที่ i คือ</p>
+  <div class="eq">H(k, i) = (h(k) + i) mod N &nbsp;&nbsp; i = 0, 1, 2, …</div>
+  <ul>
+    <li>การตรวจดูช่องหนึ่งครั้ง เรียกว่า หนึ่ง <span class="term">probe</span></li>
+    <li>i = 0 คือช่องบ้านเกิด h(k) ถ้าชนก็ลอง i = 1, 2, … คือช่องถัดไปเรื่อยๆ และวนกลับช่อง 0 เมื่อเลยท้ายตาราง</li>
+  </ul>
+  <div class="warn"><b class="t">ปัญหา: Primary clustering</b>รายการที่ชนกันจะ “จับกลุ่ม” อยู่ติดกันเป็นก้อนยาว คีย์ใหม่ที่ตกลงตรงไหนก็ได้ในก้อนนั้นต้องเดินไปจนสุดก้อน ทำให้ก้อนยิ่งยาวขึ้นและการชนครั้งต่อๆ ไปต้อง probe นานขึ้นเรื่อยๆ</div>
+</section>
+
+<!-- ================= SLIDE 3 ================= -->
+<section class="slide" data-p="3" data-toc="ตัวอย่าง Linear Probing">
+  <h2>ตัวอย่าง Linear Probing: h(x) = x mod 13</h2>
+  <p>แทรกคีย์ <b>18, 41, 22, 44, 59, 32, 31, 73</b> ตามลำดับ ลองกด <b>แทรกทีละตัว</b> แล้วดูบรรทัดการคำนวณด้านล่างตาราง</p>
+  <div data-widget="hash" data-mode="linear" data-n="13" data-keys="18, 41, 22, 44, 59, 32, 31, 73" data-find="31" data-title="Linear probing, N = 13 (สไลด์ 3)"></div>
+  <details class="answer"><summary>เฉลยทีละคีย์ (ตรงกับสไลด์ 3, ตรวจด้วยโปรแกรมแล้ว)</summary>
+    <div class="tblwrap"><table class="tbl">
+      <tr><th>k</th><th>h(k) = k mod 13</th><th>ช่องที่ probe</th><th>ได้ช่อง</th></tr>
+      <tr><td>18</td><td>5</td><td>5</td><td>5</td></tr>
+      <tr><td>41</td><td>2</td><td>2</td><td>2</td></tr>
+      <tr><td>22</td><td>9</td><td>9</td><td>9</td></tr>
+      <tr><td>44</td><td>5</td><td>5 ✗, 6</td><td>6</td></tr>
+      <tr><td>59</td><td>7</td><td>7</td><td>7</td></tr>
+      <tr><td>32</td><td>6</td><td>6 ✗, 7 ✗, 8</td><td>8</td></tr>
+      <tr><td>31</td><td>5</td><td>5 ✗, 6 ✗, 7 ✗, 8 ✗, 9 ✗, 10</td><td>10</td></tr>
+      <tr><td>73</td><td>8</td><td>8 ✗, 9 ✗, 10 ✗, 11</td><td>11</td></tr>
+    </table></div>
+    <div class="cells pad" style="justify-content:center"><div class="cell empty"><span class="ix">0</span></div><div class="cell empty"><span class="ix">1</span></div><div class="cell hl">41<span class="ix">2</span></div><div class="cell empty"><span class="ix">3</span></div><div class="cell empty"><span class="ix">4</span></div><div class="cell hl">18<span class="ix">5</span></div><div class="cell hl">44<span class="ix">6</span></div><div class="cell hl">59<span class="ix">7</span></div><div class="cell hl">32<span class="ix">8</span></div><div class="cell hl">22<span class="ix">9</span></div><div class="cell hl">31<span class="ix">10</span></div><div class="cell hl">73<span class="ix">11</span></div><div class="cell empty"><span class="ix">12</span></div></div>
+    <p class="small">รวม 19 probe สำหรับ 8 คีย์ สังเกตก้อนช่อง 5–11 ที่ติดกันยาว 7 ช่อง (primary clustering) คีย์ 31 ต้อง probe ถึง 6 ครั้ง</p>
+  </details>
+</section>
+
+<!-- ================= SLIDE 4 ================= -->
+<section class="slide" data-p="4" data-toc="find ด้วย Linear Probing">
+  <h2>การค้นหา (find) ด้วย Linear Probing</h2>
+  <p>เริ่มที่ช่อง h(k) แล้ว probe ช่องถัดไปเรื่อยๆ จนเกิดอย่างใดอย่างหนึ่ง</p>
+  <ol>
+    <li><b>เจอรายการที่คีย์เป็น k</b> → พบ</li>
+    <li><b>เจอช่องว่าง</b> → ไม่มี k แน่นอน (ถ้ามี k ต้องถูกวางก่อนถึงช่องว่างนี้)</li>
+    <li><b>probe ครบ N ช่องแล้ว</b> → ไม่มี k (ตารางเต็มและไม่เจอ)</li>
+  </ol>
+  <pre class="code" data-lang="pseudo" data-label="สไลด์ 4">Algorithm find(k)
+  i ← h(k)
+  p ← 0
+  repeat
+    c ← A[i]
+    if c = ∅
+      return Position(null)
+    else if c.key() = k
+      return Position(c)
+    else
+      i ← (i + 1) mod N
+      p ← p + 1
+  until p = N
+  return Position(null)</pre>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>ค้นในตารางของสไลด์ 3</th><th>ช่องที่ probe</th><th>ผล</th></tr>
+    <tr><td class="code">find(31)</td><td>5, 6, 7, 8, 9, 10</td><td>พบที่ช่อง 10 (6 probe)</td></tr>
+    <tr><td class="code">find(73)</td><td>8, 9, 10, 11</td><td>พบที่ช่อง 11</td></tr>
+    <tr><td class="code">find(70)</td><td>5, 6, 7, 8, 9, 10, 11, 12</td><td>ช่อง 12 ว่าง → null (70 mod 13 = 5)</td></tr>
+  </table></div>
+  <p class="small muted">p นับจำนวนช่องที่ probe ไปแล้ว ป้องกันการวนไม่รู้จบเมื่อตารางเต็มทุกช่อง</p>
+</section>
+
+<!-- ================= SLIDE 5-6 ================= -->
+<section class="slide" data-p="5-6" data-toc="ลบ/แทรก ด้วย AVAILABLE">
+  <h2>การลบและการแทรก: ใช้เครื่องหมาย AVAILABLE</h2>
+  <p>เพื่อรองรับการลบ เราใช้ <b>วัตถุพิเศษชื่อ <span class="term">AVAILABLE</span></b> ใส่แทนรายการที่ถูกลบ (บางตำราเรียกว่า tombstone หรือ “ป้ายหลุมศพ”)</p>
+  <div class="grid2">
+    <div class="card"><h4>removeElement(k) (สไลด์ 5)</h4>
+      <ul class="small">
+        <li>ค้นหารายการที่คีย์เป็น k (แบบ find)</li>
+        <li>ถ้าพบ (k, v) ให้ <b>แทนด้วย AVAILABLE</b> แล้วคืนตำแหน่งนั้น</li>
+        <li>ถ้าไม่พบ คืน null</li>
+      </ul></div>
+    <div class="card"><h4>insertItem(k, v) (สไลด์ 6)</h4>
+      <ul class="small">
+        <li>ถ้าตารางเต็มให้ throw exception</li>
+        <li>เริ่มที่ h(k) แล้ว probe ไปเรื่อยๆ จนเจอช่องที่ <b>ว่าง หรือเป็น AVAILABLE</b> (หรือ probe ครบ N ช่อง)</li>
+        <li>เก็บ (k, v) ไว้ที่ช่องนั้น</li>
+      </ul></div>
+  </div>
+  <h3>ทำไมห้ามลบแล้วปล่อยเป็นช่องว่างเฉยๆ?</h3>
+  <p>จากตารางสไลด์ 3 ลองลบ 44 (ช่อง 6) แล้วค้นหา 31 ซึ่งต้องผ่านช่อง 6</p>
+  <div class="grid2">
+    <div class="card"><h4>❌ ลบโดยปล่อยช่องว่าง</h4>
+      <div class="cells"><div class="cell hl">18<span class="ix">5</span></div><div class="cell bad"><span class="ix">6</span></div><div class="cell hl">59<span class="ix">7</span></div><div class="cell hl">32<span class="ix">8</span></div><div class="cell hl">22<span class="ix">9</span></div><div class="cell hl">31<span class="ix">10</span></div></div>
+      <p class="small">find(31): probe 5 → 6 ว่าง → <b class="bad">หยุด ตอบว่าไม่มี</b> ทั้งที่ 31 อยู่ช่อง 10</p></div>
+    <div class="card"><h4>✅ ลบโดยใส่ AVAILABLE</h4>
+      <div class="cells"><div class="cell hl">18<span class="ix">5</span></div><div class="cell" style="background:repeating-linear-gradient(45deg,var(--surface2),var(--surface2) 4px,var(--line) 4px,var(--line) 8px);font-size:11px">AV<span class="ix">6</span></div><div class="cell hl">59<span class="ix">7</span></div><div class="cell hl">32<span class="ix">8</span></div><div class="cell hl">22<span class="ix">9</span></div><div class="cell ok">31<span class="ix">10</span></div></div>
+      <p class="small">find(31): ช่อง 6 เป็น AVAILABLE → <b class="good">ค้นต่อ</b> → พบที่ช่อง 10 (ทดลองด้วยโปรแกรมแล้ว)</p></div>
+  </div>
+  <div class="key"><b class="t">กติกาของ AVAILABLE</b><b>find</b> ถือว่า AVAILABLE “ไม่ว่าง” (ต้องค้นต่อ) แต่ <b>insert</b> ถือว่า AVAILABLE “ว่าง” (วางของใหม่ทับได้) ข้อควรระวังเพิ่มเติม: ถ้าเป็น map (คีย์ห้ามซ้ำ) ก่อนวางทับ AVAILABLE ควรค้นต่อให้แน่ใจว่าคีย์ k ไม่ได้อยู่ช่องถัดไป</div>
+  <p>ลองเอง: ตัวจำลองนี้แทรกครบ 8 คีย์ให้แล้ว พิมพ์ k = 44 แล้วกด <b>removeElement(k)</b> จากนั้นเปลี่ยน k เป็น 31 แล้วกด <b>find(k)</b> ดูว่าการค้นข้ามช่อง AVAILABLE อย่างไร</p>
+  <div data-widget="hash" data-mode="linear" data-n="13" data-keys="18, 41, 22, 44, 59, 32, 31, 73" data-find="44" data-prefill="1" data-title="ทดลอง remove แล้ว find (linear probing, N = 13)"></div>
+</section>
+
+<!-- ================= SLIDE 7 ================= -->
+<section class="slide" data-p="7" data-toc="Double Hashing">
+  <h2>Open Addressing (2): Double Hashing</h2>
+  <p><span class="term">Double hashing</span> ใช้ <b>ฟังก์ชันแฮชตัวที่สอง d(k)</b> เป็น “ระยะก้าว” เมื่อชน แล้ววางรายการในช่องว่างแรกของลำดับ</p>
+  <div class="eq">h(k, i) = (h(k) + i · d(k)) mod N &nbsp;&nbsp; i = 0, 1, …, N − 1</div>
+  <ul>
+    <li><b>d(k) ต้องไม่เป็น 0</b> ไม่เช่นนั้นจะ probe ช่องเดิมซ้ำตลอด</li>
+    <li><b>N ต้องเป็นจำนวนเฉพาะ</b> เพื่อให้ลำดับ probe ไล่ได้ครบทุกช่อง</li>
+    <li>คีย์ที่ได้ h(k) เท่ากันแต่ d(k) ต่างกันจะกระโดดไปคนละทาง จึง <b>ลด clustering</b> ได้มาก</li>
+  </ul>
+  <div class="ex"><b class="t">ทำไม N ต้องเป็นจำนวนเฉพาะ?</b>ถ้า N = 12 และ d(k) = 4 เริ่มที่ช่อง 0 ลำดับ probe คือ 0, 4, 8, 0, 4, 8, … วนอยู่แค่ 3 ช่อง ถึงตารางยังว่างอีก 9 ช่องก็หาไม่เจอ แต่ถ้า N = 13 ลำดับคือ 0, 4, 8, 12, 3, 7, 11, 2, 6, 10, 1, 5, 9 ครบทั้ง 13 ช่อง (เพราะ d กับ N ไม่มีตัวหารร่วมนอกจาก 1)</div>
+</section>
+
+<!-- ================= SLIDE 8 ================= -->
+<section class="slide" data-p="8" data-toc="ฟังก์ชันแฮชตัวที่สอง">
+  <h2>ฟังก์ชันแฮชตัวที่สองที่นิยมใช้</h2>
+  <div class="eq">d₂(k) = q − (k mod q) &nbsp;&nbsp;โดย q &lt; N และ q เป็นจำนวนเฉพาะ</div>
+  <ul>
+    <li>k mod q มีค่า 0 ถึง q − 1 ดังนั้น d₂(k) มีค่าได้ <b>1, 2, …, q</b> ไม่มีทางเป็น 0 ✓</li>
+    <li>ตัวอย่าง q = 7: d₂(18) = 7 − (18 mod 7) = 7 − 4 = 3, d₂(44) = 7 − 2 = 5, d₂(31) = 7 − 3 = 4</li>
+  </ul>
+  <div class="tip"><b class="t">อีกแบบที่เจอในแบบฝึกหัด</b>สไลด์ 14 ใช้ h₂(k) = 1 + (k mod (N − 1)) ซึ่งก็ให้ค่า 1 ถึง N − 1 ไม่เป็น 0 เช่นกัน</div>
+</section>
+
+<!-- ================= SLIDE 9 ================= -->
+<section class="slide" data-p="9" data-toc="ตัวอย่าง Double Hashing">
+  <h2>ตัวอย่าง Double Hashing: N = 13, h(k) = k mod 13, d(k) = 7 − (k mod 7)</h2>
+  <p>แทรกคีย์ชุดเดียวกับสไลด์ 3: <b>18, 41, 22, 44, 59, 32, 31, 73</b> แล้วเทียบกับ linear probing</p>
+  <div data-widget="hash" data-mode="double" data-n="13" data-h2="q" data-q="7" data-keys="18, 41, 22, 44, 59, 32, 31, 73" data-find="31" data-title="Double hashing, N = 13, q = 7 (สไลด์ 9)"></div>
+  <details class="answer"><summary>เฉลยทีละคีย์ (ตรงกับสไลด์ 9, ตรวจด้วยโปรแกรมแล้ว)</summary>
+    <div class="tblwrap"><table class="tbl">
+      <tr><th>k</th><th>h(k)</th><th>d(k) = 7 − (k mod 7)</th><th>ช่องที่ probe</th><th>ได้ช่อง</th></tr>
+      <tr><td>18</td><td>5</td><td>3</td><td>5</td><td>5</td></tr>
+      <tr><td>41</td><td>2</td><td>1</td><td>2</td><td>2</td></tr>
+      <tr><td>22</td><td>9</td><td>6</td><td>9</td><td>9</td></tr>
+      <tr><td>44</td><td>5</td><td>5</td><td>5 ✗, (5+5) mod 13 = 10</td><td>10</td></tr>
+      <tr><td>59</td><td>7</td><td>4</td><td>7</td><td>7</td></tr>
+      <tr><td>32</td><td>6</td><td>3</td><td>6</td><td>6</td></tr>
+      <tr><td>31</td><td>5</td><td>4</td><td>5 ✗, 9 ✗, (5+8) mod 13 = 0</td><td>0</td></tr>
+      <tr><td>73</td><td>8</td><td>4</td><td>8</td><td>8</td></tr>
+    </table></div>
+    <div class="cells pad" style="justify-content:center"><div class="cell hl">31<span class="ix">0</span></div><div class="cell empty"><span class="ix">1</span></div><div class="cell hl">41<span class="ix">2</span></div><div class="cell empty"><span class="ix">3</span></div><div class="cell empty"><span class="ix">4</span></div><div class="cell hl">18<span class="ix">5</span></div><div class="cell hl">32<span class="ix">6</span></div><div class="cell hl">59<span class="ix">7</span></div><div class="cell hl">73<span class="ix">8</span></div><div class="cell hl">22<span class="ix">9</span></div><div class="cell hl">44<span class="ix">10</span></div><div class="cell empty"><span class="ix">11</span></div><div class="cell empty"><span class="ix">12</span></div></div>
+    <p class="small">รวมแค่ <b>11 probe</b> (linear probing ใช้ 19) เพราะคีย์ที่ชนกันกระโดดไปคนละที่ ไม่ไปกองรวมกัน</p>
+  </details>
+</section>
+
+<!-- ================= SLIDE 10 ================= -->
+<section class="slide" data-p="10" data-toc="Hash Functions: 2 ขั้น">
+  <h2>Hash Functions: ประกอบจาก 2 ฟังก์ชัน</h2>
+  <div class="fig">
+    <svg viewBox="0 0 600 110" width="100%" style="max-width:640px">
+      <defs><marker id="hb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--ink2)"/></marker></defs>
+      <g text-anchor="middle" font-weight="700">
+        <rect x="6" y="34" width="110" height="40" rx="8" style="fill:var(--surface2);stroke:var(--ink2)" stroke-width="2"/><text x="61" y="59" class="svgtxt">key "CAT"</text>
+        <rect x="160" y="26" width="140" height="56" rx="12" style="fill:var(--acc)"/><text x="230" y="50" fill="#fff">h₁ hash code</text><text x="230" y="70" fill="#fff" font-size="11">keys → integers</text>
+        <rect x="344" y="26" width="140" height="56" rx="12" style="fill:var(--acc-ink)"/><text x="414" y="50" fill="#fff">h₂ compression</text><text x="414" y="70" fill="#fff" font-size="11">integers → [0, N−1]</text>
+        <rect x="526" y="34" width="68" height="40" rx="8" style="fill:var(--surface2);stroke:var(--ink2)" stroke-width="2"/><text x="560" y="59" class="svgtxt">index</text>
+      </g>
+      <g style="stroke:var(--ink2)" stroke-width="2"><line x1="116" y1="54" x2="158" y2="54" marker-end="url(#hb)"/><line x1="300" y1="54" x2="342" y2="54" marker-end="url(#hb)"/><line x1="484" y1="54" x2="524" y2="54" marker-end="url(#hb)"/></g>
+      <text x="321" y="100" text-anchor="middle" class="svgmut">h(x) = h₂(h₁(x))</text>
+    </svg>
+  </div>
+  <ul>
+    <li><b>Hash code map h₁:</b> แปลงคีย์ (ซึ่งอาจเป็นข้อความหรือวัตถุใดๆ) ให้เป็นจำนวนเต็ม</li>
+    <li><b>Compression map h₂:</b> บีบจำนวนเต็มนั้นให้อยู่ในช่วง [0, N − 1]</li>
+    <li>ใช้ h₁ ก่อนแล้วจึงใช้ h₂: <span class="k">h(x) = h₂(h₁(x))</span></li>
+    <li>เป้าหมายคือ <b>กระจายคีย์ (disperse) ให้ดูเหมือนสุ่ม</b> เพื่อให้ชนกันน้อยที่สุด</li>
+  </ul>
+  <h3>ตัวอย่าง hash code ของข้อความ</h3>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>คีย์</th><th>ผลรวมรหัสอักษร</th><th>mod 13</th><th>polynomial (a = 33)</th><th>mod 13</th></tr>
+    <tr><td class="code">"CAT"</td><td>67 + 65 + 84 = 216</td><td>8</td><td>(67·33 + 65)·33 + 84 = 75192</td><td>0</td></tr>
+    <tr><td class="code">"ACT"</td><td>216</td><td class="bad">8 (ชน)</td><td>73080</td><td>7</td></tr>
+    <tr><td class="code">"TAC"</td><td>216</td><td class="bad">8 (ชน)</td><td>93688</td><td>10</td></tr>
+  </table></div>
+  <p class="small">แค่บวกรหัสอักษร คำที่สลับตัวอักษรกัน (anagram) จะได้ค่าเท่ากันเสมอ hash code แบบ polynomial ให้ตำแหน่งของตัวอักษรมีผลด้วย จึงกระจายดีกว่า (คำนวณด้วย Python แล้ว)</p>
+</section>
+
+<!-- ================= SLIDE 11 ================= -->
+<section class="slide" data-p="11" data-toc="Compression Maps">
+  <h2>Compression Maps</h2>
+  <div class="grid2">
+    <div class="card"><h4>Division</h4>
+      <div class="eq">h₂(y) = y mod N</div>
+      <p class="small">ขนาดตาราง N มักเลือกเป็น <b>จำนวนเฉพาะ</b> (เหตุผลเชิงทฤษฎีจำนวนอยู่นอกขอบเขตวิชา แต่โดยสรุปคือช่วยให้คีย์ที่มีรูปแบบซ้ำๆ เช่นเป็นพหุคูณของกันและกัน กระจายได้ดีขึ้น)</p></div>
+    <div class="card"><h4>Multiply, Add and Divide (MAD)</h4>
+      <div class="eq">h₂(y) = (a·y + b) mod N</div>
+      <p class="small">a และ b เป็นจำนวนเต็มไม่ติดลบ และต้องมี <b>a mod N ≠ 0</b> ไม่เช่นนั้น a·y mod N = 0 ทุกค่า y และทุกคีย์จะได้ค่าเดียวกันคือ b</p></div>
+  </div>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>N = 13, b = 5</th><th>y = 0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr>
+    <tr><td>a = 3 (a mod 13 = 3 ✓)</td><td>5</td><td>8</td><td>11</td><td>1</td><td>4</td><td>7</td></tr>
+    <tr><td>a = 13 (a mod 13 = 0 ✗)</td><td class="bad">5</td><td class="bad">5</td><td class="bad">5</td><td class="bad">5</td><td class="bad">5</td><td class="bad">5</td></tr>
+  </table></div>
+</section>
+
+<!-- ================= SLIDE 12 ================= -->
+<section class="slide" data-p="12" data-toc="การประยุกต์ใช้ Hash Table">
+  <h2>Applications of Hash Tables</h2>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>ระบบ</th><th>จุดประสงค์</th><th>คีย์</th><th>อยู่ในตาราง หมายถึง</th></tr>
+    <tr><td>✍️ Spell checker</td><td>หาคำที่สะกดผิด</td><td>คำศัพท์</td><td>คำในพจนานุกรม (ไม่อยู่ = สะกดผิด)</td></tr>
+    <tr><td>🌐 Browser</td><td>ทำเครื่องหมายหน้าที่เคยเข้า (ลิงก์เปลี่ยนสี)</td><td>URL</td><td>หน้าที่เคยเข้าแล้ว</td></tr>
+    <tr><td>💳 Credit card</td><td>ตรวจบัตรที่ถูกขโมย</td><td>หมายเลขบัตร</td><td>บัตรที่ถูกแจ้งขโมย (ไม่อยู่ = บัตรปกติ)</td></tr>
+  </table></div>
+  <div class="key"><b class="t">จุดร่วม</b>ทุกงานต้องตอบคำถาม “x อยู่ในเซตนี้ไหม?” บ่อยมากและต้องเร็ว hash table ตอบได้ใน O(1) โดยเฉลี่ย ไม่ว่าเซตจะใหญ่แค่ไหน (ใน Python คือ <span class="k">set</span> และ <span class="k">x in s</span>)</div>
+</section>
+
+<!-- ================= SLIDE 13 ================= -->
+<section class="slide" data-p="13" data-toc="ประสิทธิภาพและ load factor">
+  <h2>ประสิทธิภาพของ Maps / Dictionaries / Hashing</h2>
+  <p>n = จำนวนรายการ, N = จำนวนคีย์ที่เป็นไปได้ (อาจ N ≫ n) หรือขนาดตารางแฮช</p>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>วิธี</th><th>Insert</th><th>Find</th><th>Space</th></tr>
+    <tr><td>Log File</td><td class="c">O(1)</td><td class="c">O(n)</td><td class="c">O(n)</td></tr>
+    <tr><td>Direct Address Table (map only)</td><td class="c">O(1)</td><td class="c">O(1)</td><td class="c">O(N)</td></tr>
+    <tr><td>Hashing (chaining)</td><td class="c">O(1)</td><td class="c">O(n/N) *</td><td class="c">O(n + N)</td></tr>
+    <tr><td>Hashing (open addressing)</td><td class="c">O(1/(1 − n/N))</td><td class="c">O(1/(1 − n/N))</td><td class="c">O(N)</td></tr>
+  </table></div>
+  <p class="small">* เขียนให้ครบคือ O(1 + n/N) เพราะต้องคำนวณ h(k) อย่างน้อย 1 ครั้งแม้ลิสต์ว่าง ค่าในตารางเป็นเวลา <b>เฉลี่ย</b> เมื่อฟังก์ชันแฮชกระจายดี</p>
+  <ul>
+    <li><b>กรณีแย่สุด</b> คือการ insert ชนทุกครั้ง การค้น แทรก และลบใช้ <b>O(n)</b></li>
+    <li><b>Load factor α = n/N</b> มีผลต่อประสิทธิภาพโดยตรง: chaining ≈ 1 + α ส่วน open addressing ≈ 1/(1 − α) ซึ่งพุ่งขึ้นเร็วมากเมื่อตารางใกล้เต็ม</li>
+  </ul>
+  <p>เลื่อน α แล้วดูว่า open addressing (เส้นแดง) ช้าลงเร็วแค่ไหนเมื่อเทียบกับ chaining (เส้นเขียว)</p>
+  <div data-widget="loadfactor"></div>
+  <div class="tip"><b class="t">กฎที่ใช้กันจริง</b>open addressing ควรรักษา α ไม่เกินประมาณ 0.5–0.75 แล้วขยายตาราง (rehash) เป็นขนาดใหม่ที่ใหญ่ขึ้น เช่นที่ α = 0.9 ต้อง probe เฉลี่ยราว 10 ครั้ง</div>
+</section>
+
+<!-- ================= SLIDE 14-15 ================= -->
+<section class="slide" data-p="14-15" data-toc="Practice: linear และ double (เฉลย)">
+  <h2>Practice: N = 11, คีย์ 10, 22, 31, 4, 15, 28, 17, 88, 59</h2>
+  <p>ตาราง H มี N = 11 ช่อง (H[0..10]) จงวาดภาพการแทรกคีย์ตามลำดับ</p>
+  <ol>
+    <li>แก้การชนด้วย <b>linear probing</b>, h(k) = k mod N</li>
+    <li>แก้การชนด้วย <b>double hashing</b>, h(k, i) = (h(k) + i·h₂(k)) mod N, h(k) = k mod N, h₂(k) = 1 + (k mod (N − 1))</li>
+  </ol>
+  <h3>ข้อ 1: Linear probing</h3>
+  <div data-widget="hash" data-mode="linear" data-n="11" data-keys="10, 22, 31, 4, 15, 28, 17, 88, 59" data-find="59" data-title="Practice ข้อ 1: Linear probing, N = 11"></div>
+  <details class="answer"><summary>เฉลยข้อ 1 (ตรงกับสไลด์ 15, ตรวจด้วยโปรแกรมแล้ว)</summary>
+    <div class="tblwrap"><table class="tbl">
+      <tr><th>k</th><th>h(k)</th><th>ช่องที่ probe</th><th>ได้ช่อง</th></tr>
+      <tr><td>10</td><td>10</td><td>10</td><td>10</td></tr>
+      <tr><td>22</td><td>0</td><td>0</td><td>0</td></tr>
+      <tr><td>31</td><td>9</td><td>9</td><td>9</td></tr>
+      <tr><td>4</td><td>4</td><td>4</td><td>4</td></tr>
+      <tr><td>15</td><td>4</td><td>4 ✗, 5</td><td>5</td></tr>
+      <tr><td>28</td><td>6</td><td>6</td><td>6</td></tr>
+      <tr><td>17</td><td>6</td><td>6 ✗, 7</td><td>7</td></tr>
+      <tr><td>88</td><td>0</td><td>0 ✗, 1</td><td>1</td></tr>
+      <tr><td>59</td><td>4</td><td>4 ✗, 5 ✗, 6 ✗, 7 ✗, 8</td><td>8</td></tr>
+    </table></div>
+    <div class="cells pad" style="justify-content:center"><div class="cell hl">22<span class="ix">0</span></div><div class="cell hl">88<span class="ix">1</span></div><div class="cell empty"><span class="ix">2</span></div><div class="cell empty"><span class="ix">3</span></div><div class="cell hl">4<span class="ix">4</span></div><div class="cell hl">15<span class="ix">5</span></div><div class="cell hl">28<span class="ix">6</span></div><div class="cell hl">17<span class="ix">7</span></div><div class="cell hl">59<span class="ix">8</span></div><div class="cell hl">31<span class="ix">9</span></div><div class="cell hl">10<span class="ix">10</span></div></div>
+  </details>
+  <h3>ข้อ 2: Double hashing</h3>
+  <div data-widget="hash" data-mode="double" data-n="11" data-h2="m1" data-keys="10, 22, 31, 4, 15, 28, 17, 88, 59" data-find="59" data-title="Practice ข้อ 2: Double hashing, N = 11, h₂(k) = 1 + (k mod 10)"></div>
+  <details class="answer"><summary>เฉลยข้อ 2 (ตรงกับสไลด์ 15, ตรวจด้วยโปรแกรมแล้ว)</summary>
+    <div class="tblwrap"><table class="tbl">
+      <tr><th>k</th><th>h(k)</th><th>h₂(k) = 1 + (k mod 10)</th><th>ช่องที่ probe</th><th>ได้ช่อง</th></tr>
+      <tr><td>10</td><td>10</td><td>1</td><td>10</td><td>10</td></tr>
+      <tr><td>22</td><td>0</td><td>3</td><td>0</td><td>0</td></tr>
+      <tr><td>31</td><td>9</td><td>2</td><td>9</td><td>9</td></tr>
+      <tr><td>4</td><td>4</td><td>5</td><td>4</td><td>4</td></tr>
+      <tr><td>15</td><td>4</td><td>6</td><td>4 ✗, 10 ✗, (4+12) mod 11 = 5</td><td>5</td></tr>
+      <tr><td>28</td><td>6</td><td>9</td><td>6</td><td>6</td></tr>
+      <tr><td>17</td><td>6</td><td>8</td><td>6 ✗, (6+8) mod 11 = 3</td><td>3</td></tr>
+      <tr><td>88</td><td>0</td><td>9</td><td>0 ✗, 9 ✗, (0+18) mod 11 = 7</td><td>7</td></tr>
+      <tr><td>59</td><td>4</td><td>10</td><td>4 ✗, (4+10) mod 11 = 3 ✗, (4+20) mod 11 = 2</td><td>2</td></tr>
+    </table></div>
+    <div class="cells pad" style="justify-content:center"><div class="cell hl">22<span class="ix">0</span></div><div class="cell empty"><span class="ix">1</span></div><div class="cell hl">59<span class="ix">2</span></div><div class="cell hl">17<span class="ix">3</span></div><div class="cell hl">4<span class="ix">4</span></div><div class="cell hl">15<span class="ix">5</span></div><div class="cell hl">28<span class="ix">6</span></div><div class="cell hl">88<span class="ix">7</span></div><div class="cell empty"><span class="ix">8</span></div><div class="cell hl">31<span class="ix">9</span></div><div class="cell hl">10<span class="ix">10</span></div></div>
+    <p class="small">ทั้งสองแบบใช้ 16 probe เท่ากันในข้อนี้ แต่ใน linear probing คีย์ 59 ต้องเดินผ่านก้อนช่อง 4–7 ถึง 5 probe ขณะที่ double hashing กระจายไปช่อง 2, 3 ได้</p>
+  </details>
+</section>
+
+<!-- ================= EXTRA ================= -->
+<section class="slide" data-label="เสริม" data-toc="เสริม: Chaining vs Open addressing">
+  <h2>เสริม: เลือก Chaining หรือ Open Addressing ดี?</h2>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th></th><th>Chaining</th><th>Linear probing</th><th>Double hashing</th></tr>
+    <tr><td>เก็บข้อมูลที่ไหน</td><td>ลิสต์นอกตาราง</td><td colspan="2">ในตารางเท่านั้น</td></tr>
+    <tr><td>ตารางเต็มได้ไหม</td><td class="c good">ไม่ (α &gt; 1 ได้)</td><td colspan="2" class="c bad">ได้ (α ≤ 1 เสมอ)</td></tr>
+    <tr><td>Clustering</td><td>ไม่มี</td><td class="c bad">มาก (primary clustering)</td><td class="c good">น้อย</td></tr>
+    <tr><td>การลบ</td><td>ลบออกจากลิสต์ได้เลย</td><td colspan="2">ต้องใช้ AVAILABLE</td></tr>
+    <tr><td>หน่วยความจำเพิ่ม</td><td>pointer ทุกโหนด</td><td colspan="2">ไม่มี แต่ต้องเผื่อช่องว่างไว้มาก</td></tr>
+    <tr><td>ข้อดีเด่น</td><td>ง่าย ทนต่อ α สูง</td><td>เข้าถึงหน่วยความจำต่อเนื่อง (cache ดี)</td><td>กระจายดี probe น้อย</td></tr>
+  </table></div>
+  <div class="tip"><b class="t">โลกจริง</b>dict ของ Python ใช้ open addressing (ลำดับ probe แบบสุ่มเทียมที่อิงทุกบิตของ hash) และขยายตารางเมื่อเต็มประมาณ 2/3 ส่วน HashMap ของ Java ใช้ chaining</div>
+</section>
+
+<section class="slide" data-label="ทบทวน" data-toc="สรุปและคำศัพท์">
+  <h2>สรุปทั้งบท และคำศัพท์</h2>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>หัวข้อ</th><th>ใจความสำคัญ</th></tr>
+    <tr><td>Linear probing</td><td>(h(k) + i) mod N, ง่ายแต่เกิด primary clustering</td></tr>
+    <tr><td>find</td><td>หยุดเมื่อ เจอ k / เจอช่องว่าง / probe ครบ N ช่อง</td></tr>
+    <tr><td>AVAILABLE</td><td>ใส่แทนรายการที่ลบ: find ข้ามไป, insert วางทับได้</td></tr>
+    <tr><td>Double hashing</td><td>(h(k) + i·d(k)) mod N, d(k) ≠ 0 และ N เป็นจำนวนเฉพาะ, d(k) = q − (k mod q)</td></tr>
+    <tr><td>Hash function</td><td>h = compression ∘ hash code; division (y mod N) หรือ MAD ((ay + b) mod N, a mod N ≠ 0)</td></tr>
+    <tr><td>ประสิทธิภาพ</td><td>เฉลี่ย O(1), แย่สุด O(n), ขึ้นกับ α = n/N</td></tr>
+  </table></div>
+  <div class="glossary">
+    <div><b>Open addressing</b> แก้การชนโดยหาช่องอื่นภายในตาราง</div>
+    <div><b>Probe</b> การตรวจหนึ่งช่องของตาราง</div>
+    <div><b>Linear probing</b> probe ช่องถัดไปทีละ 1</div>
+    <div><b>Primary clustering</b> รายการกองติดกันเป็นก้อนยาวจาก linear probing</div>
+    <div><b>Double hashing</b> ใช้ฟังก์ชันที่สองกำหนดระยะก้าว</div>
+    <div><b>AVAILABLE (tombstone)</b> เครื่องหมายช่องที่เคยมีข้อมูลแต่ถูกลบ</div>
+    <div><b>Hash code map</b> แปลงคีย์เป็นจำนวนเต็ม</div>
+    <div><b>Compression map</b> บีบจำนวนเต็มให้อยู่ใน [0, N − 1]</div>
+    <div><b>MAD</b> Multiply-Add-Divide: (ay + b) mod N</div>
+    <div><b>Rehash</b> สร้างตารางใหม่ที่ใหญ่ขึ้นแล้วใส่ทุกคีย์ใหม่</div>
+  </div>
+</section>
+
+<section class="slide" data-label="แบบทดสอบ" data-toc="แบบทดสอบท้ายบท">
+  <h2>แบบทดสอบท้ายบท (กดเลือกคำตอบ)</h2>
+  <div class="quiz">
+    <div class="q" data-ans="2"><p>1) linear probing, N = 13, ช่อง 5, 6, 7 ถูกใช้แล้ว ช่องอื่นว่าง แทรกคีย์ 31 (31 mod 13 = 5) จะได้ช่องใด?</p><div class="opts"><button>5</button><button>6</button><button>8</button><button>9</button></div><div class="why">probe 5 ✗, 6 ✗, 7 ✗, 8 ว่าง</div></div>
+    <div class="q" data-ans="1"><p>2) ทำไมลบรายการใน open addressing ต้องใส่ AVAILABLE แทนการปล่อยว่าง?</p><div class="opts"><button>เพื่อประหยัดหน่วยความจำ</button><button>เพราะ find จะหยุดที่ช่องว่าง ทำให้หาคีย์ที่อยู่ถัดไปไม่เจอ</button><button>เพื่อให้ insert เร็วขึ้น</button></div><div class="why">ช่องว่างแปลว่า “ไม่มีคีย์แน่นอน” สำหรับ find</div></div>
+    <div class="q" data-ans="0"><p>3) double hashing ด้วย d(k) = 7 − (k mod 7) ค่า d(44) คือ?</p><div class="opts"><button>5</button><button>2</button><button>6</button><button>7</button></div><div class="why">44 mod 7 = 2 → 7 − 2 = 5</div></div>
+    <div class="q" data-ans="3"><p>4) ทำไม double hashing ต้องใช้ N เป็นจำนวนเฉพาะ?</p><div class="opts"><button>เพื่อให้ h(k) ไม่เป็น 0</button><button>เพื่อให้ตารางใหญ่</button><button>เพื่อให้คำนวณ mod เร็ว</button><button>เพื่อให้ลำดับ probe ไล่ได้ครบทุกช่อง</button></div><div class="why">ถ้า d(k) กับ N มีตัวหารร่วม ลำดับ probe จะวนอยู่แค่บางช่อง</div></div>
+    <div class="q" data-ans="1"><p>5) MAD compression h₂(y) = (ay + b) mod N ถ้า a mod N = 0 จะเกิดอะไร?</p><div class="opts"><button>ทุกคีย์กระจายสม่ำเสมอ</button><button>ทุกคีย์ได้ค่าเดียวกันคือ b mod N</button><button>เกิด error หารด้วยศูนย์</button></div><div class="why">a·y mod N = 0 ทุก y</div></div>
+    <div class="q" data-ans="2"><p>6) open addressing ที่ α = 0.9 ต้อง probe เฉลี่ยประมาณกี่ครั้ง (ใช้สูตร 1/(1 − α))?</p><div class="opts"><button>1.9</button><button>2</button><button>10</button><button>90</button></div><div class="why">1 / (1 − 0.9) = 10</div></div>
+    <div class="q" data-ans="0"><p>7) ข้อใดเป็นการใช้งาน hash table ที่สไลด์ยกตัวอย่าง?</p><div class="opts"><button>spell checker ที่หาคำสะกดผิด</button><button>เรียงลำดับคะแนนสอบ</button><button>หาเส้นทางสั้นที่สุด</button></div><div class="why">ตรวจว่าคำอยู่ในพจนานุกรมหรือไม่ ด้วยคีย์ = คำ</div></div>
+  </div>
+</section>
+
+<section class="slide" data-label="อ้างอิง" data-toc="อ้างอิง">
+  <h2>อ้างอิง</h2>
+  <ol class="reflist">
+    <li>เอกสารประกอบการสอน CS252 บทที่ 8 “Maps, Dictionaries and Hashing Part II” (<a href="../252Ch8Hashing_2.pdf" target="_blank">252Ch8Hashing_2.pdf</a>) สไลด์ 1–15</li>
+    <li>M. T. Goodrich, R. Tamassia, <i>Data Structures and Algorithms in C++ / Java</i>, Wiley, บท Hash Tables (linear probing, AVAILABLE, double hashing d(k) = q − k mod q, hash code &amp; compression maps, MAD)</li>
+    <li>M. T. Goodrich, R. Tamassia, M. H. Goldwasser, <i>Data Structures and Algorithms in Python</i>, Wiley, 2013, บทที่ 10.2 Hash Tables (open addressing, load factors and rehashing)</li>
+    <li>T. H. Cormen, C. E. Leiserson, R. L. Rivest, C. Stein, <i>Introduction to Algorithms</i>, 3rd ed., MIT Press, 2009, บทที่ 11.3 Hash functions และ 11.4 Open addressing (ค่าคาดหมายของ probe ≤ 1/(1 − α))</li>
+    <li>Python source, “dictobject.c” (คำอธิบายการ probe ของ dict): <a href="https://github.com/python/cpython/blob/main/Objects/dictobject.c" target="_blank" rel="noopener">github.com/python/cpython</a></li>
+    <li>VisuAlgo, Hash Table (Linear Probing, Double Hashing): <a href="https://visualgo.net/en/hashtable" target="_blank" rel="noopener">visualgo.net/en/hashtable</a></li>
+  </ol>
+</section>
+
+</div></main></div>
+<script src="assets/common.js"></script>
+<script src="assets/w-core.js"></script>
+<script src="assets/w-hash.js"></script>
+</body>
+</html>

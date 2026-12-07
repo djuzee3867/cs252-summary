@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 1 Problem Solving &amp; Concept of Abstraction — สรุป CS252</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="c1" data-ch="ch1">
+<div class="layout">
+<aside class="sidebar"><h4>สารบัญตามสไลด์</h4><ul class="toc"></ul></aside>
+<main><div class="wrap">
+
+<div class="hero">
+  <svg class="deco" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="6"><circle cx="100" cy="100" r="70"/><path d="M60 100h80M100 60v80"/></svg>
+  <div class="kicker">บทที่ 1 · ไฟล์ 252Ch1Problemsolving.pdf · 22 สไลด์</div>
+  <h1>Problem Solving &amp; Concept of Abstraction</h1>
+  <p>การแก้ปัญหาด้วยคอมพิวเตอร์ แนวคิดเชิงนามธรรม (abstraction) ชนิดข้อมูลนามธรรม (ADT) และความต่างระหว่าง “ADT” กับ “โครงสร้างข้อมูล” ซึ่งเป็นพื้นฐานของทุกบทที่เหลือ</p>
+  <div class="meta"><span>⏱ อ่านประมาณ 35 นาที</span><span>▶ ตัวจำลอง 3 ตัว</span></div>
+</div>
+<div class="learn">
+  <div><b>เข้าใจ</b> ว่าคำตอบของปัญหา = อัลกอริทึม + วิธีเก็บข้อมูล</div>
+  <div><b>แยกให้ออก</b> type, data type, ADT และ data structure</div>
+  <div><b>รู้จัก</b> ADT List และ ADT Stack พร้อม operation หลัก</div>
+  <div><b>เห็นภาพ</b> หน่วยความจำ stack / heap และ memory leak</div>
+</div>
+
+<!-- ================= SLIDE 1 ================= -->
+<section class="slide" data-p="1" data-toc="หน้าปก: รู้จักวิชา CS252">
+  <h2>รู้จักวิชา CS252: โครงสร้างข้อมูลและการวิเคราะห์</h2>
+  <p>วิชานี้ตอบคำถามสองข้อที่โปรแกรมเมอร์ทุกคนต้องเจอ:</p>
+  <ol>
+    <li><b>จะเก็บข้อมูลอย่างไร</b> ให้หยิบใช้ เพิ่ม ลบ ค้นหาได้สะดวก → เรื่องของ <span class="term">โครงสร้างข้อมูล (Data Structure)</span></li>
+    <li><b>จะรู้ได้อย่างไรว่าวิธีไหนดีกว่า</b> โดยไม่ต้องเดา → เรื่องของ <span class="term">การวิเคราะห์อัลกอริทึม (Analysis)</span> ซึ่งจะใช้ Big-O ในบทที่ 2</li>
+  </ol>
+  <div class="analogy"><b class="t">เปรียบเทียบให้เห็นภาพ</b>ห้องสมุดที่มีหนังสือ 1 ล้านเล่ม ถ้ากองหนังสือรวมกันไว้ (ไม่มีโครงสร้าง) การหาหนังสือ 1 เล่มอาจต้องไล่ดูทั้งล้านเล่ม แต่ถ้าจัดเรียงตามหมวดและเลขเรียก (มีโครงสร้าง) จะหาเจอในไม่กี่ขั้น — “วิธีจัดเก็บ” ส่งผลโดยตรงต่อ “ความเร็วในการทำงาน”</div>
+  <p><b>วิชาที่ต้องผ่านมาก่อน (Prerequisite):</b> 204114 หรือ 204215 หรือ 204216 หรือ 204217 หรือ 204219 — คือวิชาพื้นฐานการเขียนโปรแกรม ดังนั้นสรุปนี้จะถือว่าผู้อ่านรู้จัก ตัวแปร, if, loop, function และ class ใน Python มาแล้ว</p>
+</section>
+
+<!-- ================= SLIDE 2 ================= -->
+<section class="slide" data-p="2" data-toc="หัวข้อในบทนี้">
+  <h2>หัวข้อในบทนี้ (Outlines)</h2>
+  <div class="grid3">
+    <div class="card"><h4>① Problem Solving Techniques</h4><p class="small">ปัญหา → อัลกอริทึม → โปรแกรม และบทบาทของโครงสร้างข้อมูล</p></div>
+    <div class="card"><h4>② Concept of Abstraction</h4><p class="small">มองแค่ “ทำอะไรได้” โดยซ่อน “ทำอย่างไร” ไว้</p></div>
+    <div class="card"><h4>③ ADT: Design &amp; Implementation</h4><p class="small">ออกแบบ ADT และนำไปสร้างจริง เช่น List, Stack</p></div>
+  </div>
+</section>
+
+<!-- ================= SLIDE 3 ================= -->
+<section class="slide" data-p="3" data-toc="Problem solving คืออะไร">
+  <h2>Problem Solving: จากโจทย์ไปสู่โปรแกรม</h2>
+  <p><span class="term">Problem solving</span> ในทางคอมพิวเตอร์ คือ <i>กระบวนการรับโจทย์ปัญหา (statement of a problem) แล้วพัฒนาเป็นโปรแกรมคอมพิวเตอร์ที่แก้ปัญหานั้นได้</i></p>
+  <p>สไลด์บอกว่า “คำตอบ (solution)” ของปัญหาหนึ่งๆ ประกอบด้วย 2 ส่วนเสมอ:</p>
+  <div class="grid2">
+    <div class="card"><h4>⚙️ Algorithms</h4><p class="small">ขั้นตอนที่ใช้แปลง <b>input</b> ให้กลายเป็น <b>output</b> ที่ต้องการ</p></div>
+    <div class="card"><h4>🗄️ Ways to store data</h4><p class="small">วิธีจัดเก็บข้อมูลระหว่างทำงาน = <b>โครงสร้างข้อมูล</b></p></div>
+  </div>
+  <p>ภาพในสไลด์คือ “Input instance → Algorithm → Output related to the input as required” ดูแอนิเมชันด้านล่าง: ข้อมูลที่ยังไม่เรียง (input) ผ่านอัลกอริทึมการเรียงลำดับ แล้วได้ผลลัพธ์ที่เรียงแล้ว (output)</p>
+  <div data-widget="machine" data-in="5 9 1 3" data-out="1 3 5 9" data-label="Sorting Algorithm"></div>
+  <div class="key"><b class="t">คำว่า “Input instance”</b>หมายถึง “ข้อมูลนำเข้าชุดหนึ่งๆ” ของปัญหา เช่น ปัญหาเรียงลำดับมี instance ได้นับไม่ถ้วน (5 9 1 3 ก็ได้, 8 2 7 ก็ได้) อัลกอริทึมที่ถูกต้องต้องให้คำตอบถูกกับ <b>ทุก</b> instance</div>
+  <div class="tip">นักวิทยาการคอมพิวเตอร์ Niklaus Wirth ตั้งชื่อหนังสือของเขาว่า <i>“Algorithms + Data Structures = Programs”</i> (1976) ซึ่งสรุปแนวคิดของสไลด์นี้ได้ในประโยคเดียว</div>
+</section>
+
+<!-- ================= SLIDE 4 ================= -->
+<section class="slide" data-p="4" data-toc="Algorithm คืออะไร">
+  <h2>Algorithm (อัลกอริทึม)</h2>
+  <ul>
+    <li>คือ <b>โครงร่าง/แก่นของกระบวนการคำนวณ</b> เป็นคำสั่ง <b>ทีละขั้นตอน (step-by-step)</b></li>
+    <li>คือ <b>ข้อกำหนดของวิธีการ</b> ที่ใช้แก้ปัญหา (ยังไม่ผูกกับภาษาโปรแกรมใด)</li>
+    <li>ปัญหาเดียวกัน <b>มีอัลกอริทึมที่ถูกต้องได้ไม่จำกัด (infinitely many)</b></li>
+  </ul>
+  <h3>ตัวอย่าง: ปัญหาเดียว หลายอัลกอริทึม</h3>
+  <p>โจทย์: หาผลรวม 1 + 2 + … + n ทั้งสองวิธีด้านล่าง “ถูกต้อง” แต่ทำงานต่างกันมาก</p>
+  <div class="codegrid">
+<pre class="code" data-label="วิธีที่ 1: วนลูป">
+def sum_loop(n):
+    total = 0
+    for i in range(1, n + 1):   # ทำ n รอบ
+        total += i
+    return total
+</pre>
+<pre class="code" data-label="วิธีที่ 2: ใช้สูตร">
+def sum_formula(n):
+    return n * (n + 1) // 2     # ทำครั้งเดียว
+
+print(sum_loop(100))     # 5050
+print(sum_formula(100))  # 5050
+</pre>
+  </div>
+  <p>ถ้า n = 1,000,000 วิธีที่ 1 ต้องวนล้านรอบ แต่วิธีที่ 2 คำนวณครั้งเดียว — นี่คือเหตุผลที่ต้องมี “การวิเคราะห์อัลกอริทึม” ในบทที่ 2 เพื่อเลือกวิธีที่ดีที่สุด</p>
+  <div class="tip"><b class="t">คุณสมบัติของอัลกอริทึมที่ดี (เสริมจากตำรา)</b>มี input/output ชัดเจน · ทุกขั้นตอนชัดเจนไม่กำกวม (definiteness) · ต้องจบในจำนวนขั้นที่จำกัด (finiteness) · ทุกขั้นทำได้จริง (effectiveness) — แนวคิดจาก D. Knuth, <i>The Art of Computer Programming</i></div>
+</section>
+
+<!-- ================= SLIDE 5 ================= -->
+<section class="slide" data-p="5" data-toc="Program vs Data structure">
+  <h2>Program และ Data Structure</h2>
+  <div class="grid2">
+    <div class="card"><h4>💻 Program</h4><p>คือ <b>การนำอัลกอริทึมไปเขียนจริง (implementation)</b> ด้วยภาษาโปรแกรมภาษาใดภาษาหนึ่ง เช่น Python, C, Java</p></div>
+    <div class="card"><h4>🗄️ Data structure</h4><p>คือ <b>การจัดระเบียบข้อมูล (organization of data)</b> ที่จำเป็นต่อการแก้ปัญหา</p></div>
+  </div>
+  <div class="analogy"><b class="t">เปรียบกับการทำอาหาร</b>
+    <ul style="margin:4px 0 0">
+      <li><b>อัลกอริทึม</b> = สูตรอาหาร (ขั้นตอน 1, 2, 3 …)</li>
+      <li><b>โปรแกรม</b> = สูตรนั้นที่เขียนเป็นภาษาไทยหรือภาษาอังกฤษจริงๆ (สูตรเดียวเขียนได้หลายภาษา)</li>
+      <li><b>โครงสร้างข้อมูล</b> = การจัดครัว — วัตถุดิบเก็บไว้ตรงไหน หยิบใช้ง่ายแค่ไหน</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= SLIDE 6 ================= -->
+<section class="slide" data-p="6" data-toc="Concept of Abstraction">
+  <h2>แนวคิดเชิงนามธรรม (Concept of Abstraction)</h2>
+  <p><span class="term">Abstraction</span> ช่วยให้เรา <b>มองเฉพาะลักษณะระดับสูง (high-level characteristics)</b> ของสิ่งหนึ่ง <b>โดยไม่ต้องจมอยู่กับรายละเอียด</b> (without getting bogged down in the details)</p>
+  <div class="analogy">เวลาขับรถ เรารู้แค่ว่า “เหยียบคันเร่ง = รถวิ่ง, เหยียบเบรก = รถหยุด” โดยไม่ต้องรู้ว่าหัวฉีดหรือระบบเบรก ABS ทำงานอย่างไร — นี่คือ abstraction</div>
+  <p>สไลด์แบ่ง abstraction เป็น 2 แบบ:</p>
+  <div class="grid2">
+    <div class="card">
+      <h4>① Module Abstraction (Procedural)</h4>
+      <p class="small">แยก <b>จุดประสงค์ของโมดูล</b> ออกจาก <b>วิธีที่ implement</b> — ผู้ใช้ฟังก์ชันรู้แค่ว่าฟังก์ชันทำอะไร</p>
+<pre class="code">
+nums = [5, 9, 1, 3]
+print(sorted(nums))   # [1, 3, 5, 9]
+# เรารู้ว่า sorted() "เรียงข้อมูล"
+# ไม่ต้องรู้ว่าข้างในใช้อัลกอริทึม Timsort
+</pre>
+    </div>
+    <div class="card">
+      <h4>② Data Abstraction</h4>
+      <p class="small">เรารู้ว่า <b>ชนิดข้อมูลทำอะไรได้ (what)</b> แต่ <b>ทำอย่างไร (how) ถูกซ่อนไว้</b></p>
+<pre class="code">
+s = set()
+s.add(3); s.add(3); s.add(7)
+print(len(s), 3 in s)   # 2 True
+# รู้ว่า set "ไม่เก็บค่าซ้ำ, เช็คสมาชิกเร็ว"
+# ไม่ต้องรู้ว่าข้างในคือ hash table (บทที่ 8)
+</pre>
+    </div>
+  </div>
+  <div class="key">หัวใจของ abstraction คือการแยก <b>“what” (ทำอะไร)</b> ออกจาก <b>“how” (ทำอย่างไร)</b> — ซึ่งจะกลายเป็นนิยามของ ADT ในสไลด์ถัดๆ ไป</div>
+</section>
+
+<!-- ================= SLIDE 7 ================= -->
+<section class="slide" data-p="7" data-toc="Type และ Data type">
+  <h2>Type กับ Data Type ต่างกันอย่างไร</h2>
+  <div class="grid2">
+    <div class="card"><h4>Type = กลุ่มของค่า (collection of values)</h4>
+      <ul class="small">
+        <li><b>Boolean</b> มี 2 ค่า: true, false</li>
+        <li><b>Integer</b> คือจำนวนเต็มทั้งหมด …, −2, −1, 0, 1, 2, … (ในทางคณิตศาสตร์ไม่มีที่สิ้นสุด)</li>
+      </ul></div>
+    <div class="card"><h4>Data type = ค่า + การดำเนินการ</h4>
+      <ul class="small">
+        <li>กลุ่มของค่า (ก็คือ type)</li>
+        <li><b>บวกกับ</b> ชุดของ operation ที่ทำกับค่าเหล่านั้นได้</li>
+        <li>เช่น data type <b>integer</b> มี operation { +, −, *, / }</li>
+      </ul></div>
+  </div>
+  <p>ลองดูใน Python: ชนิดข้อมูลแต่ละแบบ “รู้จัก” operation ของตัวเอง</p>
+<pre class="code" data-label="Python">
+print(type(7), 7 + 2, 7 // 2, 7 % 2)   # &lt;class 'int'&gt; 9 3 1
+print(type("ab"), "ab" + "cd", "ab" * 3) # str มี + (ต่อ) และ * (ทำซ้ำ)
+print(True and False, not True)        # bool มี and / or / not
+</pre>
+  <div class="tip">ในภาษา C ชนิด <span class="k">int</span> มีขอบเขตจำกัด (มักเป็น −2,147,483,648 ถึง 2,147,483,647) แต่ <span class="k">int</span> ของ Python ขยายได้ตามหน่วยความจำ — เป็นตัวอย่างว่า “type เดียวกันในทางคณิตศาสตร์” ถูก implement ต่างกันได้ในแต่ละภาษา</div>
+</section>
+
+<!-- ================= SLIDE 8 ================= -->
+<section class="slide" data-p="8" data-toc="Abstract Data Type (ADT)">
+  <h2>Abstract Data Type (ADT) — ชนิดข้อมูลนามธรรม</h2>
+  <div class="key"><b class="t">นิยาม (ถอดความจากสไลด์)</b>ADT คือ การนิยามชนิดข้อมูล <b>โดยใช้เพียงชุดของค่า และชุดของ operation</b> บนชนิดข้อมูลนั้น โดยแต่ละ operation ถูกนิยามด้วย <b>input และ output</b> เท่านั้น <b>ไม่ระบุว่าจะ implement อย่างไร</b></div>
+  <p>ตัวอย่างในสไลด์: <b>Stack</b> เป็น ADT ที่นิยามด้วย operation <span class="k">push</span> และ <span class="k">pop</span> — เราบอกได้ว่า “push ใส่ของไว้ด้านบน, pop เอาของด้านบนออก” โดยยังไม่ต้องบอกเลยว่าจะใช้ array หรือ linked list</p>
+  <div class="analogy"><b class="t">ADT เหมือน “สัญญา” หรือ “ปุ่มบนตู้กดน้ำ”</b>ตู้กดน้ำบอกแค่ว่า “หยอดเหรียญ → กดปุ่ม → ได้น้ำ” (input/output) ส่วนกลไกข้างในตู้จะเป็นแบบไหนก็ได้ ผู้ใช้ไม่จำเป็นต้องรู้ และผู้ผลิตจะเปลี่ยนกลไกข้างในเมื่อไรก็ได้ตราบใดที่ปุ่มยังทำงานเหมือนเดิม</div>
+  <h3>ตัวอย่างการเขียน ADT ของ Stack แบบ “สัญญา”</h3>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>Operation</th><th>Input</th><th>Output / ผล</th></tr>
+    <tr><td><span class="k">push(x)</span></td><td>ค่า x</td><td>x ถูกวางไว้บนสุดของ stack</td></tr>
+    <tr><td><span class="k">pop()</span></td><td>–</td><td>คืนค่าบนสุด และนำออกจาก stack (error ถ้าว่าง)</td></tr>
+    <tr><td><span class="k">isEmpty()</span></td><td>–</td><td>True ถ้าไม่มีข้อมูล</td></tr>
+  </table></div>
+  <p class="small muted">สังเกตว่าตารางนี้ไม่มีคำว่า array, index หรือ pointer เลย — นั่นคือความ “abstract”</p>
+</section>
+
+<!-- ================= SLIDE 9 ================= -->
+<section class="slide" data-p="9" data-toc="Abstract Data Type Model">
+  <h2>Abstract Data Type Model</h2>
+  <p>ภาพนี้มาจากตำรา <i>Data Structures: A Pseudocode Approach with C</i> (Gilberg &amp; Forouzan) แสดงว่าโปรแกรมผู้ใช้ “คุย” กับ ADT ผ่านทางไหน วาดใหม่ด้านล่าง (ชี้เมาส์ที่แต่ละส่วนได้)</p>
+  <div class="fig">
+  <svg viewBox="0 0 640 300" font-family="var(--font)" style="max-width:640px">
+    <style>.adtg:hover rect,.adtg:hover path{filter:brightness(.95);stroke-width:3}</style>
+    <g class="adtg"><title>โปรแกรมของผู้ใช้ เห็นแค่ interface</title><rect x="10" y="80" width="130" height="150" rx="8" fill="#dde7f5" stroke="#5876a8" stroke-width="2"/><text x="75" y="150" text-anchor="middle" font-size="14" fill="#1e3a5f">Application</text><text x="75" y="170" text-anchor="middle" font-size="14" fill="#1e3a5f">Program</text></g>
+    <path d="M200 30 C260 0 520 0 590 40 C640 80 630 250 580 275 C500 300 250 300 210 270 C170 240 160 60 200 30Z" fill="#c9d6dc" stroke="#7a95a3" stroke-width="2"/>
+    <text x="400" y="40" text-anchor="middle" font-size="15" font-weight="700" fill="#2f4858">ADT</text>
+    <g class="adtg"><title>Interface: ช่องทางเดียวที่ผู้ใช้เรียกใช้ได้</title><rect x="140" y="105" width="80" height="22" fill="#fff" stroke="#555"/><text x="180" y="120" text-anchor="middle" font-size="11">Interface</text></g>
+    <g class="adtg"><title>Public functions: operation ที่เปิดให้เรียก เช่น push, pop</title><rect x="220" y="85" width="120" height="50" rx="4" fill="#fff" stroke="#555"/><text x="280" y="106" text-anchor="middle" font-size="13">Public</text><text x="280" y="124" text-anchor="middle" font-size="13">functions</text></g>
+    <g class="adtg"><title>Private functions: ฟังก์ชันช่วยภายใน ผู้ใช้เรียกตรงไม่ได้</title><rect x="440" y="85" width="120" height="50" rx="4" fill="#fff" stroke="#555"/><text x="500" y="106" text-anchor="middle" font-size="13">Private</text><text x="500" y="124" text-anchor="middle" font-size="13">functions</text></g>
+    <path d="M340 110 H440" stroke="#555" stroke-width="2"/>
+    <path d="M280 135 V170 M500 135 V170" stroke="#555" stroke-width="2"/>
+    <g class="adtg"><title>โครงสร้างข้อมูลจริงที่ซ่อนอยู่ข้างใน</title><rect x="235" y="170" width="345" height="90" rx="4" fill="#e6e6e6" stroke="#555"/>
+    <text x="245" y="188" font-size="12">Data structures</text>
+    <g fill="#fff" stroke="#555"><rect x="255" y="200" width="16" height="12"/><rect x="271" y="200" width="16" height="12"/><rect x="287" y="200" width="16" height="12"/><rect x="303" y="200" width="16" height="12"/></g><text x="287" y="226" text-anchor="middle" font-size="10">Array</text>
+    <g fill="#fff" stroke="#555"><rect x="365" y="196" width="22" height="12"/><rect x="400" y="208" width="22" height="12"/><rect x="455" y="196" width="22" height="12"/><rect x="505" y="208" width="22" height="12"/></g>
+    <path d="M387 202 L400 214 M422 214 L455 202 M477 202 L505 214" stroke="#555"/><text x="520" y="235" text-anchor="middle" font-size="10">Linked list</text>
+    <g fill="#fff" stroke="#555"><rect x="340" y="232" width="30" height="12"/><rect x="370" y="232" width="30" height="12"/><rect x="400" y="232" width="30" height="12"/></g><text x="385" y="256" text-anchor="middle" font-size="10">Record</text>
+    </g>
+    <text x="408" y="285" text-anchor="middle" font-size="13" fill="#2f4858">Dynamic memory</text>
+  </svg>
+  <figcaption>วาดใหม่จากสไลด์ 9 — ที่มา: Gilberg &amp; Forouzan, Data Structures: A Pseudocode Approach with C, 2nd ed.</figcaption>
+  </div>
+  <ol>
+    <li><b>Application Program</b> (โปรแกรมของเรา) มองเห็นแค่ <b>Interface</b> เท่านั้น</li>
+    <li>ผ่าน interface จะเรียก <b>Public functions</b> ได้ เช่น push, pop</li>
+    <li>Public functions อาจเรียก <b>Private functions</b> (ฟังก์ชันช่วยภายใน) ที่ผู้ใช้เรียกตรงไม่ได้</li>
+    <li>ทั้งหมดจัดการ <b>Data structures</b> ที่อยู่ข้างใน (array, linked list, record) ใน <b>dynamic memory</b></li>
+  </ol>
+  <div class="tip">หลักการ “ซ่อนข้างใน เปิดแค่ช่องทางที่จำเป็น” เรียกว่า <span class="term">encapsulation</span> ใน Python นิยมตั้งชื่อตัวแปร/เมธอดภายในให้ขึ้นต้นด้วย <span class="k">_</span> เช่น <span class="k">self._data</span> เพื่อบอกว่า “เป็นของภายใน อย่าเรียกตรง” (จะเห็นในบทที่ 3–5)</div>
+</section>
+
+<!-- ================= SLIDE 10 ================= -->
+<section class="slide" data-p="10" data-toc="Data Structure = implementation ของ ADT">
+  <h2>Data Structure คือการ implement ADT จริง</h2>
+  <ul>
+    <li><span class="term">Data structure</span> คือ <b>การ implement ทางกายภาพ (physical implementation)</b> ของ ADT</li>
+    <li>แต่ละ operation ของ ADT จะถูกเขียนเป็น <b>subroutine (ฟังก์ชัน/เมธอด) หนึ่งตัวหรือมากกว่า</b></li>
+    <li>คำว่า data structure มักหมายถึง <b>การจัดระเบียบข้อมูลในหน่วยความจำหลัก (main memory)</b></li>
+  </ul>
+  <div class="fig plain">
+    <svg viewBox="0 0 620 150" font-family="var(--font)" style="max-width:620px">
+      <rect x="10" y="40" width="170" height="70" rx="12" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="2"/><text x="95" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="var(--acc-ink)">ADT: Stack</text><text x="95" y="92" text-anchor="middle" font-size="12" fill="var(--acc-ink)">push / pop / top (what)</text>
+      <path d="M180 75 C230 75 230 35 280 35 M180 75 C230 75 230 115 280 115" fill="none" stroke="var(--muted)" stroke-width="2"/>
+      <rect x="280" y="10" width="320" height="50" rx="10" fill="var(--surface)" stroke="var(--line2)" stroke-width="2"/><text x="440" y="32" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">Data structure #1: array + ตัวแปร top</text><text x="440" y="50" text-anchor="middle" font-size="12" fill="var(--muted)">(how แบบที่ 1)</text>
+      <rect x="280" y="90" width="320" height="50" rx="10" fill="var(--surface)" stroke="var(--line2)" stroke-width="2"/><text x="440" y="112" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">Data structure #2: linked list + topPtr</text><text x="440" y="130" text-anchor="middle" font-size="12" fill="var(--muted)">(how แบบที่ 2)</text>
+    </svg>
+    <figcaption>ADT หนึ่งตัว สามารถ implement ด้วยโครงสร้างข้อมูลได้หลายแบบ (บทที่ 4 จะทำทั้งสองแบบ)</figcaption>
+  </div>
+  <div class="key"><b>ADT</b> = มุมมองเชิงตรรกะ “ทำอะไรได้” · <b>Data structure</b> = มุมมองเชิงกายภาพ “เก็บในหน่วยความจำอย่างไร”</div>
+</section>
+
+<!-- ================= SLIDE 11 ================= -->
+<section class="slide" data-p="11" data-toc="ตัวอย่างโครงสร้างข้อมูล">
+  <h2>ตัวอย่างโครงสร้างข้อมูลที่จะได้เรียน</h2>
+  <p>โครงสร้างข้อมูลทำให้ input และ output <b>ถูกแทนในรูปที่จัดการได้อย่างมีประสิทธิภาพ (efficiently) และได้ผล (effectively)</b></p>
+  <div class="grid2">
+    <div class="card"><h4>Array (อาร์เรย์)</h4><div class="cells"><div class="cell">3</div><div class="cell">8</div><div class="cell">1</div><div class="cell">6</div><div class="cell">4</div></div><p class="small">ช่องเรียงติดกันในหน่วยความจำ เข้าถึงช่องที่ i ได้ทันที → บท 3</p></div>
+    <div class="card"><h4>Linked list (ลิงก์ลิสต์)</h4><div class="ll"><div class="node"><span>3</span><span>•</span></div><div class="arrow"></div><div class="node"><span>8</span><span>•</span></div><div class="arrow"></div><div class="node"><span>1</span><span>∅</span></div></div><p class="small">โหนดกระจายในหน่วยความจำ เชื่อมกันด้วยตัวชี้ → บท 3</p></div>
+    <div class="card"><h4>Stack (สแตก)</h4><p class="small">เข้า-ออกทางด้านบนด้านเดียว (LIFO) เหมือนกองจาน → บท 4</p></div>
+    <div class="card"><h4>Queue (คิว)</h4><p class="small">เข้าทางท้าย ออกทางหน้า (FIFO) เหมือนแถวซื้อตั๋ว → บท 5</p></div>
+    <div class="card"><h4>Tree (ต้นไม้)</h4>
+      <svg viewBox="0 0 160 80" width="160"><g stroke="var(--ink2)" stroke-width="2"><line x1="80" y1="15" x2="40" y2="45"/><line x1="80" y1="15" x2="120" y2="45"/><line x1="40" y1="45" x2="20" y2="70"/><line x1="40" y1="45" x2="60" y2="70"/></g><g fill="var(--acc)"><circle cx="80" cy="15" r="9"/><circle cx="40" cy="45" r="9"/><circle cx="120" cy="45" r="9"/><circle cx="20" cy="70" r="8"/><circle cx="60" cy="70" r="8"/></g></svg>
+      <p class="small">ข้อมูลแบบลำดับชั้น (ไม่อยู่ในชุดสไลด์ที่สรุปนี้ แต่สร้างได้จาก multi-list ในบท 3.2)</p></div>
+    <div class="card"><h4>Hash table</h4><p class="small">ตารางที่ใช้ฟังก์ชันแปลง “คีย์” เป็น “ตำแหน่ง” เพื่อค้นหาเร็วมาก → บท 8</p></div>
+  </div>
+</section>
+
+<!-- ================= SLIDE 12 ================= -->
+<section class="slide" data-p="12" data-toc="การออกแบบ ADT">
+  <h2>การออกแบบ ADT (Designing an ADT)</h2>
+  <p>การออกแบบ ADT ควร <b>ค่อยๆ เกิดขึ้นตามธรรมชาติระหว่างกระบวนการแก้ปัญหา</b> โดยถามตัวเอง 2 คำถาม:</p>
+  <div class="grid2">
+    <div class="card"><h4>❓ ปัญหาต้องใช้ข้อมูลอะไร?</h4><p class="small">What data does a problem require?</p></div>
+    <div class="card"><h4>❓ ปัญหาต้องใช้ operation อะไร?</h4><p class="small">What operations does a problem require?</p></div>
+  </div>
+  <h3>ตัวอย่าง: ออกแบบ ADT “รายการสิ่งที่ต้องทำ (To-do list)”</h3>
+  <ul>
+    <li><b>ข้อมูล:</b> งานแต่ละชิ้น (ข้อความ, ทำเสร็จหรือยัง) เรียงตามลำดับที่เพิ่ม</li>
+    <li><b>Operation:</b> เพิ่มงาน, ลบงาน, ทำเครื่องหมายว่าเสร็จ, ดูงานทั้งหมด, นับจำนวนงานที่ค้าง</li>
+  </ul>
+<pre class="code" data-label="ขั้นออกแบบ: เขียนแค่ interface ยังไม่ต้อง implement">
+class TodoList:
+    def add(self, text): ...          # เพิ่มงานต่อท้าย
+    def remove(self, pos): ...        # ลบงานตำแหน่ง pos
+    def mark_done(self, pos): ...     # ทำเครื่องหมายว่าเสร็จ
+    def pending_count(self): ...      # คืนจำนวนงานที่ยังไม่เสร็จ
+    def items(self): ...              # คืนรายการทั้งหมด
+</pre>
+  <p class="small muted">สังเกตว่าเรายังไม่ได้ตัดสินใจเลยว่าจะเก็บด้วย list หรือ linked list — สไลด์ 22 ย้ำว่า “ADT ควรนิยามให้ครบก่อนตัดสินใจเรื่อง implementation”</p>
+</section>
+
+<!-- ================= SLIDE 13 ================= -->
+<section class="slide" data-p="13" data-toc="การ implement ADT">
+  <h2>การ Implement ADT</h2>
+  <ul>
+    <li>รายละเอียดการ implement <b>ถูกซ่อนจากผู้ใช้</b></li>
+    <li>ADT เดียวกัน <b>implement ได้หลายวิธี</b> ในภาษาต่างๆ</li>
+    <li>บางภาษามี <b>ADT สำเร็จรูป (built-in)</b> และ/หรือมีฟีเจอร์ให้สร้าง ADT เอง (user-defined types เช่น class)</li>
+  </ul>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>ADT</th><th>Python</th><th>Java</th><th>C++ (STL)</th></tr>
+    <tr><td>List</td><td><span class="k">list</span></td><td><span class="k">ArrayList</span>, <span class="k">LinkedList</span></td><td><span class="k">vector</span>, <span class="k">list</span></td></tr>
+    <tr><td>Stack</td><td><span class="k">list</span> (append/pop)</td><td><span class="k">ArrayDeque</span>, <span class="k">Stack</span></td><td><span class="k">stack</span></td></tr>
+    <tr><td>Queue</td><td><span class="k">collections.deque</span></td><td><span class="k">ArrayDeque</span>, <span class="k">LinkedList</span></td><td><span class="k">queue</span></td></tr>
+    <tr><td>Map / Dictionary</td><td><span class="k">dict</span></td><td><span class="k">HashMap</span></td><td><span class="k">unordered_map</span></td></tr>
+  </table></div>
+  <div class="tip">ในวิชานี้เราจะ “สร้างเอง” ด้วย class เพื่อเข้าใจว่าข้างใน built-in เหล่านี้ทำงานอย่างไร และทำไมบาง operation เร็ว บาง operation ช้า</div>
+</section>
+
+<!-- ================= SLIDE 14-15 ================= -->
+<section class="slide" data-p="14-15" data-toc="ADT List และ operations">
+  <h2>ADT List: นิยามและ operation</h2>
+  <p>List คือลำดับของข้อมูลที่ <b>อ้างถึงด้วยตำแหน่ง (position)</b> ภายในลิสต์</p>
+  <div class="ll"><span class="lbl">Head →</span><div class="node"><span>A₁</span></div><div class="arrow"></div><div class="node"><span>A₂</span></div><div class="arrow"></div><div class="node"><span>A₃</span></div><div class="arrow"></div><div class="node"><span>A₄</span></div><span class="lbl" style="margin-left:8px">← Tail</span></div>
+  <ul>
+    <li>ยกเว้นตัวแรกและตัวสุดท้าย ทุกตัวมี <b>ตัวก่อนหน้า (predecessor)</b> หนึ่งตัว และ <b>ตัวถัดไป (successor)</b> หนึ่งตัวเสมอ</li>
+    <li><b>Head/front</b> (ตัวแรก) ไม่มี predecessor · <b>Tail/end</b> (ตัวสุดท้าย) ไม่มี successor</li>
+  </ul>
+  <h3>Operation ของ ADT List (สไลด์ 15)</h3>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>Operation</th><th>ความหมาย</th><th>เทียบกับ Python list</th></tr>
+    <tr><td><span class="k">add()</span></td><td>เพิ่มข้อมูลที่ตำแหน่งที่กำหนด</td><td><span class="k">lst.insert(i, x)</span></td></tr>
+    <tr><td><span class="k">remove()</span></td><td>ลบข้อมูลที่ตำแหน่งที่กำหนด</td><td><span class="k">lst.pop(i)</span></td></tr>
+    <tr><td><span class="k">get()</span></td><td>ดึงข้อมูลที่ตำแหน่งที่กำหนด</td><td><span class="k">lst[i]</span></td></tr>
+    <tr><td><span class="k">empty()</span></td><td>ลิสต์ว่างหรือไม่</td><td><span class="k">len(lst) == 0</span></td></tr>
+    <tr><td><span class="k">size()</span></td><td>จำนวนข้อมูลในลิสต์</td><td><span class="k">len(lst)</span></td></tr>
+  </table></div>
+  <div class="warn">ในสไลด์ (และบทที่ 3) ตำแหน่ง <b>เริ่มนับที่ 1</b> แต่ index ของ Python <b>เริ่มที่ 0</b> — เวลาเขียนโค้ดจึงมักเห็น <span class="k">_data[pos-1]</span> อยู่บ่อยๆ</div>
+</section>
+
+<!-- ================= SLIDE 16 ================= -->
+<section class="slide" data-p="16" data-toc="List: array vs linked list">
+  <h2>วิธี implement ADT List: 2 โครงสร้างพื้นฐาน</h2>
+  <div class="grid2">
+    <div class="card"><h4>① Array Implementation</h4><p class="small">ใช้ <b>native array</b> เป็นที่เก็บภายใน ข้อมูลอยู่ติดกัน</p>
+      <div class="cells pad"><div class="cell">A</div><div class="cell">B</div><div class="cell">C</div><div class="cell">D</div><div class="cell empty"></div><div class="cell empty"></div></div></div>
+    <div class="card"><h4>② Linked List Implementation</h4><p class="small">แต่ละโหนดเก็บข้อมูล + ตัวชี้ไปโหนดถัดไป มีตัวชี้ <b>first</b> และ <b>last</b></p>
+      <div class="ll"><span class="lbl">first</span><div class="node"><span>A</span><span>•</span></div><div class="arrow"></div><div class="node"><span>B</span><span>•</span></div><div class="arrow"></div><div class="node"><span>C</span><span>∅</span></div><span class="lbl" style="margin-left:6px">last</span></div></div>
+  </div>
+  <p>ทั้งสองแบบให้ “ADT List” เหมือนกันจากมุมผู้ใช้ แต่ความเร็วของแต่ละ operation ต่างกัน — รายละเอียดเต็มอยู่ใน <a href="ch3-1.html">บทที่ 3</a></p>
+</section>
+
+<!-- ================= SLIDE 17-18 ================= -->
+<section class="slide" data-p="17-18" data-toc="ADT Stack (LIFO)">
+  <h2>ADT Stack: ลิสต์ที่เข้า-ออกได้ทางเดียว</h2>
+  <div class="key"><b class="t">นิยาม (สไลด์ 17)</b>Stack คือ <b>restricted list</b> (ลิสต์แบบจำกัด) ที่การเพิ่มและลบข้อมูลทำที่ <b>ปลายด้านเดียวกัน</b> เรียกว่า <b>top</b> กลยุทธ์นี้เรียกว่า <b>Last-In-First-Out (LIFO)</b> — เข้าทีหลัง ออกก่อน</div>
+  <div class="analogy">กองจานในโรงอาหาร: วางจานใบใหม่ไว้บนสุด และหยิบจานใบบนสุดออกก่อนเสมอ · ปุ่ม <b>Back</b> ของเบราว์เซอร์ และ <b>Undo (Ctrl+Z)</b> ก็ทำงานแบบ stack</div>
+  <h3>Operation พื้นฐาน (สไลด์ 18)</h3>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>Operation</th><th>ทำอะไร</th></tr>
+    <tr><td><span class="k">push(item)</span></td><td>ใส่ item ไว้บนสุดของ stack</td></tr>
+    <tr><td><span class="k">pop()</span></td><td>เอาตัวบนสุดออก</td></tr>
+    <tr><td><span class="k">size()</span></td><td>คืนจำนวนข้อมูลใน stack</td></tr>
+    <tr><td><span class="k">empty()</span></td><td>คืน true ถ้า stack ว่าง</td></tr>
+    <tr><td><span class="k">full()</span></td><td>คืน true ถ้า stack เต็ม (มีเฉพาะแบบ array ที่ขนาดจำกัด)</td></tr>
+    <tr><td><span class="k">ontop()</span></td><td>คืนค่าตัวบนสุด <b>โดยไม่เอาออก</b></td></tr>
+  </table></div>
+  <p>ลองเล่นด้านล่าง: push 10, 20, 30 แล้ว pop — ค่าที่ออกมาก่อนคือ 30 (ตัวที่ใส่ล่าสุด)</p>
+  <div data-widget="stack" data-mode="array" data-max="5"></div>
+</section>
+
+<!-- ================= SLIDE 19 ================= -->
+<section class="slide" data-p="19" data-toc="Stack แบบ array (pseudo code)">
+  <h2>Stack แบบ Array-Based: ตัวอย่างโค้ด</h2>
+  <p>สไลด์เขียนเป็น pseudo code โดยมีอาร์เรย์ <span class="k">stackADT</span> และตัวแปร <span class="k">top</span> เก็บ index ของตัวบนสุด (เริ่มที่ −1 = ว่าง)</p>
+  <div class="codegrid">
+<pre class="code" data-lang="pseudo" data-label="จากสไลด์">
+pop():
+    data = stackADT[top]
+    top -= 1
+    return data
+push(number):
+    top += 1
+    stackADT[top] = number
+isempty():
+    return (top == -1)
+full():
+    return (top == size - 1)
+</pre>
+<pre class="code" data-label="เขียนเป็น Python ครบๆ (เพิ่มการตรวจ error)">
+class ArrayStack:
+    def __init__(self, size=5):
+        self.size = size
+        self.stackADT = [None] * size
+        self.top = -1            # -1 แปลว่ายังว่าง
+
+    def isempty(self):
+        return self.top == -1
+
+    def full(self):
+        return self.top == self.size - 1
+
+    def push(self, number):
+        if self.full():
+            raise OverflowError("stack full")
+        self.top += 1
+        self.stackADT[self.top] = number
+
+    def pop(self):
+        if self.isempty():
+            raise IndexError("stack empty")
+        data = self.stackADT[self.top]
+        self.top -= 1
+        return data
+</pre>
+  </div>
+  <h3>ไล่การทำงาน (trace)</h3>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>คำสั่ง</th><th class="c">top</th><th>stackADT (ช่อง 0..4)</th><th>คืนค่า</th></tr>
+    <tr><td>สร้าง ArrayStack(5)</td><td class="c">−1</td><td><span class="k">[None, None, None, None, None]</span></td><td>–</td></tr>
+    <tr><td>push(10)</td><td class="c">0</td><td><span class="k">[10, None, …]</span></td><td>–</td></tr>
+    <tr><td>push(20)</td><td class="c">1</td><td><span class="k">[10, 20, None, …]</span></td><td>–</td></tr>
+    <tr><td>pop()</td><td class="c">0</td><td><span class="k">[10, 20, None, …]</span></td><td>20</td></tr>
+    <tr><td>isempty()</td><td class="c">0</td><td>–</td><td>False</td></tr>
+  </table></div>
+  <div class="tip">สังเกตแถว pop(): ค่า 20 ยัง “ค้าง” อยู่ในช่อง 1 แต่ไม่ถือว่าอยู่ใน stack แล้ว เพราะ top = 0 — ข้อมูลที่อยู่เหนือ top ถือว่าเป็นขยะที่จะถูกเขียนทับตอน push ครั้งต่อไป</div>
+</section>
+
+<!-- ================= SLIDE 20 ================= -->
+<section class="slide" data-p="20" data-toc="Memory Layout">
+  <h2>Memory Layout ของโปรแกรม</h2>
+  <p>โปรแกรมที่กำลังรันแต่ละตัวมี <b>พื้นที่หน่วยความจำของตัวเอง</b> แยกจากโปรแกรมอื่น แบ่งเป็น 4 ส่วน (เรียงจากบนลงล่างในภาพสไลด์):</p>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>ส่วน</th><th>เก็บอะไร</th><th>ตัวอย่าง</th></tr>
+    <tr><td><b>Stack</b></td><td>ตัวแปร local ของฟังก์ชัน (เกิดตอนเรียก หายตอน return)</td><td><span class="k">int x;</span> ในฟังก์ชัน</td></tr>
+    <tr><td><b>Heap</b></td><td>หน่วยความจำแบบ dynamic ที่โปรแกรมเมอร์ขอจองเอง</td><td><span class="k">malloc(...)</span>, <span class="k">new</span></td></tr>
+    <tr><td><b>Data</b></td><td>ตัวแปร global</td><td><span class="k">int count = 0;</span> นอกฟังก์ชัน</td></tr>
+    <tr><td><b>Text</b></td><td>โค้ดคำสั่งของโปรแกรมที่กำลังรัน</td><td>machine code</td></tr>
+  </table></div>
+  <div data-widget="memory"></div>
+  <div class="tip">ส่วนที่ชื่อ “Stack” ในหน่วยความจำ ทำงานแบบ LIFO จริงๆ: ฟังก์ชันที่ถูกเรียกล่าสุดจะ return ก่อน frame ของมันจึงถูกเอาออกก่อน — นี่คือ <b>call stack</b> ที่เห็นใน error ของ Python (Traceback)</div>
+</section>
+
+<!-- ================= SLIDE 21 ================= -->
+<section class="slide" data-p="21" data-toc="Heap memory, malloc/free, leak">
+  <h2>Heap Memory: malloc / free และ memory leak</h2>
+  <ul>
+    <li>หน่วยความจำบน <b>stack</b> จะถูกคืนอัตโนมัติเมื่อออกจาก stack frame (ฟังก์ชัน return)</li>
+    <li>หน่วยความจำบน <b>heap</b> จะ <b>คงอยู่</b> จนกว่าจะคืนเอง</li>
+    <li>ภาษา C ใช้ <span class="k">malloc</span> จอง และ <span class="k">free</span> คืน</li>
+    <li>heap ที่ไม่ถูก free เรียกว่า <span class="term">leaked memory (memory leak)</span></li>
+  </ul>
+<pre class="code" data-lang="c" data-label="C (จากสไลด์)">
+int * p = malloc(sizeof(*p));   // 1) จองพื้นที่ขนาด int บน heap, p เก็บ address
+free(p);                        // 2) คืนพื้นที่ — ถ้าลืมบรรทัดนี้ = memory leak
+</pre>
+  <div class="warn"><b class="t">ข้อสังเกตเพิ่มเติม</b>สไลด์เขียนว่า heap “persist even after program is finished” — ในทางปฏิบัติ ระบบปฏิบัติการจะเก็บคืนหน่วยความจำทั้งหมดเมื่อโปรแกรมจบ ปัญหา memory leak จึงร้ายแรงสำหรับโปรแกรมที่ <b>รันนานๆ</b> (เช่น เซิร์ฟเวอร์ เกม) เพราะหน่วยความจำจะรั่วสะสมเรื่อยๆ ระหว่างที่ยังรันอยู่จนเครื่องช้าหรือโปรแกรมล่ม</div>
+  <h3>แล้ว Python ล่ะ?</h3>
+  <p>ใน Python อ็อบเจกต์ทุกตัว (รวมถึงโหนดของ linked list ที่จะสร้างในบท 3) อยู่บน heap แต่เราไม่ต้อง free เอง เพราะ Python มี <span class="term">garbage collector</span> ที่นับว่ามีตัวแปรใดชี้ถึงอ็อบเจกต์อยู่ (reference counting) ถ้าไม่มีใครชี้แล้วจะคืนหน่วยความจำให้อัตโนมัติ</p>
+<pre class="code">
+class Node:
+    def __init__(self, item):
+        self.item = item
+        self.next = None
+
+a = Node(5)     # สร้างอ็อบเจกต์บน heap, a ชี้อยู่
+a = None        # ไม่มีใครชี้แล้ว → Python คืนหน่วยความจำให้เอง
+</pre>
+</section>
+
+<!-- ================= SLIDE 22 ================= -->
+<section class="slide" data-p="22" data-toc="Summary">
+  <h2>สรุปบทที่ 1 (ตามสไลด์ 22)</h2>
+  <ul>
+    <li><b>Data abstraction</b> ควบคุมการติดต่อระหว่างโปรแกรมกับโครงสร้างข้อมูลของมัน</li>
+    <li><b>ADT</b> = ชุดของ operation จัดการข้อมูล <b>รวมกับ</b> ค่าข้อมูลที่ operation เหล่านั้นทำงานด้วย</li>
+    <li>ควร <b>นิยาม ADT ให้ครบก่อน</b> จะตัดสินใจเรื่อง implementation</li>
+    <li>ภาษาระดับสูงมักมี ADT ให้ใช้ในตัว เช่น C++ STL, Java standard library (และ Python: list, dict, set, deque)</li>
+  </ul>
+</section>
+
+<!-- ================= EXTRA ================= -->
+<section class="slide" data-label="ทบทวน" data-toc="คำศัพท์สำคัญ">
+  <h2>คำศัพท์สำคัญของบทนี้</h2>
+  <div class="glossary">
+    <div><b>Algorithm</b>ขั้นตอนทีละขั้นที่แก้ปัญหาได้ในเวลาจำกัด</div>
+    <div><b>Program</b>อัลกอริทึมที่เขียนด้วยภาษาโปรแกรม</div>
+    <div><b>Abstraction</b>มองแค่ “ทำอะไร” ซ่อน “ทำอย่างไร”</div>
+    <div><b>Type</b>กลุ่มของค่า</div>
+    <div><b>Data type</b>กลุ่มของค่า + operation</div>
+    <div><b>ADT</b>นิยามชนิดข้อมูลด้วยค่า + operation (input/output) โดยไม่ระบุการ implement</div>
+    <div><b>Data structure</b>การ implement ADT จริงในหน่วยความจำ</div>
+    <div><b>Encapsulation</b>ซ่อนรายละเอียดภายใน เปิดเฉพาะ interface</div>
+    <div><b>LIFO</b>Last-In-First-Out (หลักการของ stack)</div>
+    <div><b>Memory leak</b>หน่วยความจำ heap ที่จองแล้วไม่ได้คืน</div>
+  </div>
+</section>
+
+<section class="slide" data-label="แบบทดสอบ" data-toc="แบบทดสอบท้ายบท">
+  <h2>แบบทดสอบท้ายบท (กดเลือกคำตอบ)</h2>
+  <div class="quiz">
+    <div class="q" data-ans="1"><p>1) ข้อใดคือ “ADT” มากที่สุด?</p><div class="opts"><button>อาร์เรย์ขนาด 10 ช่องกับตัวแปร top</button><button>Stack ที่มี push/pop/isEmpty โดยไม่บอกวิธีเก็บ</button><button>ฟังก์ชัน malloc</button></div><div class="why">ADT นิยามด้วย operation และ input/output เท่านั้น ส่วนอาร์เรย์ + top คือ data structure (การ implement)</div></div>
+    <div class="q" data-ans="2"><p>2) push(1), push(2), push(3), pop(), push(4), pop() — ค่าที่ pop ออกมาครั้งที่สองคือ?</p><div class="opts"><button>1</button><button>3</button><button>4</button><button>2</button></div><div class="why">pop ครั้งแรกได้ 3 แล้ว push 4 จึงอยู่บนสุด pop ครั้งที่สองจึงได้ 4 (LIFO)</div></div>
+    <div class="q" data-ans="0"><p>3) ตัวแปร local ของฟังก์ชันในภาษา C อยู่ในส่วนใดของหน่วยความจำ?</p><div class="opts"><button>Stack</button><button>Heap</button><button>Data</button><button>Text</button></div><div class="why">ตัวแปร local อยู่ใน stack frame และถูกคืนอัตโนมัติเมื่อฟังก์ชัน return</div></div>
+    <div class="q" data-ans="1"><p>4) “Data type” ต่างจาก “type” ตรงไหน?</p><div class="opts"><button>Data type มีค่ามากกว่า</button><button>Data type มีชุดของ operation ด้วย</button><button>ไม่ต่างกัน</button></div><div class="why">Type = กลุ่มของค่า, Data type = กลุ่มของค่า + operation ที่ทำกับค่านั้นได้</div></div>
+    <div class="q" data-ans="2"><p>5) ใน array stack ขนาด size ที่ top เริ่มที่ −1 เงื่อนไข “เต็ม” คือ?</p><div class="opts"><button>top == size</button><button>top == 0</button><button>top == size − 1</button></div><div class="why">index สุดท้ายของอาร์เรย์ขนาด size คือ size − 1</div></div>
+  </div>
+</section>
+
+<section class="slide" data-label="อ้างอิง" data-toc="อ้างอิง">
+  <h2>อ้างอิง</h2>
+  <ol class="reflist">
+    <li>เอกสารประกอบการสอน CS252 บทที่ 1 “Problem solving and concept of abstraction” (<a href="../252Ch1Problemsolving.pdf" target="_blank">252Ch1Problemsolving.pdf</a>) สไลด์ 1–22</li>
+    <li>R. F. Gilberg, B. A. Forouzan, <i>Data Structures: A Pseudocode Approach with C</i>, 2nd ed. — ที่มาภาพ Abstract Data Type Model (สไลด์ 9)</li>
+    <li>F. M. Carrano, T. Henry, <i>Data Abstraction &amp; Problem Solving with C++: Walls and Mirrors</i> — แนวคิด data abstraction, designing/implementing ADT</li>
+    <li>N. Wirth, <i>Algorithms + Data Structures = Programs</i>, Prentice-Hall, 1976</li>
+    <li>D. E. Knuth, <i>The Art of Computer Programming, Vol. 1: Fundamental Algorithms</i> — คุณสมบัติของอัลกอริทึม</li>
+    <li>Python Documentation, “Data Structures”: <a href="https://docs.python.org/3/tutorial/datastructures.html" target="_blank" rel="noopener">docs.python.org/3/tutorial/datastructures.html</a></li>
+  </ol>
+</section>
+
+</div></main></div>
+<script src="assets/common.js"></script>
+<script src="assets/w-core.js"></script>
+<script src="assets/w-analysis.js"></script>
+<script src="assets/w-sq.js"></script>
+</body>
+</html>

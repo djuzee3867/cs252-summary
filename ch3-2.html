@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 3 Doubly Linked Lists &amp; Multi-lists (Part II) — สรุป CS252</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="c32" data-ch="ch3-2">
+<div class="layout">
+<aside class="sidebar"><h4>สารบัญตามสไลด์</h4><ul class="toc"></ul></aside>
+<main><div class="wrap">
+
+<div class="hero">
+  <svg class="deco" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="6"><rect x="10" y="80" width="40" height="40" rx="6"/><rect x="80" y="80" width="40" height="40" rx="6"/><rect x="150" y="80" width="40" height="40" rx="6"/><path d="M50 92h30M80 108H50M120 92h30M150 108h-30"/></svg>
+  <div class="kicker">บทที่ 3 ส่วนที่ 2 · ไฟล์ 252Ch3List_2.pdf · 27 สไลด์</div>
+  <h1>Doubly Linked Lists &amp; Multi-lists</h1>
+  <p>ต่อยอดจาก singly linked list: เพิ่มตัวชี้ <b>prev</b> ให้เดินถอยหลังได้ ใช้โหนด <b>header / trailer</b> ช่วยลดกรณีพิเศษ รู้จัก <b>multi-list</b> และประยุกต์ลิสต์เก็บ <b>พหุนาม (Polynomial ADT)</b> พร้อมอัลกอริทึมบวกพหุนาม</p>
+  <div class="meta"><span>⏱ อ่านประมาณ 55 นาที</span><span>▶ ตัวจำลอง 3 ตัว</span><span>✏️ เฉลย practice + homework ทุกข้อ</span></div>
+</div>
+<div class="learn">
+  <div><b>อธิบาย</b> โครงสร้างโหนด prev / item / next และบทบาทของ sentinel node</div>
+  <div><b>เขียน</b> insert / remove ของ doubly linked list ด้วยการเปลี่ยน pointer 4 ตัว / 2 ตัว</div>
+  <div><b>เข้าใจ</b> multi-list ที่มีหลายลำดับในโครงสร้างเดียว</div>
+  <div><b>บวกพหุนาม</b> ด้วย linked list ตาม 3 กรณีของเลขชี้กำลัง</div>
+</div>
+
+<!-- ================= SLIDE 1 ================= -->
+<section class="slide" data-p="1" data-toc="หน้าปก: Part II">
+  <h2>หน้าปก: Linear Lists Part II — Doubly Linked Lists and Multi-lists</h2>
+  <p>ส่วนที่ 1 เราใช้ singly linked list ที่แต่ละโหนดรู้จักแค่ “ตัวถัดไป” ทำให้เดินได้ทางเดียวและการลบต้องหาโหนดก่อนหน้าเสมอ ส่วนนี้จะแก้ปัญหานั้นด้วยการให้โหนดรู้จัก “ตัวก่อนหน้า” ด้วย</p>
+  <div class="analogy"><b class="t">เปรียบเทียบ</b>singly linked list เหมือนถนนวันเวย์ ขับไปข้างหน้าได้อย่างเดียว ถ้าเลยทางเข้าต้องวนกลับไปเริ่มที่ต้นถนนใหม่ ส่วน doubly linked list เหมือนถนนสองทาง จะเดินหน้าหรือถอยหลังก็ได้</div>
+</section>
+
+<!-- ================= SLIDE 2-3 ================= -->
+<section class="slide" data-p="2-3" data-toc="Doubly Linked List และ header/trailer">
+  <h2>Doubly Linked Lists และโหนด header / trailer</h2>
+  <div class="grid2">
+    <div class="card"><h4>Singly Linked List</h4><p class="small">ลำดับของโหนด แต่ละโหนดมี element + link ไปโหนดถัดไป</p>
+      <div class="ll"><div class="node"><span>A</span><span>•</span></div><div class="arrow"></div><div class="node"><span>B</span><span>∅</span></div></div></div>
+    <div class="card"><h4>Doubly Linked List</h4><p class="small">แต่ละโหนดมี <b>element</b>, <b>link to the previous node</b> และ <b>link to the next node</b></p>
+      <div class="ll"><div class="node"><span>•</span><span>A</span><span>•</span></div><div class="arrow both"></div><div class="node"><span>•</span><span>B</span><span>•</span></div></div>
+      <p class="small muted">ช่อง: prev | element | next</p></div>
+  </div>
+  <h3>Header และ Trailer (sentinel nodes)</h3>
+  <div class="fig">
+    <div class="ll" style="justify-content:center"><div class="node dummy"><span>header</span></div><div class="arrow both"></div><div class="node"><span>•</span><span>B</span><span>•</span></div><div class="arrow both"></div><div class="node"><span>•</span><span>C</span><span>•</span></div><div class="arrow both"></div><div class="node"><span>•</span><span>X</span><span>•</span></div><div class="arrow both"></div><div class="node dummy"><span>trailer</span></div></div>
+    <figcaption>header และ trailer เป็นโหนด “dummy” ไม่เก็บข้อมูล ข้อมูลจริงอยู่ระหว่างกลาง</figcaption>
+  </div>
+  <ul>
+    <li><b>Header node</b> อยู่ก่อนโหนดแรก: <span class="k">header.next</span> ชี้ไปที่โหนดแรกของลิสต์</li>
+    <li><b>Trailer node</b> อยู่หลังโหนดสุดท้าย: <span class="k">trailer.prev</span> ชี้ไปที่โหนดสุดท้าย</li>
+    <li>ทั้งสองเป็น <span class="term">dummy / sentinel nodes</span> ที่ไม่เก็บ element ใดของลิสต์</li>
+  </ul>
+  <div class="key"><b class="t">ทำไมต้องมี sentinel?</b>ใน singly linked list เราต้องเขียน if แยกกรณี “แทรกหน้าสุด” “ลิสต์ว่าง” “แทรกท้าย” เพราะบางกรณีไม่มีโหนดก่อนหน้า/ถัดไป แต่เมื่อมี header และ trailer <b>ทุกโหนดข้อมูลจะมีเพื่อนบ้านทั้งสองข้างเสมอ</b> โค้ด insert และ remove จึงเหลือแบบเดียวใช้ได้ทุกตำแหน่ง ไม่ต้องมี if พิเศษ</div>
+</section>
+
+<!-- ================= SLIDE 4-5 ================= -->
+<section class="slide" data-p="4-5" data-toc="NodeDLL และการสร้างลิสต์ว่าง">
+  <h2>Implementation: Python — NodeDLL และ ListDLL</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="สไลด์ 4: Node definition">class NodeDLL:
+    def __init__(self, data=None):
+        self.prev = data      # ⚠ ผิด ควรเป็น self.item
+        self.prev = None
+        self.next = None</pre>
+    <pre class="code" data-lang="py" data-label="ฉบับแก้ไข" data-hl="3">class NodeDLL:
+    def __init__(self, data=None):
+        self.item = data      # ข้อมูล
+        self.prev = None      # ชี้โหนดก่อนหน้า
+        self.next = None      # ชี้โหนดถัดไป</pre>
+  </div>
+  <div class="bug"><b class="t">จุดผิดในสไลด์ 4–5</b>บรรทัดแรกเขียน <span class="k">self.prev = data</span> แล้วบรรทัดถัดมาเขียนทับด้วย <span class="k">self.prev = None</span> ทำให้ <b>ข้อมูลหายไป</b> และโหนดไม่มี attribute <span class="k">item</span> เลย (เรียก <span class="k">node.item</span> จะเกิด AttributeError) ที่ถูกคือ <span class="k">self.item = data</span> ตามรูป “prev | item | next” ในสไลด์</div>
+  <pre class="code" data-lang="py" data-label="สไลด์ 5: Initializing a doubly linked list">class ListDLL:
+    def __init__(self):
+        self.header = self.NodeDLL(None)     # dummy หัว
+        self.trailer = self.NodeDLL(None)    # dummy ท้าย
+        self.header.next = self.trailer      # ลิสต์ว่าง: header ⇄ trailer
+        self.trailer.prev = self.header
+        self.N = 0
+
+    def isEmpty(self):
+        return self.header.next == self.trailer</pre>
+  <div class="fig"><div class="small muted">ลิสต์ว่างหลัง __init__</div>
+    <div class="ll" style="justify-content:center"><span class="lbl">∅ ←</span><div class="node dummy"><span>header</span></div><div class="arrow both"></div><div class="node dummy"><span>trailer</span></div><span class="lbl" style="margin-left:6px">→ ∅</span></div></div>
+  <div class="warn">สไลด์ 5 เรียก <span class="k">self.NodeDLL(None)</span> ซึ่งต้องให้คลาส NodeDLL <b>ซ้อนอยู่ใน</b> ListDLL (เหมือน NodeL ในส่วนที่ 1) ถ้าประกาศ NodeDLL ไว้นอกคลาสตามสไลด์ 4 ต้องเรียก <span class="k">NodeDLL(None)</span> โดยไม่มี <span class="k">self.</span></div>
+</section>
+
+<!-- ================= SLIDE 6-7 ================= -->
+<section class="slide" data-p="6-7" data-toc="Insertion: เปลี่ยน pointer 4 ตัว">
+  <h2>Doubly Linked Lists: Insertion</h2>
+  <p>ตัวอย่าง <span class="k">insert(cur, D)</span>: แทรก D <b>หน้าโหนด cur</b> (cur = X) ในลิสต์ B, C, X</p>
+  <div class="fig">
+    <div class="small muted">① ก่อนแทรก</div>
+    <div class="ll"><div class="node dummy"><span>header</span></div><div class="arrow both"></div><div class="node"><span>•</span><span>B</span><span>•</span></div><div class="arrow both"></div><div class="node"><span>•</span><span>C</span><span>•</span></div><div class="arrow both"></div><div class="node cur"><span>•</span><span>X</span><span>•</span></div><div class="arrow both"></div><div class="node dummy"><span>trailer</span></div></div>
+    <div class="small muted">② สร้าง newNode แล้วตั้งค่าตัวชี้ของมันเองก่อน (ยังไม่กระทบลิสต์)</div>
+    <div class="ll"><div class="node new"><span>•</span><span>D</span><span>•</span></div><span class="lbl" style="margin-left:8px">prev → C, next → X</span></div>
+    <div class="small muted">③ หลังแทรก</div>
+    <div class="ll"><div class="node dummy"><span>header</span></div><div class="arrow both"></div><div class="node"><span>•</span><span>B</span><span>•</span></div><div class="arrow both"></div><div class="node"><span>•</span><span>C</span><span>•</span></div><div class="arrow both"></div><div class="node new"><span>•</span><span>D</span><span>•</span></div><div class="arrow both"></div><div class="node cur"><span>•</span><span>X</span><span>•</span></div><div class="arrow both"></div><div class="node dummy"><span>trailer</span></div></div>
+  </div>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="สไลด์ 7: แทรกโหนดใหม่หน้าตำแหน่ง cur">def insert(self, pos, newItem):
+    cur = self.header
+    for i in range(pos):          # เดินไปโหนดตำแหน่ง pos
+        cur = cur.next
+    newNode = NodeDLL(newItem)    # create a new node
+    # modify four pointers
+    newNode.next = cur            # (1)
+    newNode.prev = cur.prev       # (2)
+    cur.prev.next = newNode       # (3)
+    cur.prev = newNode            # (4)
+    self.N += 1</pre>
+    <div class="tblwrap"><table class="tbl">
+      <tr><th>ขั้น</th><th>คำสั่ง</th><th>ความหมาย</th></tr>
+      <tr><td>(1)</td><td class="code">newNode.next = cur</td><td class="small">D ชี้ไปข้างหน้าที่ X</td></tr>
+      <tr><td>(2)</td><td class="code">newNode.prev = cur.prev</td><td class="small">D ชี้ย้อนไปที่ C</td></tr>
+      <tr><td>(3)</td><td class="code">cur.prev.next = newNode</td><td class="small">C (ซึ่งคือ cur.prev) ชี้ไปข้างหน้าที่ D</td></tr>
+      <tr><td>(4)</td><td class="code">cur.prev = newNode</td><td class="small">X ชี้ย้อนมาที่ D</td></tr>
+    </table></div>
+  </div>
+  <div class="bug"><b class="t">ลำดับสำคัญ: (4) ต้องทำหลัง (3)</b>ถ้าทำ <span class="k">cur.prev = newNode</span> ก่อน แล้วค่อยทำ <span class="k">cur.prev.next = newNode</span> คำสั่งหลังจะกลายเป็น <span class="k">newNode.next = newNode</span> (เพราะ cur.prev คือ newNode แล้ว) C จะไม่ถูกเชื่อมมาหา D เลย หลักจำ: <b>ตั้งตัวชี้ของโหนดใหม่ก่อน แล้วค่อยแก้เพื่อนบ้าน และแก้ตัวที่ “อ้างผ่าน cur.prev” ก่อนเปลี่ยน cur.prev</b></div>
+  <p><b>ทำไม <span class="k">range(pos)</span>?</b> cur เริ่มที่ header (ตำแหน่ง 0) เดิน pos ก้าวจะถึงโหนดตำแหน่ง pos และถ้า pos = N + 1 จะถึง trailer พอดี ซึ่งแปลว่าแทรกท้ายลิสต์ ใช้โค้ดเดียวกันได้โดยไม่ต้องมี if</p>
+  <div data-widget="linked" data-mode="dll" data-init="B,C,X"></div>
+</section>
+
+<!-- ================= SLIDE 8 ================= -->
+<section class="slide" data-p="8" data-toc="insertFirst / insertLast">
+  <h2>insertFirst และ insertLast</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="ตามสไลด์">def insertFirst(self, newItem):
+    self.insert(self.header.next, newItem)
+
+def insertLast(self, newItem):
+    self.insert(self.trailer, newItem)</pre>
+    <pre class="code" data-lang="py" data-label="ใช้กับ insert(pos, item) ของสไลด์ 7">def insertFirst(self, newItem):
+    self.insert(1, newItem)            # หน้า header.next
+
+def insertLast(self, newItem):
+    self.insert(self.N + 1, newItem)   # หน้า trailer</pre>
+  </div>
+  <ul>
+    <li><b>insertFirst:</b> แทรกหน้า <span class="k">header.next</span> (โหนดแรกเดิม) → กลายเป็นโหนดแรกใหม่</li>
+    <li><b>insertLast:</b> แทรกหน้า <span class="k">trailer</span> → กลายเป็นโหนดสุดท้ายใหม่</li>
+    <li>ทั้งคู่ใช้เวลา <b>O(1)</b> ถ้าส่ง “โหนด” ไปให้ insert โดยตรง (ไม่ต้องเดินหา)</li>
+  </ul>
+  <div class="warn">สไลด์ 8 ส่ง <b>โหนด</b> (<span class="k">self.header.next</span>, <span class="k">self.trailer</span>) เข้าไปใน insert ซึ่งตรงกับแนวคิด <span class="k">insert(cur, D)</span> ของสไลด์ 6 แต่ insert ในสไลด์ 7 รับ <b>ตำแหน่ง (pos) เป็นตัวเลข</b> ถ้านำไปใช้ร่วมกันตรงๆ จะ error เพราะ <span class="k">range(node)</span> ใช้ไม่ได้ ทางแก้คือแยกเป็นสองเมธอด: <span class="k">insertBefore(cur, item)</span> ที่รับโหนด และ <span class="k">insert(pos, item)</span> ที่เดินหาโหนดแล้วเรียก insertBefore (ดูโค้ดฉบับเต็มท้ายหน้า) หรือใช้แบบขวามือ</div>
+</section>
+
+<!-- ================= SLIDE 9 ================= -->
+<section class="slide" data-p="9" data-toc="Deletion: remove(cur)">
+  <h2>Doubly Linked Lists: Deletion</h2>
+  <p>ภาพของ <span class="k">remove(cur)</span>: ลบโหนด D ออกจากลิสต์ A, B, C, D</p>
+  <div class="fig">
+    <div class="small muted">① ก่อนลบ (cur = D, p = cur.prev = C, q = cur.next = trailer)</div>
+    <div class="ll"><div class="node dummy"><span>header</span></div><div class="arrow both"></div><div class="node"><span>•</span><span>A</span><span>•</span></div><div class="arrow both"></div><div class="node"><span>•</span><span>B</span><span>•</span></div><div class="arrow both"></div><div class="node"><span>•</span><span>C</span><span>•</span></div><div class="arrow both"></div><div class="node del"><span>•</span><span>D</span><span>•</span></div><div class="arrow both"></div><div class="node dummy"><span>trailer</span></div></div>
+    <div class="small muted">② หลังลบ: C กับ trailer ชี้หากันตรงๆ D หลุดออกจากลิสต์</div>
+    <div class="ll"><div class="node dummy"><span>header</span></div><div class="arrow both"></div><div class="node"><span>•</span><span>A</span><span>•</span></div><div class="arrow both"></div><div class="node"><span>•</span><span>B</span><span>•</span></div><div class="arrow both"></div><div class="node"><span>•</span><span>C</span><span>•</span></div><div class="arrow both"></div><div class="node dummy"><span>trailer</span></div></div>
+  </div>
+  <div class="key"><b class="t">จุดเด่น</b>ใน singly linked list การลบต้องหาโหนด “ก่อนหน้า” โดยเดินจาก head แต่ใน doubly linked list โหนด cur รู้จัก cur.prev อยู่แล้ว ถ้ามีตัวชี้ไปที่ cur อยู่ในมือ ก็ลบได้ใน <b>O(1)</b> ทันที</div>
+</section>
+
+<!-- ================= SLIDE 10 ================= -->
+<section class="slide" data-p="10" data-toc="Practice: remove (เฉลย)">
+  <h2>Practice: เขียน remove(pos)</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="โจทย์ (ใบงาน)">def remove(self, pos):
+    if ((pos &lt; 1) or (pos > self.N)):
+        return False
+    if (self.isEmpty()):
+        return False
+    cur = ………….
+    for ……….
+        …………
+    ……………   # ใช้ p, q ในรูป
+    self.N = self.N - 1
+    return True</pre>
+    <details class="answer" open><summary>เฉลย</summary>
+      <pre class="code" data-lang="py" data-hl="6-10">def remove(self, pos):
+    if ((pos &lt; 1) or (pos > self.N)):
+        return False
+    if (self.isEmpty()):
+        return False
+    cur = self.header
+    for i in range(pos):            # cur = โหนดที่ pos
+        cur = cur.next
+    cur.prev.next = cur.next        # p.next = q
+    cur.next.prev = cur.prev        # q.prev = p
+    self.N = self.N - 1
+    return True</pre>
+    </details>
+  </div>
+  <p>ในรูปของสไลด์ <b>p</b> คือ <span class="k">cur.prev</span> และ <b>q</b> คือ <span class="k">cur.next</span> การลบคือให้ p กับ q “จับมือกันเอง” ข้าม cur ไป ซึ่งใช้แค่ 2 คำสั่ง และเพราะมี header/trailer ทำให้ p และ q ไม่มีวันเป็น None จึงไม่ต้องมี if แยกกรณีลบหัวหรือท้าย</p>
+  <div class="tip">ทดลองกด <b>remove(pos)</b>, <b>removeFirst</b>, <b>removeLast</b> ในตัวจำลองของสไลด์ 6–7 ได้</div>
+</section>
+
+<!-- ================= SLIDE 11 ================= -->
+<section class="slide" data-p="11" data-toc="Homework: display / retrieve (เฉลย)">
+  <h2>Homework: display และ retrieve</h2>
+  <ol><li>สร้างฟังก์ชันแสดงค่าทุกโหนดในลิสต์ <span class="k">def display(self)</span></li><li>สร้างฟังก์ชันคืนค่าในลิสต์ที่ตำแหน่ง pos <span class="k">def retrieve(self, pos)</span></li></ol>
+  <details class="answer"><summary>เฉลย</summary>
+    <div class="codegrid">
+      <pre class="code" data-lang="py" data-label="display (ไปข้างหน้า และถอยหลัง)">def display(self):
+    cur = self.header.next
+    while cur != self.trailer:      # หยุดเมื่อถึง trailer
+        print(cur.item, end=' ')
+        cur = cur.next
+    print()
+
+def display_backward(self):
+    cur = self.trailer.prev
+    while cur != self.header:
+        print(cur.item, end=' ')
+        cur = cur.prev
+    print()</pre>
+      <pre class="code" data-lang="py" data-label="retrieve (เลือกเดินจากฝั่งที่ใกล้กว่า)">def retrieve(self, pos):
+    if pos &lt; 1 or pos > self.N:
+        return None
+    if pos &lt;= self.N // 2:          # อยู่ครึ่งแรก
+        cur = self.header.next
+        for i in range(pos - 1):
+            cur = cur.next
+    else:                           # อยู่ครึ่งหลัง
+        cur = self.trailer.prev
+        for i in range(self.N - pos):
+            cur = cur.prev
+    return cur.item</pre>
+    </div>
+    <p class="small">retrieve ยังเป็น O(n) แต่เดินไม่เกิน n/2 ก้าว เพราะเลือกเริ่มจากฝั่งที่ใกล้ตำแหน่งนั้นกว่า ซึ่ง singly linked list ทำไม่ได้</p>
+  </details>
+</section>
+
+<!-- ================= SLIDE 12 ================= -->
+<section class="slide" data-p="12" data-toc="removeFirst / removeLast (เฉลย)">
+  <h2>Practice: removeFirst และ removeLast</h2>
+  <details class="answer"><summary>เฉลย</summary>
+    <pre class="code" data-lang="py">def unlink(self, cur):              # ตัดโหนด cur ออก O(1)
+    p, q = cur.prev, cur.next
+    p.next = q
+    q.prev = p
+    self.N -= 1
+    return cur.item
+
+def removeFirst(self):
+    if self.isEmpty():
+        return None
+    return self.unlink(self.header.next)    # โหนดแรก
+
+def removeLast(self):
+    if self.isEmpty():
+        return None
+    return self.unlink(self.trailer.prev)   # โหนดสุดท้าย</pre>
+    <p class="small">ทั้งสองเป็น <b>O(1)</b> เทียบกับ singly linked list ที่ removeLast ต้องเดินหาโหนดรองสุดท้าย O(n) จุดนี้ทำให้ doubly linked list เหมาะเป็นโครงสร้างของ <b>deque</b> (คิวสองหัว) ซึ่งเพิ่ม/ลบได้ทั้งสองปลาย</p>
+  </details>
+</section>
+
+<!-- ================= SLIDE 13 ================= -->
+<section class="slide" data-p="13" data-toc="Tips: ใช้ Python list บน Grader">
+  <h2>Tips: ส่งงานบนระบบ Grader</h2>
+  <p>สไลด์แนะนำว่า สำหรับงานบนระบบ Grader <b>สามารถเลือกใช้ความสามารถของ Python list</b> สร้าง list แบบ array-based ได้ แทนการเขียน linked list เองทั้งหมด</p>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>ต้องการ</th><th>คำสั่ง Python list</th><th>Time complexity</th></tr>
+    <tr><td>แทรกที่ตำแหน่ง pos (เริ่ม 1)</td><td class="code">L.insert(pos - 1, x)</td><td>O(n)</td></tr>
+    <tr><td>ลบที่ตำแหน่ง pos</td><td class="code">L.pop(pos - 1)</td><td>O(n) (ท้ายสุด O(1))</td></tr>
+    <tr><td>อ่านตำแหน่ง pos</td><td class="code">L[pos - 1]</td><td>O(1)</td></tr>
+    <tr><td>ต่อท้าย</td><td class="code">L.append(x)</td><td>O(1) amortized</td></tr>
+    <tr><td>ขนาด</td><td class="code">len(L)</td><td>O(1)</td></tr>
+  </table></div>
+  <div class="warn">Python list เป็น <b>dynamic array</b> ไม่ใช่ linked list จึงมีคุณสมบัติด้านเวลาแบบ array (สไลด์ 27 ของส่วนที่ 1) ถ้าโจทย์ต้องการเพิ่ม/ลบที่หัวบ่อยๆ ให้พิจารณา <span class="k">collections.deque</span> ซึ่ง appendleft / popleft ได้ O(1)</div>
+</section>
+
+<!-- ================= SLIDE 14-15 ================= -->
+<section class="slide" data-p="14-15" data-toc="Circular ด้วย Python list (เฉลย displayPos)">
+  <h2>Circularly Linked Lists: ใช้ Python List</h2>
+  <p>เก็บโหนดเรียงไว้ใน Python list แล้วใช้ <b>modulo (%)</b> จำลองความเป็นวงกลม: ตัวถัดจากตัวสุดท้ายคือตัวแรก</p>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="สไลด์ 14 (แก้จุดผิดแล้ว)" data-hl="15">def insert(cList, pos, newItem):
+    n = len(cList)
+    if pos > 0 and pos &lt;= n + 1:
+        newNode = NodeL(newItem)
+        # ถ้าเป็น list ของ tuple ใช้ newNode = (a, b, c)
+        cList.insert(pos - 1, newNode)
+
+def delete(cList, pos):
+    n = len(cList)
+    if pos > 0 and pos &lt;= n:
+        deleted_node = cList.pop(pos - 1)
+        return deleted_node      # สไลด์เขียน delete_node
+    else:
+        return None</pre>
+    <pre class="code" data-lang="py" data-label="สไลด์ 15 (แก้จุดผิดแล้ว)">def display(cList):
+    for data in cList:           # สไลด์เขียน range(len(cList))
+        print(data.item, end=" ")
+    print()</pre>
+  </div>
+  <div class="bug"><b class="t">จุดผิดในสไลด์</b>
+    <ul>
+      <li><span class="k">return delete_node</span> สะกดไม่ตรงกับตัวแปร <span class="k">deleted_node</span> → NameError</li>
+      <li><span class="k">for data in range(len(cList))</span> ทำให้ data เป็น <b>ตัวเลข</b> 0, 1, 2, … เรียก <span class="k">data.item</span> จะ AttributeError ต้องเป็น <span class="k">for data in cList</span> หรือ <span class="k">cList[data].item</span></li>
+    </ul></div>
+  <h3>โจทย์: displayPos(cList, startPos) แสดงทุกตัวโดยเริ่มที่ตำแหน่ง startPos แล้ววนรอบ</h3>
+  <details class="answer"><summary>เฉลย displayPos</summary>
+    <pre class="code" data-lang="py">def displayPos(cList, startPos):
+    n = len(cList)
+    for k in range(n):                          # แสดงครบ n ตัว
+        print(cList[(startPos - 1 + k) % n].item, end=" ")
+    print()
+
+# ลิสต์ A B C D E
+displayPos(C, 3)      # C D E A B</pre>
+    <p class="small"><span class="k">(startPos − 1 + k) % n</span> คือ index ที่ห่างจากจุดเริ่ม k ก้าว เมื่อเกินตัวสุดท้าย % n จะพากลับไป index 0 อัตโนมัติ (ทดสอบด้วยการรันจริงแล้ว)</p>
+  </details>
+</section>
+
+<!-- ================= SLIDE 16 ================= -->
+<section class="slide" data-p="16" data-toc="DLL ด้วย Python list / K step (เฉลย)">
+  <h2>Doubly Linked Lists: ใช้ Python List</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="แก้ชื่อตัวแปรให้ตรงกันแล้ว">def display_forward(DLL):
+    for data in DLL:             # สไลด์เขียน range(len(cList))
+        print(data.item, end=" ")
+    print()
+
+def display_backward(DLL):
+    n = len(DLL)                 # สไลด์เขียน len(node_list)
+    for i in range(n - 1, -1, -1):
+        print(DLL[i].item, end=" ")
+    print()</pre>
+    <div>
+      <p><span class="k">range(n - 1, -1, -1)</span> นับ n−1, n−2, …, 0 (หยุดก่อน −1) จึงเดินจากตัวสุดท้ายถึงตัวแรก</p>
+      <div class="warn">สไลด์ใช้ชื่อตัวแปร <span class="k">cList</span> และ <span class="k">node_list</span> ในฟังก์ชันที่รับพารามิเตอร์ชื่อ <span class="k">DLL</span> ต้องใช้ชื่อเดียวกันทั้งฟังก์ชัน</div>
+    </div>
+  </div>
+  <h3>คำถามในสไลด์: ระบุตำแหน่งเริ่มต้น หรือเดินหน้า/ถอยหลัง K step ทำอย่างไร?</h3>
+  <details class="answer"><summary>เฉลย</summary>
+    <pre class="code" data-lang="py">def move(DLL, pos, k):
+    """คืนตำแหน่ง (เริ่มที่ 1) หลังเดิน k ก้าว k > 0 เดินหน้า k &lt; 0 ถอยหลัง"""
+    n = len(DLL)
+    return (pos - 1 + k) % n + 1
+
+def display_backward_from(DLL, startPos):
+    n = len(DLL)
+    for k in range(n):
+        print(DLL[(startPos - 1 - k) % n].item, end=" ")
+    print()
+
+# ลิสต์ A B C D E (n = 5)
+move(C, 4, 3)     # 2  (D → E → A → B)
+move(C, 2, -3)    # 4  (B → A → E → D)</pre>
+    <p class="small">Python คำนวณ % ของเลขติดลบให้เป็นบวกเสมอ เช่น −2 % 5 = 3 จึงใช้สูตรเดียวกันได้ทั้งเดินหน้าและถอยหลัง (ในภาษา C ผลของ % ติดลบได้ ต้องบวก n เพิ่มก่อน)</p>
+  </details>
+</section>
+
+<!-- ================= SLIDE 17-18 ================= -->
+<section class="slide" data-p="17-18" data-toc="Multi-lists">
+  <h2>Multi-lists</h2>
+  <ul>
+    <li>เทคนิคสร้าง <b>หลายลิสต์ในโครงสร้างข้อมูลเดียว</b> โดยแต่ละโหนดมี <b>next pointer หลายตัว</b> (คล้าย doubly linked list) แต่ตัวชี้แต่ละชุดสร้างรายการแยกกัน</li>
+    <li>คือมี <b>ลำดับของคีย์ตั้งแต่สองลำดับขึ้นไป</b> (more logical key sequences)</li>
+    <li>Doubly linked list มี 2 pointers เพื่อเชื่อมโยง <b>2 ทิศทาง</b> ของลำดับเดียวกัน ส่วน multi-list ใช้ pointers สร้าง <b>หลายเส้นทาง</b> ที่ชี้ไปยังข้อมูลต่างกันได้</li>
+    <li>เมื่อมีหลายเส้นทาง (multiple links) จะสร้างโครงสร้างแบบ <b>Tree</b> และ <b>Graph</b> ได้</li>
+  </ul>
+  <figure class="fig">
+    <svg viewBox="0 0 540 300" width="540" role="img" aria-label="multi-list ข้อมูลนักศึกษาเรียงสองแบบ">
+      <defs>
+        <marker id="mA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--acc)"/></marker>
+        <marker id="mB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:#f59e0b"/></marker>
+      </defs>
+      <g style="stroke:var(--ink2);stroke-width:2;fill:var(--surface)">
+        <rect x="150" y="30" width="220" height="40" rx="6"/><rect x="150" y="95" width="220" height="40" rx="6"/><rect x="150" y="160" width="220" height="40" rx="6"/><rect x="150" y="225" width="220" height="40" rx="6"/>
+      </g>
+      <g class="svgtxt" style="font-size:13px;font-family:var(--mono)">
+        <text x="162" y="55">6301 · Mint · 88</text><text x="162" y="120">6302 · Beam · 75</text><text x="162" y="185">6303 · Arm  · 92</text><text x="162" y="250">6304 · Ploy · 81</text>
+      </g>
+      <g style="stroke:var(--acc);stroke-width:2.2;fill:none">
+        <line x1="200" y1="70" x2="200" y2="93" marker-end="url(#mA)"/><line x1="200" y1="135" x2="200" y2="158" marker-end="url(#mA)"/><line x1="200" y1="200" x2="200" y2="223" marker-end="url(#mA)"/>
+        <line x1="88" y1="50" x2="148" y2="50" marker-end="url(#mA)"/>
+      </g>
+      <text x="200" y="285" class="svgmut" text-anchor="middle">nextID = ∅</text>
+      <g style="stroke:#f59e0b;stroke-width:2.2;fill:none;stroke-dasharray:6 4">
+        <path d="M370 176 C425 176 425 46 372 46" marker-end="url(#mB)"/>
+        <path d="M370 62 C465 62 465 237 372 237" marker-end="url(#mB)"/>
+        <path d="M370 255 C505 255 505 112 372 112" marker-end="url(#mB)"/>
+        <line x1="100" y1="180" x2="148" y2="180" marker-end="url(#mB)"/>
+      </g>
+      <text x="20" y="54" style="fill:var(--acc);font-weight:700;font-size:13px">headID</text>
+      <text x="12" y="184" style="fill:#f59e0b;font-weight:700;font-size:13px">headScore</text>
+      <text x="300" y="150" class="svgmut" text-anchor="middle">Beam: nextScore = ∅</text>
+    </svg>
+    <figcaption>ตัวอย่าง (เสริม): ข้อมูลนักศึกษา 4 คน แต่ละโหนดมี 2 ตัวชี้ เส้นทึบ = เรียงตามรหัส (headID) · เส้นประ = เรียงตามคะแนนมากไปน้อย (headScore: Arm → Mint → Ploy → Beam)</figcaption>
+  </figure>
+  <div class="key"><b class="t">ข้อดี</b>เก็บข้อมูลแต่ละคน <b>ชุดเดียว</b> ไม่ต้องคัดลอกเป็นสองลิสต์ แต่ไล่ได้สองลำดับ ถ้าแก้คะแนนของใครก็แก้ที่เดียว ข้อควรระวังคือการ insert/remove ต้องแก้ตัวชี้ <b>ทุกลำดับ</b> ให้ถูกต้อง</div>
+</section>
+
+<!-- ================= SLIDE 19 ================= -->
+<section class="slide" data-p="19" data-toc="Application of lists">
+  <h2>Application of Lists</h2>
+  <div class="grid3">
+    <div class="card"><h4>Stack ADT</h4><p class="small">A LIST with the <b>last-in-first-out (LIFO)</b> strategy เพิ่ม/ลบที่ปลายเดียว (บทที่ 4)</p></div>
+    <div class="card"><h4>Queue ADT</h4><p class="small">A LIST with the <b>first-in-first-out (FIFO)</b> strategy เพิ่มท้าย ลบหน้า (บทที่ 5)</p></div>
+    <div class="card"><h4>Polynomial ADT</h4><p class="small">A specialization of List ADT สำหรับพหุนามตัวแปรเดียว</p></div>
+  </div>
+  <div class="eq">f(x) = Σ<sub>i=0</sub><sup>n−1</sup> a<sub>i</sub> x<sup>i</sup> = a<sub>0</sub> + a<sub>1</sub>x + a<sub>2</sub>x² + … + a<sub>n−1</sub>x<sup>n−1</sup></div>
+  <p>สไลด์ 20–26 จะใช้ Polynomial ADT เป็นตัวอย่างการประยุกต์ลิสต์</p>
+</section>
+
+<!-- ================= SLIDE 20 ================= -->
+<section class="slide" data-p="20" data-toc="Polynomial ด้วย Array">
+  <h2>Polynomial ADT: Array implementation</h2>
+  <div class="eq">f(x) = a<sub>n−1</sub>x<sup>e<sub>n−1</sub></sup> + a<sub>n−2</sub>x<sup>e<sub>n−2</sub></sup> + … + a<sub>0</sub>x<sup>e<sub>0</sub></sup></div>
+  <div class="grid2">
+    <div class="card"><h4>แบบที่ 1: index = เลขชี้กำลัง</h4>
+      <div class="cells pad"><div class="cell">a₀<span class="ix">x⁰</span></div><div class="cell">a₁<span class="ix">x¹</span></div><div class="cell">a₂<span class="ix">x²</span></div><div class="cell empty">…</div><div class="cell">aₙ₋₁</div></div>
+      <p class="small">✅ Easily store and retrieve<br>✅ Good for <b>non-sparse</b> polynomials (มีเกือบทุกพจน์)</p></div>
+    <div class="card"><h4>แบบที่ 2: เก็บคู่ (coef, exp) — sparse</h4>
+      <p class="small">4x²⁰ + 10x¹¹ + 12x + 8</p>
+      <div class="tblwrap"><table class="tbl"><tr><th></th><th class="c">coef</th><th class="c">exp</th></tr><tr><td>1</td><td class="c">4</td><td class="c">20</td></tr><tr><td>2</td><td class="c">10</td><td class="c">11</td></tr><tr><td>3</td><td class="c">12</td><td class="c">1</td></tr><tr><td>4</td><td class="c">8</td><td class="c">0</td></tr></table></div></div>
+  </div>
+  <p><b>Sparse polynomial</b> คือพหุนามที่มีพจน์น้อยแต่เลขชี้กำลังสูง เช่น 4x²⁰ + 10x¹¹ + 12x + 8 ถ้าใช้แบบที่ 1 ต้องจอง 21 ช่องแต่ใช้จริงแค่ 4 ช่อง (อีก 17 ช่องเป็น 0) จึงสิ้นเปลือง</p>
+  <div class="warn"><b class="t">Disadvantages ของ array</b>
+    <ul><li><b>Difficult to maintain:</b> เพิ่มพจน์ใหม่ตรงกลางต้อง shift ข้อมูล</li><li><b>Have to allocate array size ahead of time:</b> ต้องรู้ขนาดล่วงหน้า</li></ul></div>
+</section>
+
+<!-- ================= SLIDE 21-23 ================= -->
+<section class="slide" data-p="21-23" data-toc="Polynomial ด้วย Linked List (C / Python)">
+  <h2>Polynomial ADT: Implemented with Linked Lists</h2>
+  <p>แต่ละพจน์เป็นโหนดที่มี 3 ช่อง: <b>coef</b> (สัมประสิทธิ์) | <b>exponent</b> (เลขชี้กำลัง) | <b>next</b> เรียงจากเลขชี้กำลังมากไปน้อย และเก็บเฉพาะพจน์ที่สัมประสิทธิ์ไม่เป็น 0</p>
+  <div class="fig">
+    <div class="small muted">f₁ = 2x¹² + 2x⁷ + 1</div>
+    <div class="ll"><span class="lbl">f1</span><div class="arrow"></div><div class="node"><span>2</span><span>12</span><span>•</span></div><div class="arrow"></div><div class="node"><span>2</span><span>7</span><span>•</span></div><div class="arrow"></div><div class="node"><span>1</span><span>0</span><span>Φ</span></div></div>
+    <div class="small muted">f₂ = 7x¹² − 3x⁹ + 10x⁵</div>
+    <div class="ll"><span class="lbl">f2</span><div class="arrow"></div><div class="node"><span>7</span><span>12</span><span>•</span></div><div class="arrow"></div><div class="node"><span>−3</span><span>9</span><span>•</span></div><div class="arrow"></div><div class="node"><span>10</span><span>5</span><span>Φ</span></div></div>
+    <figcaption>Φ คือ NULL / None (จบลิสต์)</figcaption>
+  </div>
+  <div class="codegrid">
+    <pre class="code" data-lang="c" data-label="สไลด์ 22: ภาษาซี">typedef struct poly_node *polyPtr;
+typedef struct poly_node {
+    // Each node contains 3 fields
+    int coef;        // the term's coefficients
+    int exponent;    // the term's power
+    polyPtr next;    // a pointer to the next term
+};
+polyPtr a, b, c;</pre>
+    <pre class="code" data-lang="py" data-label="สไลด์ 23: Python (แก้คอมเมนต์เป็น #)">class poly_node:
+    def __init__(self, coef_data=None, exp_data=None):
+        # Each node contains 3 fields
+        self.coef = coef_data         # the term's coefficients
+        self.exponent = exp_data      # the term's power
+        self.next = None              # a pointer to the next term
+
+class polyPtr:
+    def __init__(self):
+        self.head = None
+
+a = polyPtr()
+b = polyPtr()
+c = polyPtr()</pre>
+  </div>
+  <div class="warn">โค้ด Python ในสไลด์ 23 ใช้ <span class="k">//</span> เป็นคอมเมนต์ (แบบภาษา C) ใน Python <span class="k">//</span> คือการหารปัดเศษ จะเกิด syntax error ต้องใช้ <span class="k">#</span></div>
+  <div class="tip">ในภาษา C <span class="k">typedef struct poly_node *polyPtr;</span> ประกาศว่า <span class="k">polyPtr</span> คือ “ตัวชี้ไปยัง struct poly_node” จึงใช้เป็นชนิดของ next ได้ ส่วน Python ไม่ต้องประกาศชนิด ตัวแปรทุกตัวเป็น reference อยู่แล้ว</div>
+</section>
+
+<!-- ================= SLIDE 24-26 ================= -->
+<section class="slide" data-p="24-26" data-toc="บวกพหุนาม: CASE 1–3">
+  <h2>Polynomial ADT: Adding Operation (f3 = f1 + f2)</h2>
+  <p>ใช้ตัวชี้ <b>a</b> เดินบน f1 และ <b>b</b> เดินบน f2 พร้อมกัน (ทั้งสองเรียงเลขชี้กำลังจากมากไปน้อย) แล้วเทียบเลขชี้กำลังทีละคู่:</p>
+  <div class="grid3">
+    <div class="card"><h4>CASE 1: a.exp == b.exp</h4><p class="small">สร้างโหนดใหม่ c ที่มี exponent เดียวกัน และ coef = a.coef + b.coef ต่อท้าย f3 แล้วเลื่อน <b>ทั้ง a และ b</b></p></div>
+    <div class="card"><h4>CASE 2: a.exp &lt; b.exp</h4><p class="small">คัดลอกโหนดของ <b>b</b> ไปต่อท้าย f3 แล้วเลื่อน b</p></div>
+    <div class="card"><h4>CASE 3: a.exp &gt; b.exp</h4><p class="small">คัดลอกโหนดของ <b>a</b> ไปต่อท้าย f3 แล้วเลื่อน a</p></div>
+  </div>
+  <p>เมื่อลิสต์ใดหมดก่อน ให้คัดลอกโหนดที่เหลือของอีกลิสต์ต่อท้ายทั้งหมด ลองกด “ก้าวถัดไป” ดูทีละ CASE (ค่าเริ่มต้นตรงกับสไลด์):</p>
+  <div data-widget="poly"></div>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>ขั้น</th><th>a</th><th>b</th><th>กรณี</th><th>ต่อท้าย f3</th></tr>
+    <tr><td>1</td><td>2x¹²</td><td>7x¹²</td><td>CASE 1 (12 = 12)</td><td>9x¹²</td></tr>
+    <tr><td>2</td><td>2x⁷</td><td>−3x⁹</td><td>CASE 2 (7 &lt; 9)</td><td>−3x⁹</td></tr>
+    <tr><td>3</td><td>2x⁷</td><td>10x⁵</td><td>CASE 3 (7 &gt; 5)</td><td>2x⁷</td></tr>
+    <tr><td>4</td><td>1x⁰</td><td>10x⁵</td><td>CASE 2 (0 &lt; 5)</td><td>10x⁵</td></tr>
+    <tr><td>5</td><td>1x⁰</td><td>Φ</td><td>f2 หมด → คัดลอกที่เหลือ</td><td>1</td></tr>
+  </table></div>
+  <div class="eq">f3 = 9x¹² − 3x⁹ + 2x⁷ + 10x⁵ + 1</div>
+  <details class="answer"><summary>โค้ด Python ที่รันได้: poly_add</summary>
+    <pre class="code" data-lang="py">class polyPtr:
+    def __init__(self):
+        self.head = None
+        self.tail = None                  # เก็บท้ายไว้ให้ต่อท้ายได้ O(1)
+
+    def append(self, coef, exp):
+        node = poly_node(coef, exp)
+        if self.head is None:
+            self.head = self.tail = node
+        else:
+            self.tail.next = node
+            self.tail = node
+
+def poly_add(f1, f2):
+    f3 = polyPtr()
+    a, b = f1.head, f2.head
+    while a is not None and b is not None:
+        if a.exponent == b.exponent:          # CASE 1
+            s = a.coef + b.coef
+            if s != 0:                        # พจน์หักล้างกันหมดไม่ต้องเก็บ
+                f3.append(s, a.exponent)
+            a, b = a.next, b.next
+        elif a.exponent &lt; b.exponent:         # CASE 2
+            f3.append(b.coef, b.exponent)
+            b = b.next
+        else:                                 # CASE 3
+            f3.append(a.coef, a.exponent)
+            a = a.next
+    while a is not None:                      # คัดลอกที่เหลือ
+        f3.append(a.coef, a.exponent); a = a.next
+    while b is not None:
+        f3.append(b.coef, b.exponent); b = b.next
+    return f3</pre>
+    <p class="small">ถ้า f1 มี m พจน์และ f2 มี n พจน์ แต่ละรอบเลื่อน a หรือ b อย่างน้อยหนึ่งตัว จึงใช้เวลา <b>O(m + n)</b> (ทดสอบแล้วได้ 9x¹² − 3x⁹ + 2x⁷ + 10x⁵ + 1 ตรงกับสไลด์ 26)</p>
+  </details>
+  <div class="tip">ลองแก้ f2 ในตัวจำลองเป็น <span class="k">-2 12, 5 3</span> จะเห็นว่า CASE 1 ที่ผลรวมเป็น 0 (2 + (−2)) ไม่ถูกสร้างเป็นโหนด</div>
+</section>
+
+<!-- ================= SLIDE 27 ================= -->
+<section class="slide" data-p="27" data-toc="การประยุกต์ใช้ลิสต์">
+  <h2>List Application</h2>
+  <p>ลิสต์เป็นตัวเลือกที่ดีในการประยุกต์ใช้งาน:</p>
+  <div class="grid2">
+    <div class="card"><h4>1. MRU (Most Recently Used) list</h4><p class="small">linked list ของชื่อไฟล์ที่เพิ่งเปิด เปิดไฟล์ไหนก็ย้ายโหนดนั้นมาไว้หน้าสุด (ลบ + แทรกหัว O(1) ใน doubly linked list)</p></div>
+    <div class="card"><h4>2. ปุ่ม BACK ของ Browser</h4><p class="small">linked list ของ URL ที่เคยเข้า เดินถอยหลัง/ไปข้างหน้าด้วย prev / next</p></div>
+    <div class="card"><h4>3. Undo ใน Photoshop หรือ Word</h4><p class="small">linked list ของ state ที่ผ่านมา (redo คือเดินกลับไปข้างหน้า)</p></div>
+    <div class="card"><h4>4. สำรับไพ่ (deck of cards) ในเกม</h4><p class="small">แทรก/ดึงไพ่จากตำแหน่งใดก็ได้ สับไพ่ด้วยการย้ายโหนด</p></div>
+  </div>
+  <div data-widget="history"></div>
+</section>
+
+<!-- ================= EXTRA ================= -->
+<section class="slide" data-label="เสริม" data-toc="โค้ด ListDLL ฉบับเต็ม">
+  <h2>โค้ดฉบับเต็มที่รันได้: Doubly Linked List</h2>
+  <p>รวมเฉลยทั้งหมด (สไลด์ 4–12) และแก้จุดผิดของสไลด์แล้ว ทดสอบรันจริงได้ผลตามคอมเมนต์:</p>
+  <pre class="code" data-lang="py" data-label="list_dll.py">class ListDLL:
+    class NodeDLL:
+        def __init__(self, data=None):
+            self.item = data
+            self.prev = None
+            self.next = None
+
+    def __init__(self):
+        self.header = self.NodeDLL(None)
+        self.trailer = self.NodeDLL(None)
+        self.header.next = self.trailer
+        self.trailer.prev = self.header
+        self.N = 0
+
+    def isEmpty(self):
+        return self.header.next == self.trailer
+
+    def insertBefore(self, cur, newItem):      # สไลด์ 6-7
+        newNode = self.NodeDLL(newItem)
+        newNode.next = cur
+        newNode.prev = cur.prev
+        cur.prev.next = newNode
+        cur.prev = newNode
+        self.N += 1
+
+    def insert(self, pos, newItem):
+        if pos &lt; 1 or pos > self.N + 1:
+            return False
+        cur = self.header
+        for i in range(pos):
+            cur = cur.next
+        self.insertBefore(cur, newItem)
+        return True
+
+    def insertFirst(self, newItem):            # สไลด์ 8
+        self.insertBefore(self.header.next, newItem)
+
+    def insertLast(self, newItem):
+        self.insertBefore(self.trailer, newItem)
+
+    def unlink(self, cur):
+        cur.prev.next = cur.next
+        cur.next.prev = cur.prev
+        self.N -= 1
+        return cur.item
+
+    def remove(self, pos):                     # สไลด์ 10
+        if pos &lt; 1 or pos > self.N:
+            return False
+        cur = self.header
+        for i in range(pos):
+            cur = cur.next
+        self.unlink(cur)
+        return True
+
+    def removeFirst(self):                     # สไลด์ 12
+        return None if self.isEmpty() else self.unlink(self.header.next)
+
+    def removeLast(self):
+        return None if self.isEmpty() else self.unlink(self.trailer.prev)
+
+    def display(self):                         # สไลด์ 11
+        cur = self.header.next
+        while cur != self.trailer:
+            print(cur.item, end=' ')
+            cur = cur.next
+        print()
+
+
+L = ListDLL()
+for p, v in [(1, 'B'), (2, 'C'), (3, 'X'), (3, 'D')]:
+    L.insert(p, v)
+L.display()                        # B C D X
+L.insertFirst('A'); L.insertLast('Z')
+L.display()                        # A B C D X Z
+L.remove(3); L.display()           # A B D X Z
+print(L.removeFirst(), L.removeLast())   # A Z
+L.display()                        # B D X</pre>
+</section>
+
+<section class="slide" data-label="ทบทวน" data-toc="คำศัพท์และสรุปเปรียบเทียบ">
+  <h2>คำศัพท์สำคัญและตารางเปรียบเทียบ</h2>
+  <div class="glossary">
+    <div><b>Doubly linked list</b>โหนดมีทั้ง prev และ next</div>
+    <div><b>Sentinel / dummy node</b>โหนดพิเศษที่ไม่เก็บข้อมูล (header, trailer)</div>
+    <div><b>header</b>โหนด dummy ก่อนโหนดแรก</div>
+    <div><b>trailer</b>โหนด dummy หลังโหนดสุดท้าย</div>
+    <div><b>Multi-list</b>โหนดมีหลาย next pointer สร้างหลายลำดับ</div>
+    <div><b>Sparse polynomial</b>พหุนามที่มีพจน์น้อยแต่เลขชี้กำลังสูง</div>
+    <div><b>coef / exponent</b>สัมประสิทธิ์ / เลขชี้กำลัง</div>
+    <div><b>MRU list</b>รายการที่ใช้ล่าสุดอยู่หน้าสุด</div>
+  </div>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>Operation</th><th class="c">Singly (head)</th><th class="c">Doubly (header + trailer)</th></tr>
+    <tr><td>insert/remove หัว</td><td class="c good">O(1)</td><td class="c good">O(1)</td></tr>
+    <tr><td>insert ท้าย</td><td class="c bad">O(n)</td><td class="c good">O(1)</td></tr>
+    <tr><td>remove ท้าย</td><td class="c bad">O(n)</td><td class="c good">O(1)</td></tr>
+    <tr><td>ลบโหนดที่มีตัวชี้อยู่แล้ว</td><td class="c bad">O(n) (หา prev)</td><td class="c good">O(1)</td></tr>
+    <tr><td>เดินถอยหลัง</td><td class="c bad">ทำไม่ได้</td><td class="c good">ได้</td></tr>
+    <tr><td>หน่วยความจำต่อโหนด</td><td class="c good">1 pointer</td><td class="c">2 pointers</td></tr>
+  </table></div>
+</section>
+
+<section class="slide" data-label="แบบทดสอบ" data-toc="แบบทดสอบท้ายบท">
+  <h2>แบบทดสอบท้ายบท (กดเลือกคำตอบ)</h2>
+  <div class="quiz">
+    <div class="q" data-ans="1"><p>1) ใน doubly linked list ที่มี header/trailer ลิสต์ว่างตรวจได้อย่างไร?</p><div class="opts"><button>header == None</button><button>header.next == trailer</button><button>trailer.next == header</button></div><div class="why">ลิสต์ว่างมีแค่ header ⇄ trailer ชี้หากัน</div></div>
+    <div class="q" data-ans="2"><p>2) การแทรกโหนดใหม่หน้า cur ใน doubly linked list ต้องเปลี่ยน pointer กี่ตัว?</p><div class="opts"><button>1</button><button>2</button><button>4</button><button>6</button></div><div class="why">newNode.next, newNode.prev, cur.prev.next และ cur.prev</div></div>
+    <div class="q" data-ans="0"><p>3) ถ้าต้องการลบโหนด cur (มีตัวชี้อยู่แล้ว) ใน doubly linked list ใช้เวลาเท่าใด?</p><div class="opts"><button>O(1)</button><button>O(log n)</button><button>O(n)</button></div><div class="why">cur.prev.next = cur.next และ cur.next.prev = cur.prev ไม่ต้องเดินหา</div></div>
+    <div class="q" data-ans="2"><p>4) บวก f1 = 3x⁵ + 2x กับ f2 = 4x⁵ − 2x + 7 ได้ผลเท่าใด?</p><div class="opts"><button>7x⁵ + 0x + 7</button><button>7x⁵ + 4x + 7</button><button>7x⁵ + 7</button></div><div class="why">x⁵: 3 + 4 = 7, x¹: 2 + (−2) = 0 ไม่ต้องเก็บโหนด, ค่าคงที่ 7 คัดลอกมาจาก f2</div></div>
+    <div class="q" data-ans="1"><p>5) ข้อใดเป็นตัวอย่างของ multi-list?</p><div class="opts"><button>ลิสต์ที่มีทั้ง header และ trailer</button><button>โหนดข้อมูลนักศึกษาที่มีตัวชี้เรียงตามรหัส และอีกตัวชี้เรียงตามคะแนน</button><button>Python list ซ้อน list</button></div><div class="why">multi-list มีหลายลำดับ (key sequences) ในโครงสร้างเดียว</div></div>
+    <div class="q" data-ans="3"><p>6) ในสไลด์ 4 บรรทัด <span class="k">self.prev = data</span> ผิดอย่างไร?</p><div class="opts"><button>ควรเป็น self.next = data</button><button>ควรใช้ == แทน =</button><button>ไม่ผิด</button><button>ควรเป็น self.item = data เพราะบรรทัดถัดไปเขียนทับ prev ทำให้ข้อมูลหาย</button></div><div class="why">โหนดต้องมี item เก็บข้อมูล ส่วน prev เริ่มต้นเป็น None</div></div>
+  </div>
+</section>
+
+<section class="slide" data-label="อ้างอิง" data-toc="อ้างอิง">
+  <h2>อ้างอิง</h2>
+  <ol class="reflist">
+    <li>เอกสารประกอบการสอน CS252 บทที่ 3 “Linear lists Part II: Doubly Linked Lists and Multi-lists” (<a href="../252Ch3List_2.pdf" target="_blank">252Ch3List_2.pdf</a>) สไลด์ 1–27</li>
+    <li>M. T. Goodrich, R. Tamassia, M. H. Goldwasser, <i>Data Structures and Algorithms in Python</i>, Wiley, 2013, บทที่ 7.3 Doubly Linked Lists (header/trailer sentinels, insert between, delete node)</li>
+    <li>E. Horowitz, S. Sahni, S. Anderson-Freed, <i>Fundamentals of Data Structures in C</i>, 2nd ed., Silicon Press, 2008, บทที่ 4 Linked Lists: Polynomials (typedef struct poly_node, padd)</li>
+    <li>M. A. Weiss, <i>Data Structures and Algorithm Analysis in C</i>, 2nd ed., บทที่ 3.2 The List ADT: Polynomial ADT, Multilists</li>
+    <li>Python Documentation, <span class="k">collections.deque</span>: <a href="https://docs.python.org/3/library/collections.html#collections.deque" target="_blank" rel="noopener">docs.python.org/3/library/collections.html</a></li>
+    <li>VisuAlgo, Doubly Linked List: <a href="https://visualgo.net/en/list" target="_blank" rel="noopener">visualgo.net/en/list</a> (เลือกแท็บ DLL)</li>
+  </ol>
+</section>
+
+</div></main></div>
+<script src="assets/common.js"></script>
+<script src="assets/w-core.js"></script>
+<script src="assets/w-lists.js"></script>
+</body>
+</html>

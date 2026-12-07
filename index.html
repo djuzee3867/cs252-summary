@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>สรุปบทเรียน CS252 โครงสร้างข้อมูลและการวิเคราะห์</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .road{width:100%;max-width:860px;display:block;margin:0 auto}
+  .road .flowline{stroke-dasharray:6 6;animation:dash 1.2s linear infinite}
+  @keyframes dash{to{stroke-dashoffset:-12}}
+  .road .nd rect{transition:transform .2s}
+  .road a:hover rect{stroke-width:3}
+  .feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:14px 0 6px}
+  .feat div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px}
+  .feat b{display:block;font-size:15px;margin-bottom:2px}
+</style>
+</head>
+<body class="c1">
+<main><div class="wrap" style="max-width:1040px">
+
+<div class="hero">
+  <svg class="deco" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="6"><rect x="10" y="20" width="40" height="40" rx="6"/><rect x="80" y="20" width="40" height="40" rx="6"/><rect x="150" y="20" width="40" height="40" rx="6"/><path d="M50 40h30M120 40h30"/><circle cx="100" cy="130" r="20"/><circle cx="50" cy="180" r="14"/><circle cx="150" cy="180" r="14"/><path d="M88 146l-28 24M112 146l28 24"/></svg>
+  <div class="kicker">CS252 · 204252 · สรุปบทเรียนแบบละเอียด</div>
+  <h1>โครงสร้างข้อมูลและการวิเคราะห์<br><span style="font-size:.7em;opacity:.9">Data Structures and Analysis</span></h1>
+  <p>สรุปจากสไลด์ทั้ง 8 ไฟล์ (200 หน้า) เรียงตามหน้าสไลด์ อธิบายแบบคนเพิ่งเริ่มเรียนอ่านเข้าใจ มีแผนภาพ ตัวจำลองแบบกดเล่นได้ เฉลยแบบฝึกหัด และ<span class="only-local">ลิงก์กลับไปหน้าสไลด์ต้นฉบับ</span><span class="only-web">เลขหน้าสไลด์ต้นฉบับกำกับ</span>ทุกหัวข้อ</p>
+  <div class="meta"><span>📚 8 บท</span><span>🖼️ 200 สไลด์</span><span>▶ ตัวจำลอง 25+ ตัว</span><span>✏️ เฉลยแบบฝึกหัด</span></div>
+</div>
+
+<h2>วิธีใช้สรุปนี้</h2>
+<div class="feat">
+  <div><b>🏷️ เรียงตามสไลด์</b>ทุกกล่องมีป้าย “สไลด์ X” บอกว่าสรุปมาจากหน้าไหน และสารบัญด้านซ้ายก็เรียงตามเลขหน้า</div>
+  <div class="only-local"><b>📄 อ้างอิงต้นฉบับ</b>กดปุ่ม “PDF หน้า X” เพื่อเปิดไฟล์สไลด์จริงที่หน้านั้น หรือกด “ดูภาพสไลด์ต้นฉบับ” ใต้แต่ละกล่อง</div>
+  <div class="only-web"><b>📄 อ้างอิงต้นฉบับ</b>ป้าย “สไลด์ X” คือเลขหน้าในไฟล์สไลด์ของรายวิชา — เปิดไฟล์ PDF ที่ได้จากผู้สอนไว้ข้างๆ แล้วอ่านคู่กันได้เลย</div>
+  <div><b>▶ ตัวจำลอง</b>กล่องที่มีหัวสีคือของเล่นได้ — ติ๊ก “ทีละขั้น” เพื่อดูการทำงานช้าๆ ทีละบรรทัด</div>
+  <div><b>💡⚠️🐞 กล่องสี</b>💡 เข้าใจง่ายๆ · 📌 ต้องจำ · ⚠️ ข้อควรระวัง · 🐞 จุดที่โค้ดในสไลด์พิมพ์ผิด/ไม่ครบ</div>
+  <div><b>✏️ เฉลย</b>แบบฝึกหัดที่สไลด์เว้นช่องว่างไว้ มีเฉลยแบบกดเปิดดู — ลองคิดเองก่อนแล้วค่อยเปิด</div>
+  <div><b>🌓 โหมดมืด</b>ปุ่มมุมขวาบน · พิมพ์ (Ctrl+P) ได้โดยซ่อนเมนูให้อัตโนมัติ</div>
+</div>
+
+<h2 style="margin-top:34px">บทเรียนทั้งหมด</h2>
+<div class="chgrid">
+  <a class="chcard" href="ch1.html" style="--cc:#4f46e5"><span class="no">บทที่ 1 · 22 สไลด์</span><h3>Problem Solving &amp; Concept of Abstraction</h3><p>อัลกอริทึม · โปรแกรม · data type · ADT · data structure · ADT List / Stack · หน่วยความจำ stack/heap</p><div class="tags"><span class="pill">ADT</span><span class="pill">Abstraction</span></div></a>
+  <a class="chcard" href="ch2.html" style="--cc:#0d9488"><span class="no">บทที่ 2 · 33 สไลด์</span><h3>Analysis of Algorithms</h3><p>Time/space complexity · best/average/worst case · นับ primitive operations · Big-O · วิเคราะห์ loop, nested loop, if-else · prefix averages</p><div class="tags"><span class="pill">Big-O</span><span class="pill">T(n)</span></div></a>
+  <a class="chcard" href="ch3-1.html" style="--cc:#2563eb"><span class="no">บทที่ 3 ตอน 1 · 33 สไลด์</span><h3>Linear Lists (Part I)</h3><p>List ADT · sorted/unsorted · array-based list (insert/remove/shift/resize) · singly linked list · circularly linked list</p><div class="tags"><span class="pill">Array list</span><span class="pill">Linked list</span></div></a>
+  <a class="chcard" href="ch3-2.html" style="--cc:#0284c7"><span class="no">บทที่ 3 ตอน 2 · 27 สไลด์</span><h3>Doubly Linked Lists &amp; Multi-lists</h3><p>header/trailer (sentinel) · insert/remove 4 pointer · Python list · multi-lists · Polynomial ADT และการบวกพหุนาม</p><div class="tags"><span class="pill">DLL</span><span class="pill">Polynomial</span></div></a>
+  <a class="chcard" href="ch4.html" style="--cc:#ea580c"><span class="no">บทที่ 4 · 22 สไลด์</span><h3>Stacks</h3><p>LIFO · array-based / pointer-based stack · performance · computing spans (O(n²) → O(n)) · growable array (incremental vs doubling)</p><div class="tags"><span class="pill">LIFO</span><span class="pill">Spans</span></div></a>
+  <a class="chcard" href="ch5.html" style="--cc:#7c3aed"><span class="no">บทที่ 5 · 24 สไลด์</span><h3>Queues</h3><p>FIFO · circular array (f, r, mod N) · ปัญหาเต็ม/ว่าง · ตัวนับ count · growable queue · circular linked queue · การประยุกต์ใช้</p><div class="tags"><span class="pill">FIFO</span><span class="pill">Circular array</span></div></a>
+  <a class="chcard" href="ch8-1.html" style="--cc:#db2777"><span class="no">บทที่ 8 ตอน 1 · 24 สไลด์</span><h3>Maps, Dictionaries &amp; Hashing (Part I)</h3><p>Map ADT · Dictionary ADT · direct address table · log file · hash function · collision · separate chaining</p><div class="tags"><span class="pill">Map</span><span class="pill">Chaining</span></div></a>
+  <a class="chcard" href="ch8-2.html" style="--cc:#e11d48"><span class="no">บทที่ 8 ตอน 2 · 15 สไลด์</span><h3>Hashing (Part II): Open Addressing</h3><p>Linear probing · AVAILABLE · double hashing · hash code + compression map · load factor · เฉลยแบบฝึกหัด N = 11</p><div class="tags"><span class="pill">Probing</span><span class="pill">Load factor</span></div></a>
+</div>
+
+<h2>แผนที่ความสัมพันธ์ของเนื้อหา</h2>
+<p>ทุกบทต่อยอดกันเป็นลำดับ: เริ่มจาก “คิดแบบนามธรรม (ADT)” → “วัดว่าดีแค่ไหน (Big-O)” → แล้วไล่ดูโครงสร้างข้อมูลแต่ละแบบ ซึ่งล้วนเป็น ADT ที่ implement ได้หลายวิธี และวัดประสิทธิภาพด้วย Big-O เสมอ</p>
+<div class="fig plain">
+<svg class="road" viewBox="0 0 860 300" font-family="var(--font)">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--muted)"/></marker></defs>
+  <g stroke="var(--muted)" stroke-width="2" fill="none" marker-end="url(#ar)">
+    <path class="flowline" d="M170 60 H232"/><path class="flowline" d="M400 60 H462"/>
+    <path class="flowline" d="M540 85 V140 H280 V168"/><path class="flowline" d="M540 140 H560 V168"/><path class="flowline" d="M540 140 H700 V168"/>
+    <path class="flowline" d="M280 222 V258 H430"/><path class="flowline" d="M560 222 V250"/><path class="flowline" d="M700 222 V240"/>
+  </g>
+  <a href="ch1.html"><g class="nd"><rect x="10" y="30" width="160" height="58" rx="12" fill="#eef0ff" stroke="#4f46e5" stroke-width="2"/><text x="90" y="56" text-anchor="middle" font-size="14" font-weight="700" fill="#3730a3">บท 1 · ADT</text><text x="90" y="76" text-anchor="middle" font-size="12" fill="#3730a3">คิดแบบนามธรรม</text></g></a>
+  <a href="ch2.html"><g class="nd"><rect x="240" y="30" width="160" height="58" rx="12" fill="#e3f6f3" stroke="#0d9488" stroke-width="2"/><text x="320" y="56" text-anchor="middle" font-size="14" font-weight="700" fill="#0b6b62">บท 2 · Big-O</text><text x="320" y="76" text-anchor="middle" font-size="12" fill="#0b6b62">วัดประสิทธิภาพ</text></g></a>
+  <a href="ch3-1.html"><g class="nd"><rect x="470" y="30" width="150" height="58" rx="12" fill="#e7efff" stroke="#2563eb" stroke-width="2"/><text x="545" y="56" text-anchor="middle" font-size="14" font-weight="700" fill="#1d4ed8">บท 3 · List</text><text x="545" y="76" text-anchor="middle" font-size="12" fill="#1d4ed8">array / linked</text></g></a>
+  <a href="ch3-2.html"><g class="nd"><rect x="200" y="170" width="160" height="52" rx="12" fill="#e3f3fc" stroke="#0284c7" stroke-width="2"/><text x="280" y="194" text-anchor="middle" font-size="13" font-weight="700" fill="#0369a1">บท 3.2 · DLL / Poly</text><text x="280" y="212" text-anchor="middle" font-size="12" fill="#0369a1">ลิงก์สองทาง</text></g></a>
+  <a href="ch4.html"><g class="nd"><rect x="490" y="170" width="140" height="52" rx="12" fill="#fff0e6" stroke="#ea580c" stroke-width="2"/><text x="560" y="194" text-anchor="middle" font-size="13" font-weight="700" fill="#c2410c">บท 4 · Stack</text><text x="560" y="212" text-anchor="middle" font-size="12" fill="#c2410c">LIFO</text></g></a>
+  <a href="ch5.html"><g class="nd"><rect x="640" y="170" width="130" height="52" rx="12" fill="#f1eaff" stroke="#7c3aed" stroke-width="2"/><text x="705" y="194" text-anchor="middle" font-size="13" font-weight="700" fill="#6d28d9">บท 5 · Queue</text><text x="705" y="212" text-anchor="middle" font-size="12" fill="#6d28d9">FIFO</text></g></a>
+  <a href="ch8-1.html"><g class="nd"><rect x="440" y="240" width="240" height="52" rx="12" fill="#fde7f2" stroke="#db2777" stroke-width="2"/><text x="560" y="264" text-anchor="middle" font-size="13" font-weight="700" fill="#be185d">บท 8 · Map / Dictionary / Hashing</text><text x="560" y="282" text-anchor="middle" font-size="12" fill="#be185d">ค้นหาด้วยคีย์ใน O(1)</text></g></a>
+  <text x="560" y="132" font-size="11" fill="var(--muted)">Stack/Queue = List ที่จำกัดตำแหน่งเข้า-ออก</text>
+  <text x="100" y="250" font-size="11" fill="var(--muted)">Map แบบ list / log file</text>
+</svg>
+</div>
+
+<h2>ตารางสรุป Big-O รวมทุกบท (Cheat sheet)</h2>
+<p class="small muted">n = จำนวนข้อมูล · N = ขนาดตาราง/อาร์เรย์ · ค่าในตารางคือกรณีแย่สุด (worst case) ยกเว้นที่ระบุว่า “เฉลี่ย” · กดชื่อบทเพื่อไปอ่านรายละเอียด</p>
+<div class="tblwrap"><table class="tbl">
+  <tr><th>โครงสร้างข้อมูล</th><th class="c">เข้าถึงตำแหน่ง i</th><th class="c">ค้นหาค่า</th><th class="c">แทรก</th><th class="c">ลบ</th><th>หมายเหตุ</th></tr>
+  <tr><td><a href="ch3-1.html#s8">Array-based list</a></td><td class="c good">O(1)</td><td class="c">O(n)</td><td class="c">O(n) <span class="small muted">(shift)</span></td><td class="c">O(n) <span class="small muted">(shift)</span></td><td class="small">แทรก/ลบท้ายสุด O(1) · เต็มแล้วต้อง resize</td></tr>
+  <tr><td><a href="ch3-1.html#s17">Singly linked list</a></td><td class="c">O(n)</td><td class="c">O(n)</td><td class="c">O(1)* </td><td class="c">O(1)*</td><td class="small">* เมื่อมีตัวชี้ไปยังจุดนั้นแล้ว ถ้าต้องไล่หาตำแหน่งก่อน = O(n)</td></tr>
+  <tr><td><a href="ch3-2.html#s2">Doubly linked list</a></td><td class="c">O(n)</td><td class="c">O(n)</td><td class="c">O(1)*</td><td class="c">O(1)*</td><td class="small">เดินได้ 2 ทิศ · แทรกเปลี่ยน 4 pointer ลบเปลี่ยน 2</td></tr>
+  <tr><td><a href="ch4.html#s16">Stack</a> (push / pop / top)</td><td class="c">–</td><td class="c">–</td><td class="c good">O(1)</td><td class="c good">O(1)</td><td class="small">Growable แบบ doubling: push เฉลี่ย O(1) (amortized)</td></tr>
+  <tr><td><a href="ch5.html#s5">Queue</a> (enqueue / dequeue)</td><td class="c">–</td><td class="c">–</td><td class="c good">O(1)</td><td class="c good">O(1)</td><td class="small">ใช้ circular array หรือ circular linked list</td></tr>
+  <tr><td><a href="ch8-1.html#s13">Map: Log file (unsorted)</a></td><td class="c">–</td><td class="c">O(n)</td><td class="c good">O(1)</td><td class="c">O(n)</td><td class="small">เหมาะกับงานที่ insert บ่อย ค้นหาน้อย</td></tr>
+  <tr><td><a href="ch8-1.html#s5">Direct address table</a></td><td class="c">–</td><td class="c good">O(1)</td><td class="c good">O(1)</td><td class="c good">O(1)</td><td class="small">ใช้พื้นที่ O(N) ตามช่วงคีย์ · Map เท่านั้น</td></tr>
+  <tr><td><a href="ch8-2.html#s13">Hash table</a></td><td class="c">–</td><td class="c">O(1) เฉลี่ย</td><td class="c">O(1) เฉลี่ย</td><td class="c">O(1) เฉลี่ย</td><td class="small">แย่สุด O(n) เมื่อชนกันหมด · ขึ้นกับ load factor α = n/N</td></tr>
+</table></div>
+
+<h2>เคล็ดลับการอ่าน</h2>
+<ol>
+  <li>อ่านบท 1–2 ให้แน่นก่อน เพราะทุกบทหลังจากนี้จะถามเสมอว่า “ADT นี้มี operation อะไร” และ “แต่ละ operation ใช้เวลากี่ O”</li>
+  <li>เวลาอ่านเรื่อง linked list ให้วาดกล่องกับลูกศรตามไปด้วยทุกครั้ง ตัวจำลองในหน้าบทเรียนช่วยให้เห็นว่า pointer เปลี่ยน “ตามลำดับ” อย่างไร</li>
+  <li>เขียนโค้ด Python ตามตัวอย่างจริงๆ (มีปุ่มคัดลอกที่มุมกล่องโค้ด) แล้วลองรันกับข้อมูลของตัวเอง</li>
+  <li>ทำแบบฝึกหัดในกล่อง ✏️ ก่อนเปิดเฉลยเสมอ</li>
+</ol>
+
+<h2>แหล่งอ้างอิงหลัก</h2>
+<ol class="reflist">
+  <li>เอกสารประกอบการสอน CS252 (204252) โครงสร้างข้อมูลและการวิเคราะห์ — ไฟล์ <span class="k">252Ch1Problemsolving.pdf</span>, <span class="k">252Ch2Analysis (1).pdf</span>, <span class="k">252Ch3List_1.pdf</span>, <span class="k">252Ch3List_2.pdf</span>, <span class="k">252Ch4Stacks_2.pdf</span>, <span class="k">252Ch5Oueue_1and2.pdf</span>, <span class="k">252Ch8Hashing_1.pdf</span>, <span class="k">252Ch8Hashing_2.pdf</span> (ทุกหัวข้อในสรุปนี้มีลิงก์ไปยังหน้าสไลด์ที่เกี่ยวข้อง)</li>
+  <li>M. T. Goodrich, R. Tamassia, M. H. Goldwasser, <i>Data Structures and Algorithms in Python</i>, Wiley, 2013. (ตัวอย่าง prefix averages, computing spans, growable array, linear probing/AVAILABLE ในสไลด์มาจากแนวทางของตำราชุดนี้)</li>
+  <li>F. M. Carrano, T. Henry, <i>Data Abstraction &amp; Problem Solving with C++: Walls and Mirrors</i>, Pearson. (แนวคิด ADT, array-based vs pointer-based implementation, position-oriented ADTs)</li>
+  <li>R. F. Gilberg, B. A. Forouzan, <i>Data Structures: A Pseudocode Approach with C</i>, 2nd ed., Thomson. (ภาพ Abstract Data Type Model ในบทที่ 1 สไลด์ 9)</li>
+  <li>T. H. Cormen, C. E. Leiserson, R. L. Rivest, C. Stein, <i>Introduction to Algorithms</i>, 4th ed., MIT Press, 2022. (Big-O, hashing, open addressing — แบบฝึกหัด N = 11 ในบท 8.2 ตรงกับ Exercise 11.4-1)</li>
+  <li>B. N. Miller, D. L. Ranum, <i>Problem Solving with Algorithms and Data Structures using Python</i> — อ่านฟรีออนไลน์: <a href="https://runestone.academy/ns/books/published/pythonds/index.html" target="_blank" rel="noopener">runestone.academy/…/pythonds</a></li>
+  <li>VisuAlgo — ภาพเคลื่อนไหวโครงสร้างข้อมูล: <a href="https://visualgo.net/en/list" target="_blank" rel="noopener">Linked list / Stack / Queue</a>, <a href="https://visualgo.net/en/hashtable" target="_blank" rel="noopener">Hash table</a></li>
+  <li>Python Wiki, “TimeComplexity” (ความซับซ้อนของ list/dict ใน Python): <a href="https://wiki.python.org/moin/TimeComplexity" target="_blank" rel="noopener">wiki.python.org/moin/TimeComplexity</a></li>
+</ol>
+
+</div></main>
+<script src="assets/common.js"></script>
+</body>
+</html>

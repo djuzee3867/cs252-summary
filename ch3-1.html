@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 3 Linear Lists (Part I) — สรุป CS252</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="c3" data-ch="ch3-1">
+<div class="layout">
+<aside class="sidebar"><h4>สารบัญตามสไลด์</h4><ul class="toc"></ul></aside>
+<main><div class="wrap">
+
+<div class="hero">
+  <svg class="deco" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="6"><rect x="15" y="80" width="40" height="40" rx="6"/><rect x="80" y="80" width="40" height="40" rx="6"/><rect x="145" y="80" width="40" height="40" rx="6"/><path d="M55 100h25M120 100h25"/></svg>
+  <div class="kicker">บทที่ 3 ส่วนที่ 1 · ไฟล์ 252Ch3List_1.pdf · 33 สไลด์</div>
+  <h1>Linear Lists (Part I)</h1>
+  <p>List คือการเก็บข้อมูลเรียงกันเป็นแถว บทนี้นิยาม ADT List แล้ว implement สองแบบ: <b>Array-based</b> (เลื่อนข้อมูลในอาร์เรย์) และ <b>Pointer-based / Linked list</b> (เปลี่ยนตัวชี้) พร้อม <b>Circularly linked list</b> ทั้งหมดเขียนด้วย Python</p>
+  <div class="meta"><span>⏱ อ่านประมาณ 70 นาที</span><span>▶ ตัวจำลอง 5 ตัว</span><span>✏️ เฉลยแบบฝึกหัดทุกข้อในสไลด์</span></div>
+</div>
+<div class="learn">
+  <div><b>อธิบาย</b> ADT List: position, head, tail และ operation หลัก</div>
+  <div><b>เขียน</b> insert / remove / retrieve ของ array-based list และนับจำนวนการเลื่อนข้อมูล</div>
+  <div><b>เปลี่ยน pointer</b> ของ linked list ได้ถูกต้องในทุกกรณี (หัว กลาง ท้าย ลิสต์ว่าง)</div>
+  <div><b>เปรียบเทียบ</b> array กับ linked list และเข้าใจ circular linked list</div>
+</div>
+
+<!-- ================= SLIDE 1 ================= -->
+<section class="slide" data-p="1" data-toc="หน้าปก: Linear lists">
+  <h2>หน้าปก: Linear Lists (Part I)</h2>
+  <p>บทที่ 3 ว่าด้วย <span class="term">Linear list (ลิสต์เชิงเส้น)</span> คือโครงสร้างที่ข้อมูลเรียงต่อกันเป็นแถวเดียว ข้อมูลแต่ละตัว (ยกเว้นตัวแรกและตัวสุดท้าย) มีตัวก่อนหน้าหนึ่งตัวและตัวถัดไปหนึ่งตัว</p>
+  <div class="analogy"><b class="t">ตัวอย่างในชีวิตจริง</b>รายการเพลงใน playlist, รายชื่อนักศึกษาในใบเช็กชื่อ, คิวรายการที่ต้องทำ ทุกอย่างมี “ลำดับที่ 1, 2, 3, …” และเราอยากแทรก ลบ หรือหยิบตัวที่ตำแหน่งใดก็ได้</div>
+  <p>ในบทที่ 1 เรารู้จัก ADT List แล้ว บทนี้จะลงมือ <b>implement</b> จริงด้วย Python</p>
+</section>
+
+<!-- ================= SLIDE 2 ================= -->
+<section class="slide" data-p="2" data-toc="หัวข้อในบทนี้">
+  <h2>หัวข้อในบทนี้ (Outlines)</h2>
+  <div class="grid2">
+    <div class="card"><h4>① List abstract data type</h4><p class="small">นิยามและ operation ของลิสต์ (สไลด์ 3–5)</p></div>
+    <div class="card"><h4>② Sorted and unsorted list</h4><p class="small">ลิสต์ที่เรียงตาม key กับที่ไม่เรียง (สไลด์ 6–7)</p></div>
+    <div class="card"><h4>③ Array-based และ Pointer-based</h4><p class="small">implement สองแบบ (สไลด์ 8–27)</p></div>
+    <div class="card"><h4>④ Circularly Linked Lists</h4><p class="small">โหนดสุดท้ายชี้กลับไปโหนดแรก (สไลด์ 28–33)</p></div>
+  </div>
+</section>
+
+<!-- ================= SLIDE 3 ================= -->
+<section class="slide" data-p="3" data-toc="List ADT: นิยาม">
+  <h2>List Abstract Data Type</h2>
+  <p>List คือ <b>ลำดับของข้อมูลตั้งแต่ 0 ตัวขึ้นไป</b>: A<sub>1</sub>, A<sub>2</sub>, A<sub>3</sub>, …, A<sub>N</sub></p>
+  <div class="fig plain">
+    <div class="cells pad" style="display:flex;justify-content:center">
+      <div class="cell acc">A₁<span class="tag">Head</span><span class="ix">ตำแหน่ง 1</span></div><div class="cell">A₂<span class="ix">2</span></div><div class="cell">A₃<span class="ix">3</span></div><div class="cell empty">…</div><div class="cell hl">Aᵢ<span class="ix">i</span></div><div class="cell empty">…</div><div class="cell acc">A<sub>N</sub><span class="tag">Tail</span><span class="ix">N</span></div>
+    </div>
+  </div>
+  <ul>
+    <li>ข้อมูลแต่ละตัวอ้างถึงได้ด้วย <b>ตำแหน่ง (position)</b> และเรียงกันแบบเชิงเส้น (linearly ordered)
+      <ul><li>A<sub>i</sub> <b>precedes</b> (มาก่อน) A<sub>i+1</sub></li><li>A<sub>i</sub> <b>follows</b> (ตามหลัง) A<sub>i−1</sub></li></ul></li>
+    <li><b>Head</b> (หรือ front) ไม่มี predecessor (ตัวก่อนหน้า)</li>
+    <li><b>Tail</b> (หรือ end) ไม่มี successor (ตัวถัดไป)</li>
+    <li>สามารถ insert และ remove ที่ตำแหน่ง “ตรงกลาง” ได้ (ต่างจาก stack/queue ในบทต่อไปที่ทำได้แค่ปลาย)</li>
+  </ul>
+  <div class="grid3">
+    <div class="card"><p class="small"><b>N</b> = ความยาวของลิสต์ (length)</p></div>
+    <div class="card"><p class="small">ถ้า <b>N = 0</b> → empty list (ลิสต์ว่าง)</p></div>
+    <div class="card"><p class="small"><b>A<sub>1</sub></b> ตัวแรก, <b>A<sub>N</sub></b> ตัวสุดท้าย, <b>A<sub>i</sub></b> ตัวที่ตำแหน่ง i</p></div>
+  </div>
+  <div class="warn">ในวิชานี้ <b>ตำแหน่ง (position) เริ่มที่ 1</b> แต่ index ของ list/array ใน Python เริ่มที่ 0 จึงต้องแปลง <span class="k">index = pos − 1</span> เสมอ โค้ดในสไลด์ถัดๆ ไปจึงมี <span class="k">pos-1</span> อยู่หลายที่</div>
+</section>
+
+<!-- ================= SLIDE 4 ================= -->
+<section class="slide" data-p="4" data-toc="ADT List Operations">
+  <h2>ADT List Operations</h2>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>Operation</th><th>ความหมาย</th></tr>
+    <tr><td class="code">displayList</td><td>แสดงข้อมูลทั้งหมดในลิสต์</td></tr>
+    <tr><td class="code">createList</td><td>สร้างลิสต์ว่าง</td></tr>
+    <tr><td class="code">getSize()</td><td>คืนจำนวนข้อมูลในลิสต์</td></tr>
+    <tr><td class="code">find(x)</td><td>หาว่า x อยู่ <b>ตำแหน่ง</b> ใด</td></tr>
+    <tr><td class="code">retrieve(i)</td><td>ดึงข้อมูลที่ตำแหน่ง i</td></tr>
+    <tr><td class="code">insert(i, x)</td><td>แทรก x ที่ตำแหน่ง i (ตัวเดิมที่ i เป็นต้นไปถูกดันไปข้างหลัง)</td></tr>
+    <tr><td class="code">remove(i)</td><td>ลบข้อมูลที่ตำแหน่ง i</td></tr>
+    <tr><td class="code">replace(i, y)</td><td>แทนที่ข้อมูลที่ตำแหน่ง i ด้วย y</td></tr>
+  </table></div>
+  <h3>ตัวอย่างจากสไลด์ (ทำต่อเนื่องกัน)</h3>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>คำสั่ง</th><th>ผลลัพธ์ / ลิสต์หลังทำ</th></tr>
+    <tr><td class="code">เริ่มต้น</td><td><div class="cells pad"><div class="cell">34<span class="ix">1</span></div><div class="cell">12<span class="ix">2</span></div><div class="cell">52<span class="ix">3</span></div><div class="cell">16<span class="ix">4</span></div><div class="cell">12<span class="ix">5</span></div></div></td></tr>
+    <tr><td class="code">find(52)</td><td>→ <b>3</b><div class="cells pad"><div class="cell">34<span class="ix">1</span></div><div class="cell">12<span class="ix">2</span></div><div class="cell ok">52<span class="ix">3</span></div><div class="cell">16<span class="ix">4</span></div><div class="cell">12<span class="ix">5</span></div></div></td></tr>
+    <tr><td class="code">retrieve(4)</td><td>→ <b>16</b><div class="cells pad"><div class="cell">34<span class="ix">1</span></div><div class="cell">12<span class="ix">2</span></div><div class="cell">52<span class="ix">3</span></div><div class="cell ok">16<span class="ix">4</span></div><div class="cell">12<span class="ix">5</span></div></div></td></tr>
+    <tr><td class="code">insert(4, x)</td><td><div class="cells pad"><div class="cell">34<span class="ix">1</span></div><div class="cell">12<span class="ix">2</span></div><div class="cell">52<span class="ix">3</span></div><div class="cell acc">x<span class="ix">4</span></div><div class="cell hl">16<span class="ix">5</span></div><div class="cell hl">12<span class="ix">6</span></div></div></td></tr>
+    <tr><td class="code">remove(3)</td><td><div class="cells pad"><div class="cell">34<span class="ix">1</span></div><div class="cell">12<span class="ix">2</span></div><div class="cell hl">x<span class="ix">3</span></div><div class="cell hl">16<span class="ix">4</span></div><div class="cell hl">12<span class="ix">5</span></div></div> <span class="small muted">(52 ถูกลบ)</span></td></tr>
+    <tr><td class="code">replace(4, y)</td><td><div class="cells pad"><div class="cell">34<span class="ix">1</span></div><div class="cell">12<span class="ix">2</span></div><div class="cell">x<span class="ix">3</span></div><div class="cell acc">y<span class="ix">4</span></div><div class="cell">12<span class="ix">5</span></div></div> <span class="small muted">(16 ถูกแทนด้วย y)</span></td></tr>
+  </table></div>
+  <div class="warn">ในสไลด์ คำอธิบายของ <b>replace</b> เขียนว่า “delete an element from the list” ซึ่งคัดลอกมาผิด ที่ถูกคือ “แทนที่ข้อมูลที่ตำแหน่งนั้น” และถ้า <b>find</b> เจอค่าซ้ำ (เช่น 12 มี 2 ตัว) ปกติจะคืน <b>ตำแหน่งแรกที่เจอ</b></div>
+</section>
+
+<!-- ================= SLIDE 5 ================= -->
+<section class="slide" data-p="5" data-toc="Array-based vs Pointer-based">
+  <h2>Array-based และ Pointer-based Implementations</h2>
+  <p>ADT List หนึ่งตัว implement ได้ 2 แบบหลัก:</p>
+  <div class="grid2">
+    <div class="card"><h4>1) Array</h4>
+      <div class="cells pad"><div class="cell">A<span class="ix">1</span></div><div class="cell">B<span class="ix">2</span></div><div class="cell">C<span class="ix">3</span></div><div class="cell">D<span class="ix">4</span></div><div class="cell empty">…<span class="ix">MAX_LIST</span></div></div>
+      <p class="small">• มี <b>ขนาดคงที่ (fixed size)</b> ต้องจองไว้ก่อน<br>• ต้อง <b>shift (เลื่อน)</b> ข้อมูลเมื่อแทรกหรือลบ</p></div>
+    <div class="card"><h4>2) Linked list</h4>
+      <div class="ll"><span class="lbl">Head</span><div class="node"><span>A</span><span>•</span></div><div class="arrow"></div><div class="node"><span>B</span><span>•</span></div><div class="arrow"></div><div class="node"><span>C</span><span>•</span></div><div class="arrow"></div><div class="node"><span>D</span><span>∅</span></div></div>
+      <p class="small">• <b>ขยายขนาดได้ตามต้องการ</b> สร้างโหนดใหม่เมื่อต้องใช้<br>• <b>ไม่ต้อง shift</b> ข้อมูล แค่เปลี่ยนตัวชี้</p></div>
+  </div>
+  <h3>มองในหน่วยความจำ (เสริม)</h3>
+  <div class="grid2">
+    <div class="card"><h4>Array: อยู่ติดกัน</h4>
+      <div class="tblwrap"><table class="tbl"><tr><th>address</th><td class="code">1000</td><td class="code">1004</td><td class="code">1008</td><td class="code">1012</td></tr><tr><th>ค่า</th><td>A</td><td>B</td><td>C</td><td>D</td></tr></table></div>
+      <p class="small">ตำแหน่งที่ i คำนวณได้ทันที: address = 1000 + (i − 1) × 4 จึงเข้าถึงแบบ <b>O(1)</b></p></div>
+    <div class="card"><h4>Linked list: กระจาย</h4>
+      <div class="tblwrap"><table class="tbl"><tr><th>address</th><td class="code">2040</td><td class="code">1300</td><td class="code">3880</td><td class="code">2512</td></tr><tr><th>ค่า | next</th><td>A | 1300</td><td>B | 3880</td><td>C | 2512</td><td>D | ∅</td></tr></table></div>
+      <p class="small">ต้องเดินตาม next ไปเรื่อยๆ จึงจะถึงตัวที่ i → <b>O(n)</b></p></div>
+  </div>
+</section>
+
+<!-- ================= SLIDE 6-7 ================= -->
+<section class="slide" data-p="6-7" data-toc="Sorted vs Unsorted list">
+  <h2>Sorted list และ Unsorted list</h2>
+  <div class="grid2">
+    <div class="card"><h4>Unsorted list</h4><p class="small">เก็บข้อมูลโดย <b>ไม่เรียงลำดับ</b> ความสัมพันธ์ระหว่างข้อมูลมีแค่ <b>predecessor / successor</b> (ใครมาก่อน-หลัง) เท่านั้น</p></div>
+    <div class="card"><h4>Sorted list</h4><p class="small">เก็บข้อมูล <b>เรียงตามค่า key</b> (key คือ attribute ที่ใช้กำหนดลำดับเชิง logical เช่น รหัสนักศึกษา) จึงมีความสัมพันธ์เชิงความหมายระหว่าง key ของข้อมูล</p></div>
+  </div>
+  <p><b>ตัวอย่างสไลด์ 7:</b> ลิสต์ 20, 50, 80 (n = 3) ต้องการเพิ่ม 40</p>
+  <div class="grid2">
+    <div class="card"><h4>Unsorted → ต่อท้าย</h4><div class="cells pad"><div class="cell">20<span class="ix">1</span></div><div class="cell">50<span class="ix">2</span></div><div class="cell">80<span class="ix">3</span></div><div class="cell ok">40<span class="ix">4</span></div></div><p class="small">n = 4 ไม่ต้องเลื่อนอะไรเลย</p></div>
+    <div class="card"><h4>Sorted → แทรกตรงที่ถูก</h4><div class="cells pad"><div class="cell">20<span class="ix">1</span></div><div class="cell ok">40<span class="ix">2</span></div><div class="cell hl">50<span class="ix">3</span></div><div class="cell hl">80<span class="ix">4</span></div></div><p class="small">n = 4 ต้องเลื่อน 50, 80 ออกไปก่อน</p></div>
+  </div>
+  <div data-widget="sortedinsert"></div>
+  <div class="key"><b class="t">Trade-off</b>Unsorted list เพิ่มข้อมูลเร็ว (O(1) ต่อท้าย) แต่ค้นหาช้า (ต้องไล่ดูทุกตัว O(n)) ส่วน Sorted list เพิ่มช้ากว่า (หาที่ + เลื่อน O(n)) แต่ค้นหาได้เร็วด้วย binary search (O(log n)) และแสดงผลเรียงได้ทันที</div>
+</section>
+
+<!-- ================= SLIDE 8 ================= -->
+<section class="slide" data-p="8" data-toc="Array-based: retrieve / replace O(1)">
+  <h2>The ADT List: Array-Based — retrieve และ replace</h2>
+  <ul>
+    <li>ใช้อาร์เรย์ <span class="k">Data</span> ขนาด N (ความจุ) และตัวแปร <b>n</b> เก็บจำนวนข้อมูลที่มีจริง</li>
+    <li><b>retrieve(i)</b>: ใช้เวลา <b>O(1)</b> เพราะทำคำสั่งเดียวคือ <span class="k">return Data[i]</span></li>
+    <li><b>replace(i, x)</b>: ใช้เวลา <b>O(1)</b> ทำ <span class="k">t = Data[i]</span>, <span class="k">Data[i] = x</span> แล้วคืนค่า t (ค่าเดิม)</li>
+  </ul>
+  <div class="fig plain"><div class="cells pad" style="display:flex;justify-content:center"><div class="cell">·<span class="ix">1</span></div><div class="cell">·<span class="ix">2</span></div><div class="cell">·<span class="ix">3</span></div><div class="cell">·</div><div class="cell">·</div><div class="cell">·</div><div class="cell acc">x<span class="tag">replace(7, x)</span><span class="ix">i = 7</span></div><div class="cell">·</div><div class="cell">·<span class="ix">n</span></div><div class="cell empty"> </div></div></div>
+  <div class="key"><b class="t">ทำไมเป็น O(1)?</b>อาร์เรย์อยู่ติดกันในหน่วยความจำ คอมพิวเตอร์คำนวณ address ของช่องที่ i ได้ด้วยการคูณและบวกครั้งเดียว ไม่ต้องไล่จากช่องแรก (เรียกว่า <span class="term">random access</span>) ไม่ว่าลิสต์ยาว 10 หรือ 10 ล้านตัวก็ใช้เวลาเท่ากัน</div>
+</section>
+
+<!-- ================= SLIDE 9 ================= -->
+<section class="slide" data-p="9" data-toc="Array-based: insert O(n)">
+  <h2>Array-Based: operation insert(i, x)</h2>
+  <ul>
+    <li>ต้อง <b>ทำที่ว่าง</b> ให้ข้อมูลใหม่ x โดยเลื่อนข้อมูล <b>n − i + 1 ตัว</b> (Data[i], …, Data[n]) ไปทางขวา 1 ช่อง</li>
+    <li>ต้องเลื่อน <b>จากตัวท้ายสุดก่อน</b> ถ้าเลื่อนจากหน้าก่อนจะเขียนทับข้อมูลที่ยังไม่ได้ย้าย</li>
+    <li><b>Worst case (i = 1)</b>: เลื่อนทั้ง n ตัว → <b>O(n)</b></li>
+  </ul>
+  <div class="grid3">
+    <div class="card"><h4>① เดิม</h4><div class="cells pad"><div class="cell">a<span class="ix">1</span></div><div class="cell hl">b<span class="ix">i</span></div><div class="cell hl">c</div><div class="cell hl">d<span class="ix">n</span></div><div class="cell empty"> </div></div></div>
+    <div class="card"><h4>② เลื่อนขวา (จากท้าย)</h4><div class="cells pad"><div class="cell">a<span class="ix">1</span></div><div class="cell empty"> <span class="ix">i</span></div><div class="cell acc">b</div><div class="cell acc">c</div><div class="cell acc">d<span class="ix">n+1</span></div></div></div>
+    <div class="card"><h4>③ ใส่ x</h4><div class="cells pad"><div class="cell">a<span class="ix">1</span></div><div class="cell ok">x<span class="ix">i</span></div><div class="cell">b</div><div class="cell">c</div><div class="cell">d<span class="ix">n+1</span></div></div></div>
+  </div>
+  <p>ลองแทรกที่ตำแหน่งต่างๆ แล้วดูตัวนับ “เลื่อนข้อมูลสะสม” (pos = 1 ต้องเลื่อนมากสุด, pos = N + 1 ไม่ต้องเลื่อนเลย):</p>
+  <div data-widget="arraylist" data-init="90,5,17,23,12,9" data-max="8"></div>
+</section>
+
+<!-- ================= SLIDE 10 ================= -->
+<section class="slide" data-p="10" data-toc="Array-based: remove O(n)">
+  <h2>Array-Based: operation remove(i)</h2>
+  <ul>
+    <li>ต้อง <b>เติมช่องว่าง</b> ที่เกิดจากการลบ โดยเลื่อนข้อมูล <b>n − i ตัว</b> (Data[i+1], …, Data[n]) ไปทางซ้าย 1 ช่อง</li>
+    <li>เลื่อน <b>จากตัวหน้าก่อน</b> (ตรงข้ามกับ insert)</li>
+    <li><b>Worst case (i = 1)</b>: เลื่อน n − 1 ตัว → <b>O(n)</b></li>
+  </ul>
+  <div class="grid3">
+    <div class="card"><h4>① เดิม</h4><div class="cells pad"><div class="cell">a<span class="ix">1</span></div><div class="cell bad">x<span class="ix">i</span></div><div class="cell hl">b</div><div class="cell hl">c<span class="ix">n</span></div></div></div>
+    <div class="card"><h4>② ลบ x</h4><div class="cells pad"><div class="cell">a<span class="ix">1</span></div><div class="cell empty"> <span class="ix">i</span></div><div class="cell">b</div><div class="cell">c<span class="ix">n</span></div></div></div>
+    <div class="card"><h4>③ เลื่อนซ้าย</h4><div class="cells pad"><div class="cell">a<span class="ix">1</span></div><div class="cell acc">b<span class="ix">i</span></div><div class="cell acc">c<span class="ix">n−1</span></div><div class="cell empty"> </div></div></div>
+  </div>
+  <div class="tip">ใช้ตัวจำลองในสไลด์ 9 ได้ กดปุ่ม <b>remove(pos)</b> ลองเทียบ remove(1) กับ remove(6) ว่าเลื่อนข้อมูลกี่ตัว</div>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>Operation</th><th class="c">Best</th><th class="c">Worst</th><th>จำนวนการเลื่อน</th></tr>
+    <tr><td>retrieve(i), replace(i, x)</td><td class="c good">O(1)</td><td class="c good">O(1)</td><td>0</td></tr>
+    <tr><td>insert(i, x)</td><td class="c good">O(1) ที่ i = n + 1</td><td class="c bad">O(n) ที่ i = 1</td><td>n − i + 1</td></tr>
+    <tr><td>remove(i)</td><td class="c good">O(1) ที่ i = n</td><td class="c bad">O(n) ที่ i = 1</td><td>n − i</td></tr>
+  </table></div>
+</section>
+
+<!-- ================= SLIDE 11 ================= -->
+<section class="slide" data-p="11" data-toc="class MyListArr">
+  <h2>Array-based Implementation: Python (class MyListArr)</h2>
+  <pre class="code" data-lang="py" data-label="ประกาศโครงสร้างข้อมูล Array-based List">class MyListArr:
+    # ทำงานเมื่อสร้างตัวแปรประเภท MyListArr ครั้งแรก
+    def __init__(self, MAX_LIST=10):
+        self.MAX_LIST = MAX_LIST           # ความจุของอาร์เรย์
+        self._data = [None] * MAX_LIST     # จองช่องไว้ล่วงหน้า
+        self.N = 0                         # จำนวนข้อมูลที่มีจริง
+
+    def __str__(self):
+        return ' '.join(str(self._data[i]) for i in range(self.N))
+
+    def isEmpty(self):
+        return (self.N == 0)
+
+    def getSize(self):
+        return (self.N)
+
+    def retrieve(self, pos): ...
+    def insert(self, pos, value): ...
+    def remove(self, pos): ...</pre>
+  <div class="grid2">
+    <div class="card"><h4>MAX_LIST กับ N ต่างกันอย่างไร</h4><p class="small"><b>MAX_LIST</b> = จำนวนช่องที่จองไว้ (ความจุ) ส่วน <b>N</b> = จำนวนข้อมูลที่ใช้จริง ช่องที่ index ≥ N ถือว่า “ว่าง” แม้จะมีค่าค้างอยู่</p></div>
+    <div class="card"><h4><span class="k">__str__</span> คืออะไร</h4><p class="small">เป็น special method ที่ Python เรียกเมื่อใช้ <span class="k">str(A)</span> หรือ <span class="k">print(A)</span> ในที่นี้ต่อข้อมูล N ตัวแรกด้วยช่องว่าง เช่น “7 6 5”</p></div>
+  </div>
+  <div class="key"><b class="t">ชื่อที่ขึ้นต้นด้วย _ (underscore)</b><span class="k">self._data</span> มีขีดล่างหน้าชื่อเพื่อบอกว่าเป็นตัวแปร <b>protected</b> คือ “ภายนอกคลาสเข้าถึงได้ แต่ไม่แนะนำ” เป็นแค่ธรรมเนียม Python ไม่ได้บังคับจริง ถ้าเอา _ ออกจะเป็น public ตามปกติ</div>
+  <div class="warn">ในสไลด์ 11 เขียนชื่อเมธอดเป็น <span class="k">__insert__</span> และ <span class="k">__remove__</span> แต่สไลด์ 12 และ 14 ใช้ <span class="k">insert</span> / <span class="k">remove</span> ให้ใช้แบบหลัง เพราะชื่อที่มี __ ทั้งหน้าและหลังสงวนไว้สำหรับ special method ของ Python (เช่น __init__, __str__) และเรียกใช้แบบ <span class="k">A.insert(...)</span> ไม่ได้ถ้าตั้งชื่อเป็น __insert__</div>
+</section>
+
+<!-- ================= SLIDE 12 ================= -->
+<section class="slide" data-p="12" data-toc="insert และ resize">
+  <h2>Array-based: insert และ resize</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="Insertion operation" data-hl="7-8">def insert(self, pos, item):
+    if (pos &lt; 1 or pos > self.N + 1):    # ตำแหน่งต้องอยู่ใน 1..N+1
+        return
+    if self.N == self.MAX_LIST:          # เต็มแล้ว
+        print(self.N)
+        self.resize(2 * self.MAX_LIST)   # ขยายเป็น 2 เท่า
+    for i in range(self.N, pos - 1, -1):     # เลื่อนจากท้ายไปหน้า
+        self._data[i] = self._data[i - 1]
+    self._data[pos - 1] = item
+    self.N += 1</pre>
+    <pre class="code" data-lang="py" data-label="resize: ขยายอาร์เรย์">def resize(self, newMax):
+    temp = [None] * (newMax)        # อาร์เรย์ใหม่ที่ใหญ่กว่า
+    for i in range(self.N):         # คัดลอกทีละตัว O(n)
+        temp[i] = self._data[i]
+    self._data = temp
+    self.MAX_LIST = newMax</pre>
+  </div>
+  <h3>อธิบายทีละบรรทัด</h3>
+  <ol>
+    <li><b>ตรวจตำแหน่ง:</b> แทรกได้ที่ 1 ถึง N + 1 (N + 1 คือต่อท้าย) ถ้านอกช่วงก็ออกเลย</li>
+    <li><b>ถ้าเต็ม:</b> เรียก <span class="k">resize</span> เพื่อสร้างอาร์เรย์ใหม่ขนาด 2 เท่าแล้วคัดลอกข้อมูลไป (บรรทัด <span class="k">print(self.N)</span> เป็นแค่การพิมพ์ดูเพื่อ debug)</li>
+    <li><b>เลื่อนข้อมูล:</b> <span class="k">range(self.N, pos - 1, -1)</span> ให้ i = N, N−1, …, pos (นับถอยหลัง) แต่ละรอบย้าย <span class="k">_data[i-1]</span> ไปที่ <span class="k">_data[i]</span></li>
+    <li><b>วางข้อมูล</b> ที่ index pos − 1 แล้วเพิ่ม N</li>
+  </ol>
+  <p>ตัวอย่างในสไลด์: insert(3, 333) ในลิสต์ 90, 5, 17, 23, 12, 9 (N = 6)</p>
+  <div class="grid2">
+    <div class="card"><h4>ก่อน (N = 6)</h4><div class="cells pad"><div class="cell">90<span class="ix">0</span></div><div class="cell">5<span class="ix">1</span></div><div class="cell hl">17<span class="ix">2</span></div><div class="cell hl">23<span class="ix">3</span></div><div class="cell hl">12<span class="ix">4</span></div><div class="cell hl">9<span class="ix">5</span></div><div class="cell empty"> <span class="ix">6</span></div></div></div>
+    <div class="card"><h4>หลัง (N = 7)</h4><div class="cells pad"><div class="cell">90<span class="ix">0</span></div><div class="cell">5<span class="ix">1</span></div><div class="cell ok">333<span class="ix">2</span></div><div class="cell acc">17<span class="ix">3</span></div><div class="cell acc">23<span class="ix">4</span></div><div class="cell acc">12<span class="ix">5</span></div><div class="cell acc">9<span class="ix">6</span></div></div></div>
+  </div>
+  <div class="tip"><b class="t">ทำไมขยายเป็น 2 เท่า ไม่ใช่ +1?</b>การ resize ต้องคัดลอกทั้งอาร์เรย์ (O(n)) ถ้าขยายทีละ 1 ช่อง จะต้องคัดลอกทุกครั้งที่ insert ส่วนการขยาย 2 เท่าทำให้ resize เกิดนานๆ ครั้ง เฉลี่ยแล้ว insert ท้ายลิสต์ใช้เวลา O(1) (เรียกว่า amortized O(1)) list ของ Python ก็ใช้หลักการนี้ (ดูเพิ่มในบทที่ 4 สไลด์ 21)</div>
+</section>
+
+<!-- ================= SLIDE 13 ================= -->
+<section class="slide" data-p="13" data-toc="Trace การ insert (มีเฉลย)">
+  <h2>แบบฝึก: ไล่โค้ด (trace) การ insert</h2>
+  <div class="grid3">
+    <pre class="code" data-lang="py" data-label="①">A = MyListArr(4)
+print(A.isEmpty())
+A.insert(1, 7)
+print(str(A))
+print(A.isEmpty())</pre>
+    <pre class="code" data-lang="py" data-label="②">A.insert(2, 6)
+print(str(A))
+A.insert(1, 1)
+print(str(A))
+A.insert(3, 5)
+print(str(A))
+A.insert(4, 4)
+print(str(A))
+print(A.getSize())</pre>
+    <pre class="code" data-lang="py" data-label="③">A.insert(1, 33)
+print(str(A))
+print(A.getSize())</pre>
+  </div>
+  <p>ลองเขียนผลลัพธ์และค่า N เองก่อน แล้วกดปุ่ม <b>▶ รันตัวอย่างสไลด์ 13</b> ในตัวจำลอง (ติ๊ก “ทีละขั้น” เพื่อดูช้าๆ):</p>
+  <div data-widget="arraylist" data-init="" data-max="4" data-demo="1"></div>
+  <details class="answer"><summary>เฉลยผลลัพธ์ทีละบรรทัด</summary>
+    <div class="tblwrap"><table class="tbl">
+      <tr><th>คำสั่ง</th><th>สิ่งที่พิมพ์</th><th>_data / N / MAX_LIST</th></tr>
+      <tr><td class="code">A = MyListArr(4)</td><td></td><td>[None, None, None, None] · N = 0 · MAX = 4</td></tr>
+      <tr><td class="code">print(A.isEmpty())</td><td class="code">True</td><td></td></tr>
+      <tr><td class="code">A.insert(1, 7)</td><td></td><td>[7] · N = 1</td></tr>
+      <tr><td class="code">print(str(A))</td><td class="code">7</td><td></td></tr>
+      <tr><td class="code">print(A.isEmpty())</td><td class="code">False</td><td></td></tr>
+      <tr><td class="code">A.insert(2, 6)</td><td></td><td>[7, 6] · N = 2</td></tr>
+      <tr><td class="code">print(str(A))</td><td class="code">7 6</td><td></td></tr>
+      <tr><td class="code">A.insert(1, 1)</td><td></td><td>[1, 7, 6] · N = 3 (เลื่อน 2 ตัว)</td></tr>
+      <tr><td class="code">print(str(A))</td><td class="code">1 7 6</td><td></td></tr>
+      <tr><td class="code">A.insert(3, 5)</td><td></td><td>[1, 7, 5, 6] · N = 4 (เต็มพอดี)</td></tr>
+      <tr><td class="code">print(str(A))</td><td class="code">1 7 5 6</td><td></td></tr>
+      <tr><td class="code">A.insert(4, 4)</td><td class="code">4</td><td>N == MAX → พิมพ์ N แล้ว resize เป็น 8 → [1, 7, 5, 4, 6] · N = 5</td></tr>
+      <tr><td class="code">print(str(A))</td><td class="code">1 7 5 4 6</td><td></td></tr>
+      <tr><td class="code">print(A.getSize())</td><td class="code">5</td><td></td></tr>
+      <tr><td class="code">A.insert(1, 33)</td><td></td><td>[33, 1, 7, 5, 4, 6] · N = 6 (เลื่อน 5 ตัว)</td></tr>
+      <tr><td class="code">print(str(A))</td><td class="code">33 1 7 5 4 6</td><td></td></tr>
+      <tr><td class="code">print(A.getSize())</td><td class="code">6</td><td></td></tr>
+    </table></div>
+    <p class="small muted">ตรวจสอบแล้วด้วยการรันโค้ดของสไลด์ใน Python 3 จริง</p>
+  </details>
+</section>
+
+<!-- ================= SLIDE 14 ================= -->
+<section class="slide" data-p="14" data-toc="remove + คำถาม (มีเฉลย)">
+  <h2>Array-based: Delete operation</h2>
+  <pre class="code" data-lang="py" data-label="remove ตามสไลด์ (ยังไม่ตรวจ pos)">def remove(self, pos):
+    r = self._data[pos - 1]              # เก็บค่าที่จะลบไว้คืน
+    for i in range(pos, self.N):         # เลื่อนจากหน้าไปท้าย
+        self._data[i - 1] = self._data[i]
+    self.N -= 1
+    return (r)</pre>
+  <p>ตัวอย่าง <span class="k">A.remove(3)</span> กับลิสต์ 90, 5, 17, 23, 12, 9 (N = 6):</p>
+  <div class="grid2">
+    <div class="card"><h4>ก่อน (N = 6)</h4><div class="cells pad"><div class="cell">90<span class="ix">0</span></div><div class="cell">5<span class="ix">1</span></div><div class="cell bad">17<span class="ix">2</span></div><div class="cell hl">23<span class="ix">3</span></div><div class="cell hl">12<span class="ix">4</span></div><div class="cell hl">9<span class="ix">5</span></div></div></div>
+    <div class="card"><h4>หลัง (N = 5) คืนค่า 17</h4><div class="cells pad"><div class="cell">90<span class="ix">0</span></div><div class="cell">5<span class="ix">1</span></div><div class="cell acc">23<span class="ix">2</span></div><div class="cell acc">12<span class="ix">3</span></div><div class="cell acc">9<span class="ix">4</span></div><div class="cell empty">9<span class="ix">5</span></div></div></div>
+  </div>
+  <p class="small muted">ช่อง index 5 ยังมีค่า 9 ค้างอยู่ แต่เพราะ N = 5 จึงถือว่าไม่อยู่ในลิสต์แล้ว (str(A) จะไม่แสดง)</p>
+  <h3>คำถามในสไลด์: ถ้าเรียกคำสั่งต่อไปนี้กับลิสต์เดิม (90, 5, 17, 23, 12, 9) ผลคืออะไร?</h3>
+  <details class="answer"><summary>เฉลย (แต่ละข้อเริ่มจากลิสต์เดิม, MAX_LIST = 10)</summary>
+    <div class="tblwrap"><table class="tbl">
+      <tr><th>คำสั่ง</th><th>คืนค่า</th><th>ลิสต์หลังทำ</th><th>หมายเหตุ</th></tr>
+      <tr><td class="code">A.remove(6)</td><td>9</td><td>90 5 17 23 12</td><td class="small">ลบตัวท้าย ไม่ต้องเลื่อน (best case)</td></tr>
+      <tr><td class="code">A.remove(1)</td><td>90</td><td>5 17 23 12 9</td><td class="small">เลื่อน 5 ตัว (worst case)</td></tr>
+      <tr><td class="code">A.remove(3)</td><td>17</td><td>90 5 23 12 9</td><td class="small">เลื่อน 3 ตัว</td></tr>
+      <tr><td class="code">A.remove(10)</td><td class="bad">None</td><td class="bad">90 5 17 23 12</td><td class="small"><b>ผิดพลาด:</b> _data[9] คือ None ลูปไม่ทำงาน แต่ N ยังถูกลด → 9 “หายไป” ทั้งที่ไม่ได้สั่งลบ (ถ้า MAX_LIST &lt; 10 จะเกิด <span class="k">IndexError</span>)</td></tr>
+      <tr><td class="code">A.remove(0)</td><td class="bad">None</td><td class="bad">5 17 23 12 9</td><td class="small"><b>ผิดพลาด:</b> _data[-1] ใน Python คือช่อง <b>สุดท้าย</b> ของอาร์เรย์ (ไม่ error) ลูปเลื่อนทุกตัวเหมือนลบตำแหน่ง 1 และยังเขียน 90 ทับช่องสุดท้ายด้วย</td></tr>
+    </table></div>
+    <div class="bug"><b class="t">บทเรียน</b>โค้ดที่ไม่ตรวจ pos ก่อน “ไม่พัง” ให้เห็น แต่ทำให้ข้อมูลเสียแบบเงียบๆ ซึ่งอันตรายกว่า error เสียอีก โดยเฉพาะ index ติดลบที่ Python ยอมรับ จึงต้องตรวจตำแหน่งเสมอ (สไลด์ 15)</div>
+    <p class="small muted">ผลทุกข้อตรวจด้วยการรันโค้ดของสไลด์จริง</p>
+  </details>
+</section>
+
+<!-- ================= SLIDE 15 ================= -->
+<section class="slide" data-p="15" data-toc="ตรวจสอบ pos ใน remove">
+  <h2>ตรวจสอบเงื่อนไขเพิ่มเติมใน remove</h2>
+  <p>สไลด์เสนอ 3 วิธี:</p>
+  <div class="grid3">
+    <pre class="code" data-lang="py" data-label="แบบ 1: if ครอบ">if (pos > 0 and pos &lt;= self.N):
+    # ทำงาน ...</pre>
+    <pre class="code" data-lang="py" data-label="แบบ 2: แจ้งข้อความ">if self.N == 0:
+    print("Array is empty")
+    return
+if pos &lt; 1 or pos > self.N:
+    return IndexError(
+      "Remove not possible, Index out of bound")</pre>
+    <pre class="code" data-lang="py" data-label="แบบ 3: try / except">try:
+    # ทำงาน ...
+except IndexError:
+    print("Remove not possible")</pre>
+  </div>
+  <div class="warn"><b class="t">จุดที่ควรระวัง</b>
+    <ul>
+      <li>แบบ 2 ใช้ <span class="k">return IndexError(...)</span> คือ <b>คืน</b> object error เป็นค่าธรรมดา ไม่ได้ “โยน” error ถ้าต้องการให้โปรแกรมหยุดหรือให้ผู้เรียกจับด้วย try ได้ ต้องใช้ <span class="k">raise IndexError(...)</span></li>
+      <li>แบบ 3 จับ IndexError ได้เฉพาะ pos ที่ใหญ่เกินขนาดอาร์เรย์จริง ส่วน pos = 0 หรือติดลบ Python <b>ไม่ error</b> (เพราะ index ติดลบนับจากท้าย) และ pos ที่เกิน N แต่ไม่เกิน MAX_LIST ก็ไม่ error เช่นกัน จึงยังต้องตรวจเองด้วย if</li>
+    </ul></div>
+  <pre class="code" data-lang="py" data-label="remove ฉบับสมบูรณ์ (แนะนำ)">def remove(self, pos):
+    if self.N == 0:
+        raise IndexError("Array is empty")
+    if pos &lt; 1 or pos > self.N:
+        raise IndexError("Remove not possible, Index out of bound")
+    r = self._data[pos - 1]
+    for i in range(pos, self.N):
+        self._data[i - 1] = self._data[i]
+    self._data[self.N - 1] = None      # ล้างช่องท้าย (ไม่บังคับ)
+    self.N -= 1
+    return r</pre>
+</section>
+
+<!-- ================= SLIDE 16 ================= -->
+<section class="slide" data-p="16" data-toc="retrieve (เฉลย)">
+  <h2>Array-based: Retrieve operation</h2>
+  <p>สไลด์ให้เติมโค้ด <span class="k">retrieve(self, pos)</span> เอง</p>
+  <details class="answer" open><summary>เฉลย retrieve</summary>
+    <pre class="code" data-lang="py">def retrieve(self, pos):
+    if 1 &lt;= pos &lt;= self.N:              # ตำแหน่งต้องมีข้อมูล
+        return self._data[pos - 1]      # O(1)
+    return None                         # หรือ raise IndexError(...)</pre>
+    <p>และ <b>replace</b> (สไลด์ 8) เขียนได้แบบเดียวกัน:</p>
+    <pre class="code" data-lang="py">def replace(self, pos, x):
+    if 1 &lt;= pos &lt;= self.N:
+        t = self._data[pos - 1]
+        self._data[pos - 1] = x
+        return t</pre>
+  </details>
+  <div class="tip">สังเกตว่าสไลด์เขียน <span class="k">def retrieve(self, pos) -> None:</span> ส่วน <span class="k">-> None</span> คือ <b>type hint</b> บอกชนิดค่าที่คืน ซึ่งไม่ตรงกับความจริงเพราะ retrieve คืนข้อมูล ถ้าจะใส่ควรเป็น <span class="k">-> object</span> หรือไม่ต้องใส่ (Python ไม่ได้บังคับตาม type hint)</div>
+</section>
+
+<!-- ================= SLIDE 17 ================= -->
+<section class="slide" data-p="17" data-toc="Pointer-based: Linked list">
+  <h2>The ADT List: Pointer-based (Linked list)</h2>
+  <ul>
+    <li><b>Linked list</b> คือโครงสร้างข้อมูลที่ประกอบด้วยลำดับของ <span class="term">โหนด (node)</span> แต่ละโหนดเก็บ 2 อย่าง:
+      <ul><li><b>element</b> (ข้อมูล)</li><li><b>link to the next node</b> (ตัวชี้ไปยังโหนดถัดไป)</li></ul></li>
+    <li><b>Head pointer</b> ชี้ไปที่โหนดแรก</li>
+    <li>ถ้า Head เป็น <b>NULL</b> (ใน Python คือ <span class="k">None</span>) แสดงว่าเป็นลิสต์ว่าง</li>
+  </ul>
+  <div class="fig">
+    <div class="ll" style="justify-content:center"><span class="lbl">Head</span><div class="arrow"></div><div class="node"><span>A</span><span>•</span></div><div class="arrow"></div><div class="node"><span>B</span><span>•</span></div><div class="arrow"></div><div class="node"><span>C</span><span>•</span></div><div class="arrow"></div><div class="node"><span>D</span><span>∅</span></div></div>
+    <figcaption>ช่องซ้าย = element, ช่องขวา = next (• คือมีตัวชี้, ∅ คือ None)</figcaption>
+  </div>
+  <div class="analogy"><b class="t">เปรียบเทียบ</b>เกมล่าสมบัติ: กระดาษแผ่นแรก (head) บอกว่า “ของชิ้นแรกคือ A แผ่นต่อไปอยู่ใต้โต๊ะ” แผ่นใต้โต๊ะบอก “ของชิ้นที่สองคือ B แผ่นต่อไปอยู่หลังประตู” … จนแผ่นสุดท้ายบอกว่า “จบแล้ว” (None) ถ้าอยากรู้ของชิ้นที่ 4 ต้องตามกระดาษไปทีละแผ่นเท่านั้น</div>
+</section>
+
+<!-- ================= SLIDE 18 ================= -->
+<section class="slide" data-p="18" data-toc="แทรก 45 กลางลิสต์">
+  <h2>Pointer-based: การแทรกโหนดใหม่ (insert 45)</h2>
+  <p>ลิสต์เก็บจำนวนเต็ม 4 ค่า ต้องการแทรก 45 ระหว่าง 40 กับ 60</p>
+  <div class="fig">
+    <div class="small muted">ก่อนแทรก</div>
+    <div class="ll"><span class="lbl">Head</span><div class="arrow"></div><div class="node"><span>20</span><span>•</span></div><div class="arrow"></div><div class="node cur"><span>40</span><span>•</span></div><div class="arrow"></div><div class="node"><span>60</span><span>•</span></div><div class="arrow"></div><div class="node"><span>90</span><span>∅</span></div></div>
+    <div class="small muted">สร้างโหนดใหม่ (new node)</div>
+    <div class="ll"><div class="node new"><span>45</span><span>∅</span></div></div>
+    <div class="small muted">หลังแทรก (after inserting)</div>
+    <div class="ll"><span class="lbl">Head</span><div class="arrow"></div><div class="node"><span>20</span><span>•</span></div><div class="arrow"></div><div class="node cur"><span>40</span><span>•</span></div><div class="arrow"></div><div class="node new"><span>45</span><span>•</span></div><div class="arrow"></div><div class="node"><span>60</span><span>•</span></div><div class="arrow"></div><div class="node"><span>90</span><span>∅</span></div></div>
+  </div>
+  <p>ต้องเปลี่ยน pointer 2 ตัว <b>ตามลำดับนี้</b> (ให้ prev คือโหนด 40):</p>
+  <div class="grid2">
+    <div class="card"><h4>(1) <span class="k">newPtr.Next = prev.Next</span></h4><p class="small">ให้ 45 ชี้ไปที่ 60 ก่อน</p></div>
+    <div class="card"><h4>(2) <span class="k">prev.Next = newPtr</span></h4><p class="small">แล้วให้ 40 ชี้มาที่ 45</p></div>
+  </div>
+  <div class="bug"><b class="t">ถ้าสลับลำดับ (2) ก่อน (1) จะเกิดอะไร?</b>เมื่อทำ <span class="k">prev.Next = newPtr</span> ก่อน ตัวชี้ไปยัง 60 จะหายไป แล้ว <span class="k">newPtr.Next = prev.Next</span> จะกลายเป็น newPtr ชี้หาตัวเอง โหนด 60 และ 90 หลุดจากลิสต์ทั้งหมด (lost nodes)</div>
+  <p>ดูขั้นตอนแบบเคลื่อนไหวได้ในตัวจำลองของสไลด์ 24</p>
+</section>
+
+<!-- ================= SLIDE 19 ================= -->
+<section class="slide" data-p="19" data-toc="กรณีแทรก: หัว / ท้าย / ว่าง (เฉลย)">
+  <h2>กรณีพิเศษของการแทรก</h2>
+  <div class="grid3">
+    <div class="card"><h4>Insert at the beginning</h4>
+      <div class="ll"><span class="lbl">Head</span><div class="arrow"></div><div class="node new"><span>5</span><span>•</span></div><div class="arrow"></div><div class="node"><span>20</span><span>∅</span></div></div></div>
+    <div class="card"><h4>Insert at the end</h4>
+      <div class="ll"><span class="lbl">Head</span><div class="arrow"></div><div class="node"><span>20</span><span>•</span></div><div class="arrow"></div><div class="node new"><span>35</span><span>∅</span></div></div></div>
+    <div class="card"><h4>Insert to the empty list</h4>
+      <div class="ll"><span class="lbl">Head</span><div class="arrow"></div><div class="node new"><span>5</span><span>∅</span></div></div></div>
+  </div>
+  <p><b>แบบฝึกหัด:</b> เขียนคำสั่งการเปลี่ยนค่าของ pointer ในแต่ละกรณี</p>
+  <details class="answer"><summary>เฉลย</summary>
+    <div class="tblwrap"><table class="tbl">
+      <tr><th>กรณี</th><th>คำสั่ง</th><th>เหตุผล</th></tr>
+      <tr><td>แทรกหน้าสุด</td><td class="code">newPtr.Next = head
+head = newPtr</td><td class="small">โหนดใหม่ชี้ไปโหนดแรกเดิม แล้วย้าย head มาที่โหนดใหม่ O(1)</td></tr>
+      <tr><td>แทรกท้ายสุด</td><td class="code">prev = head
+while prev.Next != None:
+    prev = prev.Next
+prev.Next = newPtr</td><td class="small">ต้องเดินไปถึงโหนดสุดท้ายก่อน (O(n)) newPtr.Next เป็น None อยู่แล้ว</td></tr>
+      <tr><td>ลิสต์ว่าง</td><td class="code">head = newPtr</td><td class="small">โหนดใหม่เป็นทั้งตัวแรกและตัวสุดท้าย</td></tr>
+    </table></div>
+    <p class="small">สังเกตว่ากรณี “แทรกหน้าสุด” ใช้กับลิสต์ว่างได้ด้วย เพราะถ้า head เป็น None แล้ว newPtr.Next = None ก็ถูกต้อง โค้ด ListInsert ในสไลด์ 24 จึงแยก if ลิสต์ว่างไว้เพื่อความชัดเจนเท่านั้น</p>
+  </details>
+</section>
+
+<!-- ================= SLIDE 20 ================= -->
+<section class="slide" data-p="20" data-toc="ลบโหนดกลางลิสต์">
+  <h2>Pointer-based: การลบโหนด</h2>
+  <p>ลิสต์ 20, 40, 60, 90 ต้องการลบ 40</p>
+  <div class="fig">
+    <div class="small muted">ก่อนลบ (prev คือ 20, cur คือ 40)</div>
+    <div class="ll"><span class="lbl">Head</span><div class="arrow"></div><div class="node cur"><span>20</span><span>•</span></div><div class="arrow"></div><div class="node del"><span>40</span><span>•</span></div><div class="arrow"></div><div class="node"><span>60</span><span>•</span></div><div class="arrow"></div><div class="node"><span>90</span><span>∅</span></div></div>
+    <div class="small muted">หลังลบ (after removing): 20 ชี้ข้าม 40 ไปที่ 60</div>
+    <div class="ll"><span class="lbl">Head</span><div class="arrow"></div><div class="node cur"><span>20</span><span>•</span></div><div class="arrow"></div><div class="node"><span>60</span><span>•</span></div><div class="arrow"></div><div class="node"><span>90</span><span>∅</span></div></div>
+  </div>
+  <div class="eq"><span class="k">prev.Next = cur.Next</span> &nbsp;(คำสั่งเดียว ไม่ต้องเลื่อนข้อมูลเลย)</div>
+  <div class="key"><b class="t">โหนดที่ถูกลบไปไหน?</b>ใน C ต้องเรียก <span class="k">free(cur)</span> คืนหน่วยความจำเอง (ไม่งั้นเกิด memory leak ตามบทที่ 1) ใน Python เมื่อไม่มีตัวแปรใดชี้ไปที่โหนด 40 แล้ว <b>garbage collector</b> จะคืนหน่วยความจำให้อัตโนมัติ</div>
+</section>
+
+<!-- ================= SLIDE 21 ================= -->
+<section class="slide" data-p="21" data-toc="กรณีลบ: หัว / ท้าย / ว่าง (เฉลย)">
+  <h2>กรณีพิเศษของการลบ</h2>
+  <div class="grid3">
+    <div class="card"><h4>Delete the first</h4><div class="ll"><span class="lbl">Head</span><div class="arrow"></div><div class="node del"><span>20</span><span>•</span></div><div class="arrow"></div><div class="node"><span>40</span><span>∅</span></div></div></div>
+    <div class="card"><h4>Delete the last</h4><div class="ll"><span class="lbl">Head</span><div class="arrow"></div><div class="node"><span>…</span><span>•</span></div><div class="arrow"></div><div class="node"><span>60</span><span>•</span></div><div class="arrow"></div><div class="node del"><span>90</span><span>∅</span></div></div></div>
+    <div class="card"><h4>Delete from empty list</h4><div class="ll"><span class="lbl">Head</span><div class="arrow"></div><span class="null">∅</span></div></div>
+  </div>
+  <details class="answer"><summary>เฉลย: การเปลี่ยน pointer แต่ละกรณี</summary>
+    <div class="tblwrap"><table class="tbl">
+      <tr><th>กรณี</th><th>คำสั่ง</th><th>หมายเหตุ</th></tr>
+      <tr><td>ลบตัวแรก</td><td class="code">cur = head
+head = head.Next</td><td class="small">O(1) ถ้าเหลือโหนดเดียว head จะกลายเป็น None อัตโนมัติ</td></tr>
+      <tr><td>ลบตัวท้าย</td><td class="code">prev = head
+while prev.Next.Next != None:
+    prev = prev.Next
+prev.Next = None</td><td class="small">ต้องหาโหนด “รองสุดท้าย” ก่อน O(n)</td></tr>
+      <tr><td>ลิสต์ว่าง</td><td class="code">return False</td><td class="small">ไม่มีอะไรให้ลบ ต้องตรวจก่อนเสมอ ไม่งั้น head.Next จะ error (AttributeError: 'NoneType')</td></tr>
+    </table></div>
+  </details>
+</section>
+
+<!-- ================= SLIDE 22 ================= -->
+<section class="slide" data-p="22" data-toc="สมาชิกของคลาส LinkedList">
+  <h2>Pointer-Based Implementation: ส่วนประกอบของคลาส</h2>
+  <div class="grid3">
+    <div class="card"><h4>Methods / Functions</h4><p class="small">isEmpty, getSize, insert, remove, retrieve, find, display</p></div>
+    <div class="card"><h4>Private Data Members</h4><p class="small"><b>head</b> ตัวชี้ไปโหนดแรก<br><b>size</b> (N) จำนวนโหนด</p></div>
+    <div class="card"><h4>Local variables ในเมธอด</h4><p class="small"><b>cur</b> ตัวชี้โหนดปัจจุบันที่กำลังดู<br><b>prev</b> ตัวชี้โหนดก่อนหน้า cur</p></div>
+  </div>
+  <div class="tip">การเก็บ <b>size</b> ไว้ในตัวแปรทำให้ getSize เป็น O(1) ถ้าไม่เก็บ ต้องเดินนับทุกโหนด O(n) และทำให้ตรวจ pos ได้ทันทีว่าอยู่ในช่วงหรือไม่</div>
+</section>
+
+<!-- ================= SLIDE 23 ================= -->
+<section class="slide" data-p="23" data-toc="class NodeL และการสร้างลิสต์">
+  <h2>Pointer-based Implementation: Python — โหนดและลิสต์</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="A node in a linked list">class LinkedList:
+    class NodeL:                      # คลาสซ้อนในคลาส
+        def __init__(self, data=None):
+            self.item = data          # ข้อมูล
+            self.Next = None          # ตัวชี้ไปโหนดถัดไป
+
+    def __init__(self):
+        self.head = None              # ลิสต์ว่าง
+        self.N = 0</pre>
+    <div>
+      <p><b>ตัวอย่างการใช้งาน</b></p>
+      <pre class="code" data-lang="py">list1 = LinkedList()        # head = None
+list1.ListInsert(1, 12)     # head → [12|∅]
+list1.ListInsert(2, "ab")   # head → [12|•] → [ab|∅]</pre>
+      <div class="ll"><span class="lbl">head</span><div class="arrow"></div><div class="node"><span>12</span><span>•</span></div><div class="arrow"></div><div class="node new"><span>ab</span><span>∅</span></div></div>
+    </div>
+  </div>
+  <div class="warn">ในสไลด์เขียน <span class="k">list1 = insert(1,12)</span> ซึ่งรันไม่ได้ (ไม่มีฟังก์ชัน insert ลอยๆ และจะเขียนทับตัวแปร list1) ที่ถูกคือ <span class="k">list1.ListInsert(1, 12)</span> ส่วน <span class="k">;</span> ท้ายบรรทัดใน Python ใส่ได้แต่ไม่จำเป็น</div>
+  <div class="tip">ทำไมเก็บข้อมูลต่างชนิดในลิสต์เดียวได้ (12 กับ "ab")? เพราะตัวแปรใน Python เป็น reference ไปยัง object ใดก็ได้ ต่างจาก C ที่ต้องประกาศชนิดของ item ตายตัว</div>
+</section>
+
+<!-- ================= SLIDE 24 ================= -->
+<section class="slide" data-p="24" data-toc="ListInsert (+ตัวจำลอง)">
+  <h2>Pointer-based: ListInsert</h2>
+  <pre class="code" data-lang="py" data-label="ListInsert" data-hl="16-17">def ListInsert(self, pos, newItem):
+    if (pos > 0 and pos &lt;= self.N + 1):
+        newPtr = self.NodeL(newItem)
+        if (pos == 1):
+            if (self.head == None):       # ลิสต์ว่าง
+                self.head = newPtr
+            else:                         # แทรกหน้าสุด
+                newPtr.Next = self.head
+                self.head = newPtr
+        else:
+            prev = self.head
+            i = 1
+            while (prev != None) and (i != pos - 1):   # เดินไปโหนดที่ pos-1
+                prev = prev.Next
+                i = i + 1
+            newPtr.Next = prev.Next       # (1)
+            prev.Next = newPtr            # (2)
+        self.N = self.N + 1
+        return True
+    else:
+        return False</pre>
+  <ul>
+    <li><b>หาโหนดก่อนหน้า:</b> ลูป while เดิน prev ไปจนถึงโหนดที่ตำแหน่ง pos − 1 (โหนดที่จะอยู่ “หน้า” โหนดใหม่)</li>
+    <li><b>เชื่อม:</b> ทำ (1) แล้ว (2) ตามที่อธิบายในสไลด์ 18</li>
+    <li><b>Time complexity:</b> แทรกหน้าสุด O(1) แต่ตำแหน่งอื่นต้องเดินหา O(n) ส่วนการเชื่อม pointer เองใช้ O(1)</li>
+  </ul>
+  <div class="small muted">คอมเมนต์ในสไลด์เขียนว่า “#to the empty queue” ซึ่งหมายถึง empty list</div>
+  <div data-widget="linked" data-mode="singly" data-init="20,40,60,90"></div>
+</section>
+
+<!-- ================= SLIDE 25 ================= -->
+<section class="slide" data-p="25" data-toc="remove (เฉลย)">
+  <h2>Pointer-based: Remove an element at position</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="โจทย์ในสไลด์">def remove(self, pos):
+    if not (pos > 0 and pos &lt;= self.N):
+        return False
+    if (self.isEmpty()):
+        return False
+    if (pos == 1):
+        …………………?
+        …………………?
+    else:
+        prev = self.head
+        for i in range(pos - 2):
+            prev = prev.Next
+        …………………?
+        …………………?
+    self.N = self.N - 1
+    return True</pre>
+    <details class="answer" open><summary>เฉลย</summary>
+      <pre class="code" data-lang="py" data-hl="7-8,13-14">def remove(self, pos):
+    if not (pos > 0 and pos &lt;= self.N):
+        return False
+    if (self.isEmpty()):
+        return False
+    if (pos == 1):
+        cur = self.head
+        self.head = cur.Next       # ข้ามโหนดแรก
+    else:
+        prev = self.head
+        for i in range(pos - 2):   # เดิน pos-2 ก้าว
+            prev = prev.Next       # prev = โหนดที่ pos-1
+        cur = prev.Next            # cur = โหนดที่จะลบ
+        prev.Next = cur.Next       # ข้าม cur
+    self.N = self.N - 1
+    return True</pre>
+    </details>
+  </div>
+  <div class="ex"><b class="t">ทำไม range(pos − 2)?</b>prev เริ่มที่โหนดที่ 1 (head) ต้องการไปหยุดที่โหนดที่ pos − 1 จึงต้องเดิน (pos − 1) − 1 = pos − 2 ก้าว เช่น ลบตำแหน่ง 3 → เดิน 1 ก้าว prev อยู่โหนดที่ 2 ✓</div>
+  <p>ทดลองกด <b>remove(pos)</b> ในตัวจำลองของสไลด์ 24 เพื่อดูการเดิน prev และการข้ามโหนด</p>
+</section>
+
+<!-- ================= SLIDE 26 ================= -->
+<section class="slide" data-p="26" data-toc="display / isEmpty (เฉลย)">
+  <h2>Pointer-based: display และ isEmpty</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="โจทย์ในสไลด์">def display(self):
+    if not(self.isEmpty()) ->None:
+        cur = .................
+        while (.................):
+            -----------------
+            -----------------
+
+def isEmpty(self)->bool:
+    return(……………………)</pre>
+    <details class="answer" open><summary>เฉลย</summary>
+      <pre class="code" data-lang="py">def display(self) -> None:
+    if not (self.isEmpty()):
+        cur = self.head
+        while (cur != None):          # จนกว่าจะเลยโหนดสุดท้าย
+            print(cur.item, end=' ')
+            cur = cur.Next            # ขยับไปโหนดถัดไป
+        print()
+
+def isEmpty(self) -> bool:
+    return (self.head == None)        # หรือ self.N == 0</pre>
+    </details>
+  </div>
+  <div class="warn">ในโจทย์ <span class="k">if not(self.isEmpty()) ->None:</span> เป็น syntax error เพราะ <span class="k">-> None</span> ต้องอยู่ในบรรทัด <span class="k">def</span> เท่านั้น และตัวอย่างเรียก <span class="k">L.ListRemove(2)</span> แต่เมธอดชื่อ <span class="k">remove</span> ต้องเรียกให้ตรงชื่อ</div>
+  <h3>ตัวอย่างการเรียกใช้งาน</h3>
+  <div class="codegrid">
+    <pre class="code" data-lang="py">L = LinkedList()
+L.ListInsert(1, 2)
+L.display()
+L.ListInsert(1, 3)
+L.ListInsert(2, 99)
+L.display()
+L.remove(2)          # สไลด์เขียน ListRemove
+L.display()</pre>
+    <details class="answer"><summary>ผลลัพธ์</summary>
+      <pre class="code" data-lang="py">2
+3 99 2
+3 2</pre>
+      <p class="small">ListInsert(1, 3) แทรกหน้า 2 → 3, 2 จากนั้น ListInsert(2, 99) แทรกระหว่าง 3 กับ 2 → 3, 99, 2 แล้ว remove(2) ลบ 99 (ตรวจด้วยการรันจริง)</p>
+    </details>
+  </div>
+</section>
+
+<!-- ================= SLIDE 27 ================= -->
+<section class="slide" data-p="27" data-toc="เปรียบเทียบ Array vs Linked">
+  <h2>Comparing Array-Based and Pointer-Based Implementations</h2>
+  <ul>
+    <li><b>Size:</b> การขยาย resizable array อาจเสียทั้งพื้นที่ (จองเผื่อ) และเวลา (คัดลอก)</li>
+    <li><b>Storage requirements:</b> array-based ใช้หน่วยความจำ <b>น้อยกว่า</b> ต่อข้อมูลหนึ่งตัว เพราะ linked list ต้องเก็บ pointer เพิ่มทุกโหนด</li>
+    <li><b>Insertion and deletions:</b> array ต้อง <b>shift</b> ข้อมูล ส่วน linked list ต้อง <b>traverse</b> (เดินหา) ตำแหน่ง</li>
+  </ul>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>Operation</th><th class="c">Array-based</th><th class="c">Linked list (มีแค่ head)</th></tr>
+    <tr><td>retrieve(i) / replace(i)</td><td class="c good">O(1)</td><td class="c bad">O(n)</td></tr>
+    <tr><td>insert / remove ที่หัว</td><td class="c bad">O(n) (shift ทั้งหมด)</td><td class="c good">O(1)</td></tr>
+    <tr><td>insert ที่ท้าย</td><td class="c good">O(1)*</td><td class="c bad">O(n) (ต้องเดินไปท้าย)</td></tr>
+    <tr><td>insert / remove ตรงกลาง</td><td class="c">O(n) shift</td><td class="c">O(n) traverse + O(1) relink</td></tr>
+    <tr><td>find(x)</td><td class="c">O(n)</td><td class="c">O(n)</td></tr>
+    <tr><td>หน่วยความจำต่อข้อมูล</td><td class="c good">น้อย (แต่อาจจองเผื่อ)</td><td class="c">มี pointer เพิ่มทุกโหนด</td></tr>
+    <tr><td>ขนาด</td><td class="c">คงที่ / ต้อง resize</td><td class="c good">ยืดหยุ่น</td></tr>
+  </table></div>
+  <p class="small muted">* amortized เมื่อขยายแบบ 2 เท่า ถ้าเก็บตัวชี้ tail เพิ่ม linked list ก็ insert ท้ายได้ O(1)</p>
+  <div class="key"><b class="t">เลือกใช้เมื่อไร</b>ถ้าต้อง <b>อ่านตามตำแหน่งบ่อย</b> ใช้ array ถ้าต้อง <b>แทรก/ลบที่หัวหรือกลางบ่อย</b> และไม่รู้ขนาดล่วงหน้า ใช้ linked list</div>
+</section>
+
+<!-- ================= SLIDE 28 ================= -->
+<section class="slide" data-p="28" data-toc="Circularly Linked Lists">
+  <h2>Circularly Linked Lists</h2>
+  <ul>
+    <li>โครงสร้างโหนดเหมือน singly linked list ทุกอย่าง</li>
+    <li>แต่โหนดเชื่อมกันเป็น <b>วงกลม (cycle)</b>: pointer ของโหนดสุดท้าย <b>ไม่ใช่ None</b> แต่ชี้กลับไปยังโหนดแรก</li>
+  </ul>
+  <figure class="fig">
+    <svg viewBox="0 0 460 140" width="460" role="img" aria-label="circular linked list B C X">
+      <defs><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink2)"/></marker></defs>
+      <text x="100" y="18" class="svgtxt" text-anchor="middle" style="font-weight:700;fill:var(--acc)">head</text>
+      <line x1="100" y1="23" x2="100" y2="38" style="stroke:var(--acc);stroke-width:2" marker-end="url(#ah3)"/>
+      <g style="stroke:var(--ink2);stroke-width:2;fill:var(--surface)">
+        <rect x="60" y="40" width="80" height="36" rx="6"/><line x1="110" y1="40" x2="110" y2="76"/>
+        <rect x="190" y="40" width="80" height="36" rx="6"/><line x1="240" y1="40" x2="240" y2="76"/>
+        <rect x="320" y="40" width="80" height="36" rx="6"/><line x1="370" y1="40" x2="370" y2="76"/>
+      </g>
+      <g class="svgtxt" text-anchor="middle" style="font-size:15px;font-weight:700"><text x="85" y="63">B</text><text x="215" y="63">C</text><text x="345" y="63">X</text></g>
+      <g style="stroke:var(--ink2);stroke-width:2;fill:none">
+        <line x1="125" y1="58" x2="188" y2="58" marker-end="url(#ah3)"/>
+        <line x1="255" y1="58" x2="318" y2="58" marker-end="url(#ah3)"/>
+        <path d="M385 58 H430 V112 H30 V58 H58" stroke-dasharray="6 4" style="stroke:var(--acc)" marker-end="url(#ah3)"/>
+      </g>
+      <text x="230" y="130" class="svgmut" text-anchor="middle">next ของโหนดสุดท้าย (X) ชี้กลับไปที่โหนดแรก (B)</text>
+    </svg>
+  </figure>
+  <div class="analogy"><b class="t">ตัวอย่างการใช้งาน</b>การผลัดกันเล่นของผู้เล่นในเกมกระดาน (คนสุดท้ายเล่นเสร็จ วนกลับมาคนแรก), playlist แบบเล่นวน (repeat all), การแบ่งเวลา CPU ให้โปรแกรมแบบ round-robin</div>
+  <div class="warn">ระวัง <b>infinite loop</b>: ลูป <span class="k">while cur != None</span> แบบ singly linked list ใช้ไม่ได้ เพราะไม่มีโหนดไหนชี้ None ต้องหยุดเมื่อวนกลับมาถึง head หรือนับครบ N ตัว (สไลด์ 33)</div>
+</section>
+
+<!-- ================= SLIDE 29-30 ================= -->
+<section class="slide" data-p="29-30" data-toc="Circular: insert (เฉลย)">
+  <h2>Circularly Linked Lists: insert</h2>
+  <ul>
+    <li>สร้างโหนดใหม่ <span class="k">newNode</span> เก็บค่า e</li>
+    <li>แทรก newNode ไว้ <b>หลังตำแหน่ง cur</b>: (1) <span class="k">newNode.next = cur.next</span> (2) <span class="k">cur.next = newNode</span></li>
+    <li>ถ้าเป็น <b>ลิสต์ว่าง</b>: ให้ newNode ชี้กลับมาที่ตัวเอง และ head ชี้ newNode</li>
+    <li>ถ้าแทรกที่ <b>ตำแหน่ง 1</b>: หลังเชื่อมแล้วต้องย้าย head มาที่ newNode ด้วย</li>
+  </ul>
+  <div class="grid2">
+    <div class="card"><h4>ลิสต์ว่าง → มี 1 โหนด</h4>
+      <div class="ll"><span class="lbl">head</span><div class="arrow"></div><div class="node new"><span>D</span><span>↺</span></div></div>
+      <p class="small">next ของ D ชี้กลับหา D เอง</p></div>
+    <div class="card"><h4>แทรก D หลัง cur (C)</h4>
+      <div class="ll"><span class="lbl">head</span><div class="arrow"></div><div class="node"><span>B</span><span>•</span></div><div class="arrow"></div><div class="node cur"><span>C</span><span>•</span></div><div class="arrow"></div><div class="node new"><span>D</span><span>•</span></div><div class="arrow"></div><div class="node"><span>X</span><span>↺</span></div></div>
+      <p class="small">↺ = ชี้กลับไปที่ head</p></div>
+  </div>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="โจทย์ในสไลด์ 30">def insert(self, pos, newItem):
+    newNode = NodeL(newItem)
+    if (self.head == None):      # list is empty ?
+        newNode.next = newNode   # points to itself
+        self.head = newNode
+    else:
+        cur = ………
+        newNode.next = cur.next   # (1)
+        cur.next = newNode        # (2)
+        if pos == 1:
+            self.head = newNode</pre>
+    <details class="answer" open><summary>เฉลย: หา cur ให้ถูก</summary>
+      <pre class="code" data-lang="py" data-hl="7-10">def insert(self, pos, newItem):
+    newNode = NodeL(newItem)
+    if self.head == None:
+        newNode.next = newNode
+        self.head = newNode
+    else:
+        cur = self.head
+        steps = pos - 2 if pos > 1 else self.N - 1
+        for i in range(steps):    # ไปโหนดก่อนตำแหน่ง pos
+            cur = cur.next
+        newNode.next = cur.next
+        cur.next = newNode
+        if pos == 1:
+            self.head = newNode
+    self.N += 1</pre>
+    </details>
+  </div>
+  <div class="ex"><b class="t">ทำไม pos = 1 ต้องเดิน N − 1 ก้าว?</b>การแทรกหน้าสุดต้องให้ <b>โหนดสุดท้าย</b> ชี้มาที่โหนดใหม่ (เพราะเป็นวงกลม) โหนดสุดท้ายอยู่ห่างจาก head N − 1 ก้าว จึงทำให้ insert ที่หัวของ circular list (ที่เก็บแค่ head) เป็น O(n) ถ้าอยากได้ O(1) ให้เก็บตัวชี้ไปที่ <b>โหนดสุดท้าย (tail)</b> แทน head เพราะ tail.next ก็คือ head อยู่แล้ว</div>
+  <div class="warn">โค้ดในสไลด์ใช้ <span class="k">//</span> เป็นคอมเมนต์แบบภาษา C ใน Python ต้องใช้ <span class="k">#</span> และสังเกตว่าโหนดของ circular list ใช้ชื่อ <span class="k">next</span> (ตัวเล็ก) ส่วน singly ใช้ <span class="k">Next</span> (ตัวใหญ่) ต้องใช้ให้ตรงกับคลาสโหนดที่ประกาศ</div>
+  <div data-widget="linked" data-mode="circular" data-init="B,C,X"></div>
+</section>
+
+<!-- ================= SLIDE 31-32 ================= -->
+<section class="slide" data-p="31-32" data-toc="Circular: remove (เฉลย)">
+  <h2>Circularly Linked Lists: remove</h2>
+  <ul>
+    <li><b>remove()</b> ลบโหนด <span class="k">old</span> ที่อยู่ <b>หลัง</b> cur (ไม่ได้ลบโหนดที่ cur ชี้อยู่ ยกเว้นลิสต์มีโหนดเดียว)</li>
+    <li>ถ้าลิสต์มีโหนดเดียว (old == cur): ลบแล้วลิสต์ว่าง head = None</li>
+  </ul>
+  <div class="grid2">
+    <div class="card"><h4>กรณีทั่วไป</h4>
+      <div class="ll"><div class="node cur"><span>B</span><span>•</span></div><div class="arrow"></div><div class="node del"><span>C</span><span>•</span></div><div class="arrow"></div><div class="node"><span>X</span><span>↺</span></div></div>
+      <p class="small"><span class="k">cur.next = old.next</span> → B ชี้ข้าม C ไปที่ X</p></div>
+    <div class="card"><h4>เหลือโหนดเดียว</h4>
+      <div class="ll"><span class="lbl">head</span><div class="arrow"></div><div class="node del"><span>D</span><span>↺</span></div></div>
+      <p class="small">old == cur (D ชี้หาตัวเอง) → <span class="k">head = None</span></p></div>
+  </div>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="โจทย์ในสไลด์ 32">def remove(self, pos):
+    cur = ……………..
+    old = cur.next              # the node being removed
+    if (old == cur):            # removing the only node?
+        self.head = None        # list is now empty
+    else:
+        cur.next = old.next     # link out the old node
+        if (pos == 1):
+            self.head = old.next</pre>
+    <details class="answer" open><summary>เฉลย</summary>
+      <pre class="code" data-lang="py" data-hl="4-7">def remove(self, pos):
+    if pos &lt; 1 or pos > self.N:
+        return False
+    cur = self.head
+    steps = pos - 2 if pos > 1 else self.N - 1
+    for i in range(steps):      # ไปโหนดก่อนตัวที่จะลบ
+        cur = cur.next
+    old = cur.next
+    if old == cur:              # เหลือโหนดเดียว
+        self.head = None
+    else:
+        cur.next = old.next
+        if pos == 1:
+            self.head = old.next
+    self.N -= 1
+    return True</pre>
+    </details>
+  </div>
+  <p>หลักเดียวกับ insert: ต้องหา <b>โหนดก่อนหน้า</b> ตัวที่จะลบเสมอ ซึ่งสำหรับ pos = 1 คือโหนดสุดท้าย ลองกด remove(1) ในตัวจำลองของสไลด์ 29–30 แล้วสังเกตว่า cur ต้องเดินไปถึงโหนดท้าย</p>
+</section>
+
+<!-- ================= SLIDE 33 ================= -->
+<section class="slide" data-p="33" data-toc="Circular: display 2 แบบ">
+  <h2>Circularly Linked Lists: display</h2>
+  <p>สไลด์ให้ 2 วิธีที่ <b>ไม่ติด infinite loop</b>:</p>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="① นับให้ครบ N ตัว">def display(self):
+    if not (self.isEmpty()):
+        cur = self.head
+        for i in range(self.N):
+            print(" ", cur.item)
+            cur = cur.next</pre>
+    <pre class="code" data-lang="py" data-label="② วนจนกลับมาถึง head">def display(self):
+    if not (self.isEmpty()):
+        cur = self.head
+        print(" ", cur.item)
+        while (cur.next != self.head):
+            cur = cur.next
+            print(" ", cur.item)</pre>
+  </div>
+  <ul>
+    <li>วิธี ① ต้องอาศัยตัวแปร N ที่ถูกต้อง</li>
+    <li>วิธี ② ไม่ต้องใช้ N พิมพ์ head ก่อน แล้วเดินต่อจนกว่า <b>next ของโหนดปัจจุบันคือ head</b> (แปลว่าครบรอบแล้ว)</li>
+  </ul>
+  <div class="warn">ในสไลด์บรรทัด <span class="k">if not(self.isEmpty())</span> ของวิธี ① ขาดเครื่องหมาย <span class="k">:</span> ท้ายบรรทัด</div>
+</section>
+
+<!-- ================= EXTRA ================= -->
+<section class="slide" data-label="เสริม" data-toc="โค้ด LinkedList ฉบับเต็ม">
+  <h2>โค้ดฉบับเต็มที่รันได้: Singly Linked List</h2>
+  <p>รวมเฉลยทุกส่วน (สไลด์ 23–26) พร้อม retrieve และ find ที่สไลด์ไม่ได้เขียนให้ คัดลอกไปรันได้ทันที:</p>
+  <pre class="code" data-lang="py" data-label="linked_list.py">class LinkedList:
+    class NodeL:
+        def __init__(self, data=None):
+            self.item = data
+            self.Next = None
+
+    def __init__(self):
+        self.head = None
+        self.N = 0
+
+    def isEmpty(self) -> bool:
+        return self.head == None
+
+    def getSize(self):
+        return self.N
+
+    def ListInsert(self, pos, newItem):
+        if (pos > 0 and pos &lt;= self.N + 1):
+            newPtr = self.NodeL(newItem)
+            if (pos == 1):
+                newPtr.Next = self.head      # ใช้ได้ทั้งลิสต์ว่างและไม่ว่าง
+                self.head = newPtr
+            else:
+                prev = self.head
+                for i in range(pos - 2):
+                    prev = prev.Next
+                newPtr.Next = prev.Next
+                prev.Next = newPtr
+            self.N += 1
+            return True
+        return False
+
+    def remove(self, pos):
+        if not (pos > 0 and pos &lt;= self.N):
+            return False
+        if (pos == 1):
+            self.head = self.head.Next
+        else:
+            prev = self.head
+            for i in range(pos - 2):
+                prev = prev.Next
+            cur = prev.Next
+            prev.Next = cur.Next
+        self.N -= 1
+        return True
+
+    def retrieve(self, pos):                 # O(n)
+        if not (1 &lt;= pos &lt;= self.N):
+            return None
+        cur = self.head
+        for i in range(pos - 1):
+            cur = cur.Next
+        return cur.item
+
+    def find(self, x):                       # คืนตำแหน่งแรกที่เจอ หรือ -1
+        cur, pos = self.head, 1
+        while cur != None:
+            if cur.item == x:
+                return pos
+            cur, pos = cur.Next, pos + 1
+        return -1
+
+    def display(self):
+        cur = self.head
+        while cur != None:
+            print(cur.item, end=' ')
+            cur = cur.Next
+        print()
+
+
+L = LinkedList()
+for p, v in [(1, 20), (2, 40), (3, 60), (4, 90), (3, 45)]:
+    L.ListInsert(p, v)
+L.display()                  # 20 40 45 60 90
+L.remove(2); L.display()     # 20 45 60 90
+print(L.retrieve(3), L.find(90), L.find(7))   # 60 4 -1</pre>
+</section>
+
+<section class="slide" data-label="ทบทวน" data-toc="คำศัพท์สำคัญ">
+  <h2>คำศัพท์สำคัญของบทนี้</h2>
+  <div class="glossary">
+    <div><b>Position</b>ลำดับที่ของข้อมูลในลิสต์ (เริ่มที่ 1)</div>
+    <div><b>Head / Tail</b>ตัวแรก (ไม่มี predecessor) / ตัวสุดท้าย (ไม่มี successor)</div>
+    <div><b>Predecessor / Successor</b>ตัวก่อนหน้า / ตัวถัดไป</div>
+    <div><b>Key</b>attribute ที่ใช้เรียงลำดับใน sorted list</div>
+    <div><b>Shift</b>การเลื่อนข้อมูลในอาร์เรย์เพื่อเปิด/ปิดช่อง</div>
+    <div><b>Resize</b>สร้างอาร์เรย์ใหม่ที่ใหญ่ขึ้นแล้วคัดลอกข้อมูล</div>
+    <div><b>Node</b>หน่วยของ linked list = item + next</div>
+    <div><b>Traverse</b>เดินผ่านโหนดทีละตัวตาม next</div>
+    <div><b>prev / cur</b>ตัวชี้โหนดก่อนหน้า / โหนดปัจจุบัน</div>
+    <div><b>Circular list</b>linked list ที่โหนดท้ายชี้กลับไปโหนดแรก</div>
+  </div>
+</section>
+
+<section class="slide" data-label="แบบทดสอบ" data-toc="แบบทดสอบท้ายบท">
+  <h2>แบบทดสอบท้ายบท (กดเลือกคำตอบ)</h2>
+  <div class="quiz">
+    <div class="q" data-ans="2"><p>1) array-based list มีข้อมูล n = 10 ตัว ถ้า insert(3, x) ต้องเลื่อนข้อมูลกี่ตัว?</p><div class="opts"><button>3</button><button>7</button><button>8</button><button>10</button></div><div class="why">เลื่อน n − i + 1 = 10 − 3 + 1 = 8 ตัว (ตำแหน่ง 3 ถึง 10)</div></div>
+    <div class="q" data-ans="0"><p>2) operation ใดของ array-based list เป็น O(1)?</p><div class="opts"><button>retrieve(i)</button><button>insert(1, x)</button><button>remove(1)</button><button>find(x)</button></div><div class="why">อาร์เรย์เข้าถึงช่องที่ i ได้ทันที (random access)</div></div>
+    <div class="q" data-ans="1"><p>3) แทรก newPtr หลังโหนด prev ใน singly linked list ลำดับคำสั่งที่ถูกคือ?</p><div class="opts"><button>prev.Next = newPtr แล้ว newPtr.Next = prev.Next</button><button>newPtr.Next = prev.Next แล้ว prev.Next = newPtr</button><button>ลำดับไหนก็ได้</button></div><div class="why">ต้องเก็บตัวชี้ไปโหนดถัดไปไว้ใน newPtr ก่อน มิฉะนั้นส่วนที่เหลือของลิสต์จะหายไป</div></div>
+    <div class="q" data-ans="3"><p>4) ใน circular linked list ที่มีโหนดเดียว next ของโหนดนั้นชี้ไปที่?</p><div class="opts"><button>None</button><button>head ซึ่งเป็น None</button><button>โหนดที่สอง</button><button>ตัวมันเอง</button></div><div class="why">โหนดเดียวเป็นทั้งตัวแรกและตัวสุดท้าย จึงชี้กลับหาตัวเอง</div></div>
+    <div class="q" data-ans="1"><p>5) ข้อใดเป็นข้อได้เปรียบของ linked list เหนือ array?</p><div class="opts"><button>เข้าถึงตำแหน่งที่ i ได้เร็วกว่า</button><button>แทรก/ลบที่หัวลิสต์ได้ O(1) และขยายขนาดได้ตามต้องการ</button><button>ใช้หน่วยความจำต่อข้อมูลน้อยกว่า</button></div><div class="why">linked list ไม่ต้อง shift และไม่มีขนาดตายตัว แต่เข้าถึงตามตำแหน่งช้ากว่าและมี pointer เพิ่ม</div></div>
+    <div class="q" data-ans="2"><p>6) ใน remove ของ singly linked list ถ้าจะลบตำแหน่ง 4 ลูป <span class="k">for i in range(pos-2)</span> เดินกี่ก้าว และ prev หยุดที่โหนดใด?</p><div class="opts"><button>4 ก้าว, โหนดที่ 4</button><button>3 ก้าว, โหนดที่ 3</button><button>2 ก้าว, โหนดที่ 3</button></div><div class="why">range(2) = 2 ก้าว เริ่มจากโหนดที่ 1 → 2 → 3 จึงหยุดที่โหนดที่ 3 ซึ่งอยู่หน้าโหนดที่จะลบ</div></div>
+  </div>
+</section>
+
+<section class="slide" data-label="อ้างอิง" data-toc="อ้างอิง">
+  <h2>อ้างอิง</h2>
+  <ol class="reflist">
+    <li>เอกสารประกอบการสอน CS252 บทที่ 3 “Linear lists Part I” (<a href="../252Ch3List_1.pdf" target="_blank">252Ch3List_1.pdf</a>) สไลด์ 1–33</li>
+    <li>M. T. Goodrich, R. Tamassia, M. H. Goldwasser, <i>Data Structures and Algorithms in Python</i>, Wiley, 2013: บทที่ 5 (Array-Based Sequences, dynamic arrays) และบทที่ 7 (Linked Lists, Circularly Linked Lists)</li>
+    <li>F. M. Carrano, T. Henry, <i>Data Abstraction &amp; Problem Solving with C++: Walls and Mirrors</i>: ADT List, array-based vs pointer-based implementations</li>
+    <li>B. N. Miller, D. L. Ranum, <i>Problem Solving with Algorithms and Data Structures using Python</i>, บทที่ 4 Lists: <a href="https://runestone.academy/ns/books/published/pythonds3/BasicDS/toctree.html" target="_blank" rel="noopener">runestone.academy</a></li>
+    <li>Python Documentation, “More on Lists”: <a href="https://docs.python.org/3/tutorial/datastructures.html" target="_blank" rel="noopener">docs.python.org/3/tutorial/datastructures.html</a></li>
+    <li>VisuAlgo, Linked List visualisation: <a href="https://visualgo.net/en/list" target="_blank" rel="noopener">visualgo.net/en/list</a></li>
+  </ol>
+</section>
+
+</div></main></div>
+<script src="assets/common.js"></script>
+<script src="assets/w-core.js"></script>
+<script src="assets/w-lists.js"></script>
+</body>
+</html>
