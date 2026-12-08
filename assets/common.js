@@ -17,6 +17,10 @@
     { key: 'ch8-2', file: 'ch8-2.html', short: 'บท 8.2', title: 'Hashing II: Open Addressing', pdf: '252Ch8Hashing_2.pdf' },
   ];
   window.CHAPTERS = CHAPTERS;
+  /* extra pages that are not slide chapters (no PDF, no slide numbers) */
+  const EXTRA = [
+    { key: 'tn', file: 'tn.html', short: 'T(n)', title: 'วิธีหา T(n) และ Big-O ทีละแบบ', prev: 'ch2' },
+  ];
 
   /* ---------- web vs. local copy ----------
      The published site (GitHub Pages) ships the summary only: no PDFs and no
@@ -96,7 +100,7 @@
     top.innerHTML = `
       <button class="iconbtn menu-btn" aria-label="สารบัญ">☰</button>
       <a class="brand" href="index.html"><span class="logo">DS</span><span>CS252 สรุปบทเรียน</span></a>
-      <nav class="chnav">${CHAPTERS.map(c => `<a href="${c.file}" class="${c.key === key ? 'on' : ''}" title="${c.title}">${c.short}</a>`).join('')}</nav>
+      <nav class="chnav">${CHAPTERS.concat(EXTRA).map(c => `<a href="${c.file}" class="${c.key === key ? 'on' : ''}" title="${c.title}">${c.short}</a>`).join('')}</nav>
       <button class="iconbtn theme-btn" title="สลับโหมดสว่าง/มืด">🌓</button>`;
     body.prepend(top);
     const prog = document.createElement('div'); prog.className = 'progress'; body.prepend(prog);
@@ -162,7 +166,7 @@
         const h2 = sec.querySelector('h2'); if (!h2) return;
         const li = document.createElement('li');
         if (!sec.dataset.p) li.className = 'extra';
-        const label = sec.dataset.p ? fmtRange(sec.dataset.p) : '★';
+        const label = sec.dataset.p ? fmtRange(sec.dataset.p) : (sec.dataset.no || '★');
         li.innerHTML = `<a href="#${sec.id}"><span class="pg">${label}</span><span>${sec.dataset.toc || h2.textContent}</span></a>`;
         toc.append(li);
       });
@@ -232,6 +236,14 @@
       const pg = document.createElement('nav'); pg.className = 'pager';
       pg.innerHTML = (prev ? `<a href="${prev.file}"><small>← บทก่อนหน้า</small>${prev.short} · ${prev.title}</a>` : `<a href="index.html"><small>← กลับ</small>หน้าแรก / สารบัญรวม</a>`) +
         (next ? `<a class="next" href="${next.file}"><small>บทถัดไป →</small>${next.short} · ${next.title}</a>` : `<a class="next" href="index.html"><small>จบแล้ว →</small>กลับหน้าแรก</a>`);
+      wrap.append(pg);
+    }
+    const extra = EXTRA.find(e => e.key === key);
+    if (wrap && extra) {
+      const prev = CHAPTERS.find(c => c.key === extra.prev);
+      const pg = document.createElement('nav'); pg.className = 'pager';
+      pg.innerHTML = (prev ? `<a href="${prev.file}"><small>← ทบทวนเนื้อหา</small>${prev.short} · ${prev.title}</a>` : '') +
+        `<a class="next" href="index.html"><small>จบแล้ว →</small>กลับหน้าแรก</a>`;
       wrap.append(pg);
     }
     if (wrap) {

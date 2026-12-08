@@ -15,6 +15,7 @@
 | [ch5.html](ch5.html) | บท 5 Queues |
 | [ch8-1.html](ch8-1.html) | บท 8.1 Maps, Dictionaries & Hashing I (chaining) |
 | [ch8-2.html](ch8-2.html) | บท 8.2 Hashing II: Open Addressing |
+| [tn.html](tn.html) | คู่มือทำโจทย์: วิธีหา T(n) และ Big-O ทีละแบบ (12 แบบ พร้อมใบงานรันนับจริง) |
 
 ## หมายเหตุ
 

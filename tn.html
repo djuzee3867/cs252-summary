@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>วิธีหา T(n) และ Big-O ทีละแบบ — สรุป CS252</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="ctn" data-ch="tn">
+<div class="layout">
+<aside class="sidebar"><h4>สารบัญ (ทีละแบบ)</h4><ul class="toc"></ul></aside>
+<main><div class="wrap">
+
+<div class="hero">
+  <svg class="deco" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="6"><rect x="14" y="14" width="172" height="172" rx="14"/><rect x="40" y="44" width="134" height="128" rx="10"/><rect x="66" y="74" width="98" height="88" rx="8"/><path d="M96 104l24 24M120 104l-24 24"/></svg>
+  <div class="kicker">คู่มือทำโจทย์ · ต่อยอดจากบทที่ 2 Analysis of Algorithms</div>
+  <h1>วิธีหา T(n) และ Big-O ทีละแบบ</h1>
+  <p>โจทย์ “เติมจำนวนครั้งข้างบรรทัด แล้วหา T(n)” มีอยู่ไม่กี่แบบ หน้านี้แยกให้ครบ 12 แบบ ว่าแต่ละแบบคิดยังไง ทำไมลูปซ้อนต้อง “คูณลงไปข้างล่าง” ทำไมลูปต่อกันแค่ “บวก” และกับดักที่ทำให้เสียคะแนนบ่อย ทุกแบบมีใบงานที่กดเติมทีละช่องพร้อมเหตุผล และรันโค้ดนับจริงเทียบกับสูตรได้</p>
+  <div class="meta"><span>🧮 12 แบบโจทย์</span><span>▶ ใบงานรันนับจริง 10 ชุด</span><span>📝 ใช้กับ HW01 ได้ทันที</span><a href="ch2.html">↩ ทบทวนบทที่ 2</a></div>
+</div>
+<div class="learn">
+  <div><b>เติมช่อง</b> “บรรทัดนี้ทำกี่ครั้ง” ให้ทุกบรรทัด แล้วรวมเป็น T(n)</div>
+  <div><b>แยกให้ออก</b> ว่าตรงไหนต้องคูณ (ซ้อน) ตรงไหนต้องบวก (ต่อกัน)</div>
+  <div><b>นับรอบ</b> ของ for / while ทุกรูปแบบ: n, log n, √n, log log n, ค่าคงที่</div>
+  <div><b>ลดรูป</b> T(n) เป็น Big-O และเทียบว่าพจน์ไหนโตเร็วกว่า</div>
+</div>
+
+<!-- ================= 0 ================= -->
+<section class="slide" id="x0" data-label="เริ่มต้น" data-no="0" data-toc="โจทย์แบบนี้ถามอะไร">
+  <h2>โจทย์แบบนี้ถามอะไร และต้องตอบในรูปไหน</h2>
+  <p>โจทย์จะให้โค้ดมาชุดหนึ่ง ข้างขวาของทุกบรรทัดมีช่องว่าง <span class="k">...........</span> ให้เติม งานของเรามี 3 ขั้น:</p>
+  <ol>
+    <li><b>เติมช่อง:</b> บรรทัดนี้ถูก <b>ทำกี่ครั้ง</b> เขียนเป็นสูตรของ n เช่น 1, n, n², log₂ n</li>
+    <li><b>รวม:</b> T(n) = ผลบวกของทุกช่อง</li>
+    <li><b>ลดรูป:</b> เก็บพจน์ที่โตเร็วที่สุด ตัดค่าคงที่ทิ้ง → ได้ Big-O</li>
+  </ol>
+  <p>ตัวอย่างใบงานที่เติมเสร็จแล้ว (โจทย์ง่ายๆ ที่ไม่ได้อยู่ในการบ้าน):</p>
+  <div class="tblwrap"><table class="tbl wsmock">
+    <tr><th>โค้ด</th><th class="c">ช่องให้เติม</th><th>คิดจาก</th></tr>
+    <tr><td class="code">sum = 0</td><td class="c"><span class="fill">1</span></td><td class="small">นอกลูป ทำครั้งเดียว</td></tr>
+    <tr><td class="code">for i in range(n):</td><td class="c"><span class="fill">n</span></td><td class="small">range(n) มี n รอบ</td></tr>
+    <tr><td class="code">    sum = sum + i</td><td class="c"><span class="fill">n</span></td><td class="small">อยู่ในลูป ทำทุกรอบ</td></tr>
+    <tr><td class="code">print(sum)</td><td class="c"><span class="fill">1</span></td><td class="small">ออกจากลูปแล้ว (ย่อหน้ากลับมา)</td></tr>
+    <tr class="sum"><th colspan="2">T(n) = 1 + n + n + 1 = <b>2n + 2</b></th><th>Big-Oh = <b>O(n)</b></th></tr>
+  </table></div>
+  <div class="key"><b class="t">รูปแบบคำตอบที่ใช้ได้</b>ใบงานกำหนดให้ตอบด้วย 1, √n, log n, n, log<sup>k</sup> n, n<sup>k</sup> หรือ a<sup>k</sup> (a, k &gt; 1) หรือนำมาคูณกัน เช่น n² log³ n หรือ n√n</div>
+  <div class="tip"><b class="t">ข้อตกลงการนับ (ตามสไลด์ 18 บทที่ 2 “นับหยาบ”)</b>ทุกบรรทัดนับ 1 ต่อครั้งที่ถูกทำ ส่วนหัวลูป <span class="k">for</span> / <span class="k">while</span> นับเท่ากับจำนวนรอบ บางคนนับหัวลูปเป็น n + 1 (รวมครั้งสุดท้ายที่ตรวจแล้วเป็นเท็จ) ก็ไม่ผิด Big-O ไม่เปลี่ยน ขอแค่นับแบบเดียวกันทั้งข้อ</div>
+  <p>ถ้าบรรทัดไหนเรียกฟังก์ชันที่โจทย์บอกเวลามาให้ (เช่น “func ใช้เวลา O(log² n)”) ช่องของบรรทัดนั้นต้องคิดเวลาของฟังก์ชันด้วย ดู <a href="#x5">แบบ 5</a></p>
+</section>
+
+<!-- ================= rules ================= -->
+<section class="slide" id="xrules" data-label="หลักใหญ่" data-no="★" data-toc="3 กฎ: ซ้อนคูณ ต่อกันบวก ฟังก์ชันคูณต้นทุน">
+  <h2>หลักใหญ่ 3 ข้อ ที่ใช้กับทุกแบบ</h2>
+  <div class="grid3">
+    <div class="card"><h4>① ซ้อนกัน → คูณ</h4><p class="small">บรรทัดที่ <b>ย่อหน้าลึกกว่า</b> อยู่ในลูปข้างบน ทุกครั้งที่ลูปนอกวิ่ง 1 รอบ ข้างในจะวิ่งครบทั้งชุด จึงเอาจำนวนรอบมาคูณกัน</p></div>
+    <div class="card"><h4>② ต่อกัน → บวก</h4><p class="small">บล็อกที่ <b>ย่อหน้าเท่ากัน</b> ทำทีละบล็อก บล็อกหลังไม่ได้ถูกทำซ้ำตามบล็อกแรก จึงเอาเวลามาบวกกัน</p></div>
+    <div class="card"><h4>③ เรียกฟังก์ชัน → คูณต้นทุน</h4><p class="small">เวลาของบรรทัด = จำนวนครั้งที่บรรทัดนั้นถูกทำ × เวลาของฟังก์ชัน 1 ครั้ง</p></div>
+  </div>
+  <h3>“คูณลงไปข้างล่าง” หน้าตาเป็นอย่างไร</h3>
+  <p>มองลูปเป็นกล่องซ้อนกัน แต่ละกล่องมี <b>ตัวคูณ</b> ของตัวเอง (จำนวนรอบ) ตัวเลขของบรรทัดหนึ่งคือ <b>ผลคูณของตัวคูณทุกกล่องที่ครอบมันอยู่</b>:</p>
+  <div class="nest">
+    <div class="lv" style="--d:0"><div class="hd"><code>for k in range(n):</code><span class="mul">× n</span><span class="acc">= n</span></div>
+      <div class="lv" style="--d:1"><div class="hd"><code>for i in range(n):</code><span class="mul">× n</span><span class="acc">= n × n = n²</span></div>
+        <div class="lv" style="--d:2"><div class="hd"><code>for j in range(5):</code><span class="mul">× 5</span><span class="acc">= n² × 5 = 5n²</span></div>
+          <div class="lv leaf" style="--d:3"><div class="hd"><code>x = x + 1</code><span class="acc">= 5n²</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="analogy"><b class="t">เปรียบเทียบกับนาฬิกา</b>เข็มนาทีขยับ 60 ครั้งต่อชั่วโมง และทุกครั้งที่เข็มนาทีขยับ 1 ครั้ง เข็มวินาทีขยับ 60 ครั้ง ดังนั้น 1 ชั่วโมงเข็มวินาทีขยับ 60 × 60 = 3,600 ครั้ง ลูปซ้อนก็คิดแบบเดียวกัน</div>
+  <h3>ขั้นตอน 5 ขั้น ใช้ได้กับทุกข้อ</h3>
+  <ol>
+    <li><b>ดูย่อหน้า</b> ว่าบรรทัดไหนอยู่ในลูปไหน (ตีกรอบด้วยดินสอได้เลย)</li>
+    <li><b>หาจำนวนรอบ</b> ของแต่ละลูป “ต่อการเข้าลูป 1 ครั้ง” ด้วยแบบ 1, 4, 7, 8, 10</li>
+    <li>ถ้าจำนวนรอบ <b>เท่ากันทุกครั้ง</b> → คูณลงไปข้างล่าง (แบบ 2) แต่ถ้า <b>เปลี่ยนตามตัวแปรของลูปนอก</b> → บวกเป็นอนุกรม (แบบ 6, 9)</li>
+    <li><b>เติมช่อง</b> แล้วบวกทุกช่องเป็น T(n)</li>
+    <li><b>เก็บพจน์ใหญ่สุด</b> ตัดค่าคงที่และฐานของ log → Big-O</li>
+  </ol>
+</section>
+
+<!-- ================= 1 ================= -->
+<section class="slide" id="x1" data-label="แบบ 1" data-no="1" data-toc="for + range: นับจำนวนรอบ">
+  <h2>แบบ 1: <span class="k">for … in range(…)</span> วิ่งกี่รอบ</h2>
+  <p>กฎเดียวที่ต้องจำ: <b>range(a, b) วิ่ง b − a รอบ</b> และ <b>range(a, b, s) วิ่งประมาณ (b − a) / s รอบ</b> (ถ้าหารไม่ลงตัวให้ปัดขึ้น) ส่วน range(b) คือ range(0, b) จึงวิ่ง b รอบ</p>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>หัวลูป</th><th class="c">จำนวนรอบ</th><th class="c">อันดับ</th><th>หมายเหตุ</th></tr>
+    <tr><td class="code">for i in range(n):</td><td class="c">n</td><td class="c">n</td><td class="small">i = 0, 1, …, n−1</td></tr>
+    <tr><td class="code">for i in range(5, n):</td><td class="c">n − 5</td><td class="c">n</td><td class="small">ลบค่าคงที่ ยังเป็น n</td></tr>
+    <tr><td class="code">for i in range(1, n, 3):</td><td class="c">≈ n/3</td><td class="c">n</td><td class="small">กระโดดทีละ 3</td></tr>
+    <tr><td class="code">for i in range(n // 4):</td><td class="c">n/4</td><td class="c">n</td><td class="small">หารด้วยค่าคงที่ ยังเป็น n</td></tr>
+    <tr><td class="code">for i in range(n, 3*n):</td><td class="c">3n − n = 2n</td><td class="c">n</td><td class="small">ดูระยะทาง ไม่ใช่ดูแค่ตัวท้าย</td></tr>
+    <tr><td class="code">for i in range(n*n):</td><td class="c">n²</td><td class="c">n²</td><td class="small">ขอบบนเป็น n² ได้เลย</td></tr>
+    <tr><td class="code">for i in range(n, n*n):</td><td class="c">n² − n</td><td class="c">n²</td><td class="small">เติมช่องเป็น n² − n ได้ แต่ Big-O ยังเป็น n²</td></tr>
+    <tr><td class="code">for j in range(i, i+50):</td><td class="c">50</td><td class="c">1</td><td class="small">ดูเหมือนขึ้นกับ i แต่ระยะห่างคงที่ 50 → <a href="#x10">แบบ 10</a></td></tr>
+    <tr><td class="code">for j in range(k):</td><td class="c">k</td><td class="c">–</td><td class="small">k คือตัวแปรของลูปนอก → <a href="#x6">แบบ 6</a> / <a href="#x9">แบบ 9</a></td></tr>
+  </table></div>
+  <details class="answer"><summary>ลองเอง: <span class="k">for i in range(2, 2*n, 2)</span> วิ่งกี่รอบ?</summary><div>ระยะทาง 2n − 2 กระโดดทีละ 2 → (2n − 2) / 2 = <b>n − 1 รอบ</b> (i = 2, 4, …, 2n−2) อันดับคือ n</div></details>
+  <div class="warn"><b class="t">for ต่างจาก while</b><span class="k">range(…)</span> ถูกคำนวณ <b>ครั้งเดียวตอนเริ่มลูป</b> ถ้าข้างในลูปแก้ค่า n หรือแก้ตัวแปรลูป จำนวนรอบของ for จะไม่เปลี่ยน ส่วน while ตรวจเงื่อนไขใหม่ทุกรอบ ดูกับดักนี้ใน <a href="#x12">แบบ 12</a></div>
+</section>
+
+<!-- ================= 2 ================= -->
+<section class="slide" id="x2" data-label="แบบ 2" data-no="2" data-toc="ลูปซ้อน → คูณลงไปข้างล่าง">
+  <h2>แบบ 2: ลูปซ้อน → คูณลงไปข้างล่าง</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="เติมช่องแล้ว">total = 0                      # 1
+for a in range(n):             # n
+    for b in range(2*n):       # n × 2n = 2n²
+        for c in range(7):     # 2n² × 7 = 14n²
+            total += 1         # 14n²</pre>
+    <div>
+      <p>อ่านจากบนลงล่าง แล้วถือ “ตัวคูณสะสม” ลงไปด้วย:</p>
+      <ul>
+        <li>หัวลูป a: ยังไม่มีอะไรครอบ → <b>n</b></li>
+        <li>หัวลูป b: วิ่ง 2n รอบ ต่อ 1 รอบของ a → <b>n × 2n</b></li>
+        <li>หัวลูป c: วิ่ง 7 รอบ ต่อ 1 รอบของ b → <b>2n² × 7</b></li>
+        <li>บรรทัดในสุด: ไม่ใช่ลูป จึงไม่คูณเพิ่ม เท่ากับหัวลูปที่ครอบมันใกล้สุด → <b>14n²</b></li>
+      </ul>
+      <div class="eq">T(n) = 1 + n + 2n² + 14n² + 14n² = 30n² + n + 1 = <b>O(n²)</b></div>
+    </div>
+  </div>
+  <div class="key"><b class="t">สรุปกฎ</b>ตัวเลขของหัวลูปตัวใน = (ตัวเลขของหัวลูปที่ครอบมัน) × (จำนวนรอบของตัวเอง) ส่วนบรรทัดธรรมดาข้างในได้ตัวเลขเท่ากับหัวลูปที่ครอบมันใกล้ที่สุด</div>
+  <div class="warn">ลูปที่วิ่งจำนวนคงที่ (เช่น 7 รอบ) ก็ต้องคูณในช่องตามจริง แล้วค่อยตัดค่าคงที่ทิ้งตอนทำ Big-O ขั้นสุดท้าย</div>
+  <div data-widget="tnsheet" data-prog="mult"></div>
+</section>
+
+<!-- ================= 3 ================= -->
+<section class="slide" id="x3" data-label="แบบ 3" data-no="3" data-toc="ลูปต่อกัน → บวก">
+  <h2>แบบ 3: ลูปต่อกัน (sequential) → บวก ไม่ใช่คูณ</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="สองบล็อกย่อหน้าเท่ากัน">x = 0                    # 1
+for i in range(n):       # n        ┐ บล็อก A
+    x += i               # n        ┘
+for i in range(n):       # n        ┐
+    for j in range(n):   # n²       │ บล็อก B
+        x += j           # n²       ┘</pre>
+    <div>
+      <p>บล็อก B เขียน <b>ต่อจาก</b> บล็อก A ด้วยย่อหน้าเท่ากัน คอมพิวเตอร์ทำ A ให้จบก่อนแล้วค่อยทำ B ครั้งเดียว ไม่ได้ทำ B ซ้ำทุกรอบของ A</p>
+      <div class="eq">T(n) = 1 + (n + n) + (n + n² + n²) = 2n² + 3n + 1 = <b>O(n²)</b></div>
+      <p class="small">กฎ: O(f) + O(g) = O(max(f, g)) บล็อกที่ช้าที่สุดเป็นตัวกำหนด</p>
+    </div>
+  </div>
+  <div class="bug"><b class="t">ผิดบ่อย</b>เห็นลูป 2 ชุดในข้อเดียวกันแล้วเอามาคูณกันเป็น n × n² = n³ ผิด ต้องดูย่อหน้า: ลึกกว่า = ซ้อน (คูณ), เท่ากัน = ต่อกัน (บวก)</div>
+  <div class="tip">บรรทัดที่ย่อหน้ากลับออกมาจากลูป (เช่นบรรทัดหลัง for ที่อยู่ใน while) ตัวคูณของลูปที่หลุดออกมาจะหายไปทันที ดูตัวอย่างใน <a href="#x4">แบบ 4</a> บรรทัด <span class="k">i = i // 2</span></div>
+  <div data-widget="tnsheet" data-prog="seq"></div>
+</section>
+
+<!-- ================= 4 ================= -->
+<section class="slide" id="x4" data-label="แบบ 4" data-no="4" data-toc="while ที่คูณ/หาร → log n">
+  <h2>แบบ 4: while ที่ตัวแปรถูกคูณหรือหาร → log n</h2>
+  <div class="grid2">
+    <div class="card"><h4>ไล่ค่าจริง n = 16</h4>
+      <pre class="code" data-lang="py">i = n                 # 1
+while i > 1:          # log₂ n
+    print(i)          # log₂ n
+    i = i // 2        # log₂ n</pre>
+      <p class="small">i = 16 → 8 → 4 → 2 → 1 (หยุด) เข้าลูป <b>4 รอบ</b> = log₂ 16</p></div>
+    <div class="card"><h4>ทำไมเป็น log</h4>
+      <p class="small">หลังวิ่ง r รอบ i = n / 2<sup>r</sup> ลูปหยุดเมื่อ i ≤ 1</p>
+      <div class="eq">n / 2<sup>r</sup> = 1 ⟹ 2<sup>r</sup> = n ⟹ <b>r = log₂ n</b></div>
+      <p class="small">log₂ n ตอบคำถามว่า “ต้องหาร n ด้วย 2 กี่ครั้งถึงเหลือ 1”</p></div>
+  </div>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>สิ่งที่เกิดกับตัวแปรทุกรอบ</th><th class="c">จำนวนรอบ</th><th class="c">Big-O</th></tr>
+    <tr><td class="code">i = i // 2   หรือ   i = i * 2</td><td class="c">log₂ n</td><td class="c">O(log n)</td></tr>
+    <tr><td class="code">n = n // 3</td><td class="c">log₃ n</td><td class="c">O(log n)</td></tr>
+    <tr><td class="code">i = i * 5</td><td class="c">log₅ n</td><td class="c">O(log n)</td></tr>
+    <tr><td class="code">i = i - 2   หรือ   i = i + 3</td><td class="c">n/2, n/3</td><td class="c bad">O(n) ไม่ใช่ log!</td></tr>
+  </table></div>
+  <div class="key"><b class="t">จำง่าย</b>ตัวแปรถูก <b>คูณ/หาร</b> ด้วยค่าคงที่ → log &nbsp;·&nbsp; ถูก <b>บวก/ลบ</b> ด้วยค่าคงที่ → เส้นตรง (n) &nbsp;·&nbsp; ฐานของ log เขียนในช่อง T(n) ได้ (log₃ n) แต่ใน Big-O ตัดทิ้งได้ เพราะ log<sub>a</sub> n = log₂ n / log₂ a ต่างกันแค่ค่าคงที่</div>
+  <p>ถ้าเงื่อนไขเป็น <span class="k">while i &gt; 0</span> จะได้เพิ่มอีก 1 รอบ (ตอน i = 1 → 0) เป็น log₂ n + 1 ตามสไลด์ 25 บทที่ 2 ซึ่ง Big-O เท่าเดิม ตัวจำลองด้านล่างใช้เงื่อนไข i &gt; 0:</p>
+  <div data-widget="halving"></div>
+  <p>เมื่อมีลูป for อยู่ข้างใน while ก็ใช้ “คูณลงไปข้างล่าง” ตามปกติ สังเกตว่าลูป for ด้านล่างวิ่ง n รอบเสมอ (ใช้ n ไม่ใช่ i) และบรรทัด <span class="k">i = i // 2</span> ไม่ได้อยู่ใน for:</p>
+  <div data-widget="tnsheet" data-prog="halfn"></div>
+</section>
+
+<!-- ================= 5 ================= -->
+<section class="slide" id="x5" data-label="แบบ 5" data-no="5" data-toc="เรียกฟังก์ชันที่รู้เวลา">
+  <h2>แบบ 5: บรรทัดที่เรียกฟังก์ชันซึ่งโจทย์บอกเวลามาให้</h2>
+  <p>ฟังก์ชันเป็น “กล่องดำ” เราไม่ต้องรู้ว่าข้างในทำอะไร รู้แค่ว่าเรียก 1 ครั้งใช้เวลาเท่าไร แล้วคูณกับจำนวนครั้งที่บรรทัดนั้นถูกทำ:</p>
+  <div class="eq">เวลาของบรรทัด = (จำนวนครั้งที่บรรทัดนั้นถูกทำ) × (เวลาของฟังก์ชัน 1 ครั้ง)</div>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="สมมติ h() ใช้ O(n²) และ g() ใช้ O(log n)">r = h(A, n)              # 1 × n²  = n²
+for i in range(n):       # n
+    g(r, i, n)           # n × log n = n log n</pre>
+    <div>
+      <div class="eq">T(n) = n² + n + n log n = <b>O(n²)</b></div>
+      <p class="small">ฟังก์ชันที่ใช้ในตัวอย่างนี้ตั้งขึ้นเองเพื่ออธิบาย ในการบ้านให้ใช้เวลาของ func ตามที่โจทย์กำหนด</p>
+    </div>
+  </div>
+  <div class="bug"><b class="t">ลืมบ่อยที่สุด</b>บรรทัดอย่าง <span class="k">s = func(X, n)</span> ที่อยู่ <b>นอกลูป</b> ไม่ได้มีค่า 1 แต่มีค่าเท่ากับเวลาของ func (เพราะเรียก 1 ครั้ง × ต้นทุน) และบ่อยครั้งเป็นพจน์ที่ใหญ่ที่สุดของข้อด้วย</div>
+  <h3>ถ้า n ที่ส่งเข้าไปเล็กลงทุกรอบล่ะ?</h3>
+  <pre class="code" data-lang="py">while n > 1:             # log₂ n
+    g(n)                 # log₂ n × (log n)   ← ใช้ขอบบน
+    n = n // 2           # log₂ n</pre>
+  <p>รอบหลังๆ g ได้ n ที่เล็กลง จึงเร็วขึ้นจริง แต่ในโจทย์ระดับนี้ให้ใช้ <b>ขอบบน: จำนวนครั้ง × ต้นทุนตอน n ใหญ่สุด</b> ได้ log n × log n = <b>O(log² n)</b> ซึ่งถูกต้อง เพราะถ้าบวกทีละรอบจริงๆ จะได้ log n + (log n − 1) + … + 1 ≈ (log n)² / 2 ซึ่งอันดับเท่ากัน</p>
+</section>
+
+<!-- ================= 6 ================= -->
+<section class="slide" id="x6" data-label="แบบ 6" data-no="6" data-toc="ลูปในขึ้นกับลูปนอก → อนุกรมเลขคณิต">
+  <h2>แบบ 6: ลูปในวิ่งตามตัวแปรของลูปนอก → บวกเป็นอนุกรม</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="รอบของลูปในไม่เท่ากัน">for i in range(n):       # n
+    for j in range(i):   # 0 + 1 + … + (n−1)
+        x += 1           # n(n−1)/2</pre>
+    <div>
+      <p>ถ้าเอา n × n มาคูณจะผิด เพราะลูป j <b>ไม่ได้วิ่ง n รอบทุกครั้ง</b>: i = 0 วิ่ง 0 รอบ, i = 1 วิ่ง 1 รอบ, …, i = n−1 วิ่ง n−1 รอบ จึงต้องบวกทีละรอบ</p>
+      <div class="eq">0 + 1 + 2 + … + (n − 1) = n(n − 1) / 2 ≈ n²/2 → <b>O(n²)</b></div>
+    </div>
+  </div>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>รูปแบบ</th><th class="c">ผลรวมของลูปใน</th><th class="c">อันดับ</th></tr>
+    <tr><td class="code">for i in range(n): for j in range(i)</td><td class="c">0 + 1 + … + (n−1) = n(n−1)/2</td><td class="c">n²</td></tr>
+    <tr><td class="code">for i in range(1, n): for j in range(i)</td><td class="c">1 + 2 + … + (n−1) = n(n−1)/2</td><td class="c">n²</td></tr>
+    <tr><td class="code">for i in range(n): for j in range(i, n)</td><td class="c">n + (n−1) + … + 1 = n(n+1)/2</td><td class="c">n²</td></tr>
+  </table></div>
+  <div class="key"><b class="t">สูตรที่ต้องจำ</b>1 + 2 + … + n = n(n + 1)/2 (อนุกรมเลขคณิต) ได้อันดับ n² เสมอ ลองดูพิสูจน์ด้วยภาพ: บันได 2 ชุดประกบกันเป็นสี่เหลี่ยม</div>
+  <div data-widget="staircase"></div>
+  <div class="tip"><b class="t">ถ้ามีลูปอีกชั้นข้างใน</b>เช่นมี while อีกชั้นใต้ลูป j ที่วิ่งจำนวนรอบไม่ขึ้นกับ j ก็ “คูณลงไปข้างล่าง” ต่อจากผลรวมได้ตามปกติ: n(n−1)/2 × (จำนวนรอบของ while)</div>
+  <div data-widget="tnsheet" data-prog="tri"></div>
+</section>
+
+<!-- ================= 7 ================= -->
+<section class="slide" id="x7" data-label="แบบ 7" data-no="7" data-toc="while i*i ≤ n / sqrt(n) → √n">
+  <h2>แบบ 7: <span class="k">i * i &lt; n</span> หรือ <span class="k">i &lt; sqrt(n)</span> → √n</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="py">i = 1                    # 1
+while i * i <= n:        # √n
+    i = i + 1            # √n</pre>
+    <div>
+      <p>เงื่อนไข i × i ≤ n มีความหมายเดียวกับ <b>i ≤ √n</b> และ i เพิ่มทีละ 1 จึงวิ่งประมาณ √n รอบ</p>
+      <p class="small">ไล่ค่า n = 25: i = 1, 2, 3, 4, 5 (5 × 5 = 25 ≤ 25 ยังเข้า) → i = 6 หยุด → <b>5 รอบ</b> = √25</p>
+    </div>
+  </div>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>เงื่อนไข / การเปลี่ยนค่า</th><th class="c">จำนวนรอบ</th></tr>
+    <tr><td class="code">while i * i &lt;= n:  i = i + 1</td><td class="c">√n</td></tr>
+    <tr><td class="code">while i &lt; sqrt(n):  i = i + 1</td><td class="c">≈ √n</td></tr>
+    <tr><td class="code">while i * i &lt; n:  i = i * 2</td><td class="c">½ log₂ n → O(log n) <span class="small muted">(คูณ → log ตามแบบ 4)</span></td></tr>
+  </table></div>
+  <div class="warn">ต้องดูทั้ง <b>เงื่อนไข</b> และ <b>วิธีเปลี่ยนค่า</b> คู่กันเสมอ เงื่อนไข √n แต่เพิ่มแบบคูณ 2 จะได้ log ไม่ใช่ √n</div>
+  <div data-widget="tnsheet" data-prog="sqrt"></div>
+</section>
+
+<!-- ================= 8 ================= -->
+<section class="slide" id="x8" data-label="แบบ 8" data-no="8" data-toc="k = k*k → log log n">
+  <h2>แบบ 8: <span class="k">k = k * k</span> (ยกกำลังสองทุกรอบ) → log log n</h2>
+  <p>ตัวแปรโตเร็วกว่าแบบคูณ 2 มาก เพราะคูณด้วย <b>ตัวมันเอง</b> ไล่ค่าตั้งแต่ k = 2:</p>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>รอบที่</th><th class="c">0</th><th class="c">1</th><th class="c">2</th><th class="c">3</th><th class="c">4</th><th class="c">5</th></tr>
+    <tr><td>k</td><td class="c">2</td><td class="c">4</td><td class="c">16</td><td class="c">256</td><td class="c">65,536</td><td class="c">4,294,967,296</td></tr>
+    <tr><td>เขียนเป็น 2<sup>?</sup></td><td class="c">2¹</td><td class="c">2²</td><td class="c">2⁴</td><td class="c">2⁸</td><td class="c">2¹⁶</td><td class="c">2³²</td></tr>
+  </table></div>
+  <p>สังเกตว่า <b>ตัวชี้กำลัง</b> (1, 2, 4, 8, 16, 32) เพิ่มเป็น 2 เท่าทุกรอบ ซึ่งก็คือแบบ 4 ที่ซ้อนอยู่ในตัวชี้กำลังนั่นเอง</p>
+  <div class="eq">หลัง r รอบ k = 2<sup>2<sup>r</sup></sup> หยุดเมื่อ 2<sup>2<sup>r</sup></sup> ≥ n ⟹ 2<sup>r</sup> ≥ log₂ n ⟹ <b>r ≥ log₂(log₂ n)</b></div>
+  <div class="analogy"><b class="t">ช้าแค่ไหน?</b>n = 4 พันล้าน ใช้แค่ 5 รอบ และ n = 10<sup>19</sup> ใช้ 6 รอบ เป็นหนึ่งในลูปที่โตช้าที่สุดที่เจอในข้อสอบ (ช้ากว่า log n แต่ยังไม่ใช่ค่าคงที่)</div>
+  <p>คำตอบเขียนเป็น <b>O(log log n)</b> ได้ (เป็น log ซ้อน log ซึ่งยังอยู่ในรูปแบบของ log)</p>
+  <div data-widget="tnsheet" data-prog="square"></div>
+</section>
+
+<!-- ================= 9 ================= -->
+<section class="slide" id="x9" data-label="แบบ 9" data-no="9" data-toc="ลูปนอกโตทวีคูณ + ลูปในขึ้นกับมัน → อนุกรมเรขาคณิต">
+  <h2>แบบ 9: ลูปนอกโตเป็นเท่าตัว และลูปในวิ่งตามตัวแปรนั้น → อนุกรมเรขาคณิต</h2>
+  <div class="codegrid">
+    <pre class="code" data-lang="py">k = 1                    # 1
+while k < n:             # log₂ n
+    for j in range(k):   # 1 + 2 + 4 + … < 2n
+        x += 1           # < 2n
+    k = k * 2            # log₂ n</pre>
+    <div>
+      <p>ลูปนอกวิ่ง log₂ n รอบ แต่ <b>ห้ามคูณ log₂ n × n</b> เพราะลูปในวิ่ง k รอบ และ k เปลี่ยนทุกรอบ: 1, 2, 4, 8, … จึงต้องบวก</p>
+      <div class="eq">1 + 2 + 4 + … + 2<sup>m−1</sup> = 2<sup>m</sup> − 1 &lt; 2n → <b>O(n)</b> ไม่ใช่ O(n log n)</div>
+    </div>
+  </div>
+  <div class="fig plain">
+    <svg viewBox="0 0 560 150" width="100%" style="max-width:560px;display:block;margin:auto" font-family="var(--font)">
+      <text x="0" y="24" font-size="13" fill="var(--ink2)">1 + 2 + 4 + 8 = 15</text>
+      <rect x="150" y="8" width="12" height="22" rx="3" fill="#fbbf24"/><rect x="164" y="8" width="24" height="22" rx="3" fill="#f59e0b"/><rect x="190" y="8" width="48" height="22" rx="3" fill="#d97706"/><rect x="240" y="8" width="96" height="22" rx="3" fill="#b45309"/>
+      <text x="0" y="64" font-size="13" fill="var(--ink2)">พจน์สุดท้าย = 16</text>
+      <rect x="150" y="48" width="192" height="22" rx="3" fill="var(--acc)"/>
+      <text x="0" y="104" font-size="13" fill="var(--ink2)">รวมทั้งหมด = 31</text>
+      <rect x="150" y="88" width="12" height="22" rx="3" fill="#fbbf24"/><rect x="164" y="88" width="24" height="22" rx="3" fill="#f59e0b"/><rect x="190" y="88" width="48" height="22" rx="3" fill="#d97706"/><rect x="240" y="88" width="96" height="22" rx="3" fill="#b45309"/><rect x="338" y="88" width="192" height="22" rx="3" fill="var(--acc)"/>
+      <text x="0" y="138" font-size="12.5" fill="var(--muted)">พจน์ก่อนหน้ารวมกัน (15) ยังน้อยกว่าพจน์สุดท้าย (16) → ผลรวม &lt; 2 × พจน์สุดท้าย</text>
+    </svg>
+  </div>
+  <div class="key"><b class="t">กฎอนุกรมเรขาคณิต</b>ถ้าแต่ละพจน์คูณด้วยค่าคงที่ r &gt; 1 ผลรวมทั้งหมด ≈ <b>พจน์สุดท้าย × r/(r − 1)</b> คืออันดับเท่ากับพจน์สุดท้ายเสมอ
+    <br>• 1 + 2 + 4 + … + K ≤ 2K &nbsp;&nbsp; • 1 + 4 + 16 + … + K² ≤ (4/3)K² &nbsp;&nbsp; • 1 + 8 + 64 + … + K³ ≤ (8/7)K³</div>
+  <p><b>วิธีลัด:</b> หาว่า <b>รอบสุดท้าย</b> ลูปในวิ่งกี่รอบ (แทน k ด้วยค่าที่ใหญ่ที่สุดที่ k เป็นได้ ซึ่งประมาณ n) ตัวเลขนั้นคืออันดับของบรรทัดลูปใน เช่นถ้าลูปในเป็น <span class="k">range(k)</span> → n, ถ้าเป็น <span class="k">range(k * k)</span> → ลองแทนเองดู</p>
+  <div class="warn">สังเกตว่า k ถูกคูณ 2 <b>ก่อน</b> หรือ <b>หลัง</b> ลูปใน ถ้าคูณก่อน รอบสุดท้าย k อาจขึ้นไปถึงเกือบ 2n ต่างกันแค่ค่าคงที่ Big-O ไม่เปลี่ยน แต่ถ้าเติมช่องละเอียดต้องไล่ให้ถูก</div>
+  <div data-widget="tnsheet" data-prog="geo"></div>
+</section>
+
+<!-- ================= 10 ================= -->
+<section class="slide" id="x10" data-label="แบบ 10" data-no="10" data-toc="ลูปที่จำนวนรอบคงที่">
+  <h2>แบบ 10: ลูปที่จำนวนรอบ “คงที่” ไม่ขึ้นกับ n</h2>
+  <p>ถามตัวเองว่า “ถ้า n เปลี่ยนจาก 10 เป็น 1,000,000 ลูปนี้วิ่งกี่รอบ?” ถ้าคำตอบเท่าเดิม = ค่าคงที่</p>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>หัวลูป</th><th class="c">จำนวนรอบ</th><th>เหตุผล</th></tr>
+    <tr><td class="code">for c in range(7):</td><td class="c">7</td><td class="small">ตัวเลขตายตัว</td></tr>
+    <tr><td class="code">for j in range(i, i+50):</td><td class="c">50</td><td class="small">เริ่ม i จบ i+50 ระยะห่าง 50 เสมอ ไม่ว่า i เป็นเท่าไร</td></tr>
+    <tr><td class="code">j = 1000; while j &gt; 1: j = j // 10</td><td class="c">3</td><td class="small">1000 → 100 → 10 → 1 เริ่มที่ 1000 ทุกครั้ง ไม่เกี่ยวกับ n</td></tr>
+  </table></div>
+  <div class="key">ในช่อง T(n) ลูปคงที่ยังต้อง <b>คูณ</b> กับลูปที่ครอบอยู่ตามปกติ (เช่น 3 × n = 3n) แต่ใน Big-O ค่าคงที่ถูกตัดทิ้ง ลูปคงที่จึงไม่เพิ่มอันดับ</div>
+  <div class="bug"><b class="t">กับดัก</b><span class="k">range(i, i+50)</span> มีตัวแปร i อยู่ข้างใน หลายคนจึงคิดว่าเป็นแบบ 6 (ขึ้นกับลูปนอก) แต่จริงๆ ระยะห่างคงที่ 50 จึงเป็นแบบ 10</div>
+  <div data-widget="tnsheet" data-prog="konst"></div>
+</section>
+
+<!-- ================= 11 ================= -->
+<section class="slide" id="x11" data-label="แบบ 11" data-no="11" data-toc="if ในลูป: เข้าเงื่อนไขกี่รอบ">
+  <h2>แบบ 11: if ในลูป → บรรทัด if นับทุกรอบ ข้างในนับเฉพาะรอบที่จริง</h2>
+  <ul>
+    <li>บรรทัด <span class="k">if …:</span> (การตรวจเงื่อนไข) ทำ <b>ทุกรอบ</b> ของลูปที่ครอบมัน</li>
+    <li>บรรทัดที่อยู่ <b>ใน</b> if ทำเฉพาะรอบที่เงื่อนไขเป็นจริง → <b>ไล่ค่าตัวแปรจริงๆ</b> สัก 4–5 ค่า แล้วดูว่าจริงกี่รอบ</li>
+    <li>ถ้าเงื่อนไขขึ้นกับข้อมูล (เช่น <span class="k">if A[i] &gt; 0</span>) บอกไม่ได้ ให้คิดกรณีแย่สุดว่าจริงทุกรอบ (ตามสไลด์ 22 บทที่ 2: if-else เลือกฝั่งที่นานกว่า)</li>
+  </ul>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>ลูป + เงื่อนไข</th><th class="c">ค่าที่ตัวแปรเป็นได้</th><th class="c">เข้า if กี่รอบ</th></tr>
+    <tr><td class="code">for j in range(0, n, 2): if j % 2 == 1:</td><td class="c">0, 2, 4, … (คู่ทั้งหมด)</td><td class="c bad">0 รอบ</td></tr>
+    <tr><td class="code">for j in range(n): if j % 3 == 0:</td><td class="c">0, 1, 2, …, n−1</td><td class="c">≈ n/3 รอบ</td></tr>
+    <tr><td class="code">for j in range(n): if j &lt; 10:</td><td class="c">0, 1, 2, …, n−1</td><td class="c">10 รอบ (ค่าคงที่)</td></tr>
+  </table></div>
+  <div class="tip">ข้อที่ if ไม่เคยเป็นจริง ช่องของบรรทัดข้างในให้เติม <b>0</b> ถ้ากลัวผู้ตรวจไม่เข้าใจ เขียนเหตุผลสั้นๆ ในพื้นที่ว่างด้านขวาได้ (ใบงานอนุญาต)</div>
+  <div data-widget="tnsheet" data-prog="iff"></div>
+</section>
+
+<!-- ================= 12 ================= -->
+<section class="slide" id="x12" data-label="แบบ 12" data-no="12" data-toc="กับดัก: ตัวแปรถูกแก้ / ชื่อซ้ำ">
+  <h2>แบบ 12: กับดัก ตัวแปรถูกแก้ระหว่างทาง หรือใช้ชื่อซ้ำ</h2>
+  <h3>(ก) แก้ตัวแปรลูปใน for ไม่ทำให้รอบเปลี่ยน</h3>
+  <pre class="code" data-lang="py">for i in range(n):       # ยังวิ่ง n รอบเหมือนเดิม
+    i = i * 2            # รอบถัดไป i ถูกตั้งค่าใหม่จาก range ตามลำดับ</pre>
+  <p>Python เตรียมลำดับค่าของ range ไว้ตั้งแต่ต้น การแก้ i ข้างในมีผลแค่ในรอบนั้น</p>
+  <h3>(ข) while ตรวจใหม่ทุกรอบ และค่าที่ถูกแก้ส่งผลต่อโค้ดหลังจากนั้น</h3>
+  <p>ถ้าใน while มีการแก้ n (เช่น <span class="k">n = n // 3</span>) จำนวนรอบนับตามแบบ 4 และหลังลูปจบ <b>n ไม่ใช่ค่าเดิมแล้ว</b> โค้ดที่อยู่หลัง while จะเห็น n ใหม่ ส่วนโค้ดที่อยู่ <b>ก่อน</b> while ใช้ n เดิมตามปกติ ลำดับของบล็อกจึงสำคัญ</p>
+  <h3>(ค) ลูปในใช้ชื่อตัวแปรซ้ำกับลูปนอก</h3>
+  <div class="codegrid">
+    <pre class="code" data-lang="py" data-label="ตัวอย่าง">i = 8
+while i > 0:
+    for i in range(3):   # เขียนทับ i เป็น 0, 1, 2
+        print(i)
+    i = i // 2           # i = 2 // 2 = 1 ทุกครั้ง!</pre>
+    <pre class="code" data-lang="out" data-label="ค่า i หลังแต่ละรอบของ while (รันจริง)">1
+1
+1
+1
+… ไม่มีวันถึง 0 → วนไม่รู้จบ</pre>
+  </div>
+  <p>หลัง for จบ ตัวแปร i <b>ยังอยู่และเก็บค่าสุดท้าย</b> ของ range (ในที่นี้ 2) แล้วถูกหารเป็น 1 รอบถัดไป for ก็เขียนทับเป็น 2 อีก ค่า i จึงไม่ลดลงเลย</p>
+  <div class="key"><b class="t">ในข้อสอบควรทำอย่างไร</b>ส่วนใหญ่ผู้ออกโจทย์ตั้งใจให้คิดเป็นตัวแปร <b>คนละตัว</b> (นับแบบลูปซ้อนปกติ: while กี่รอบ × for กี่รอบ) ให้ตอบตามที่ตั้งใจ แล้ว <b>เขียนหมายเหตุในพื้นที่ว่างด้านขวา</b> ว่าคิดแบบไหน และถ้ารันจริงใน Python จะเกิดอะไร ถ้าไม่แน่ใจให้ถามผู้สอนหรือ TA</div>
+</section>
+
+<!-- ================= Big-O ================= -->
+<section class="slide" id="xbig" data-label="สรุป" data-no="Σ" data-toc="จาก T(n) สู่ Big-O: พจน์ไหนใหญ่สุด">
+  <h2>จาก T(n) สู่ Big-O: พจน์ไหนใหญ่สุด</h2>
+  <p>เมื่อได้ T(n) แล้ว ใช้ 2 กฎจากบทที่ 2: <b>ตัดพจน์ที่โตช้ากว่า</b> และ <b>ตัดค่าคงที่</b> (รวมฐานของ log) สิ่งที่ต้องรู้คือลำดับความเร็วในการโต:</p>
+  <div class="ladder"><span>1</span><i>&lt;</i><span>log log n</span><i>&lt;</i><span>log n</span><i>&lt;</i><span>log² n</span><i>&lt;</i><span>√n</span><i>&lt;</i><span>n</span><i>&lt;</i><span>n log n</span><i>&lt;</i><span>n log² n</span><i>&lt;</i><span>n√n</span><i>&lt;</i><span>n²</span><i>&lt;</i><span>n² log n</span><i>&lt;</i><span>n³</span><i>&lt;</i><span>2ⁿ</span></div>
+  <div class="grid2">
+    <div class="card"><h4>หลักเทียบแบบเร็ว</h4><ul class="small">
+      <li>เทียบ <b>กำลังของ n</b> ก่อน: n² log n &lt; n³ เพราะ log n โตช้ากว่า n</li>
+      <li>ถ้ากำลังของ n เท่ากัน ค่อยเทียบ <b>กำลังของ log</b>: n² log² n &gt; n² log n</li>
+      <li>log ยกกำลังเท่าไรก็แพ้ n ยกกำลังบวกใดๆ: log³ n &lt; √n เมื่อ n ใหญ่พอ</li>
+    </ul></div>
+    <div class="card"><h4>ตัวอย่างลดรูป</h4><ul class="small">
+      <li>T = 3n log n + 5n√n + 7 → <b>O(n√n)</b></li>
+      <li>T = n² + n² log₃ n + log n → <b>O(n² log n)</b></li>
+      <li>T = 4 log² n + 2√n + 9 → <b>O(√n)</b></li>
+      <li>T = 2n + 3 log₂ n + 1 → <b>O(n)</b></li>
+    </ul></div>
+  </div>
+  <p>ลองเทียบเองว่าคู่ไหนชนะ ตัวอย่างเริ่มต้นคือ log² n กับ √n: ตอน n เล็ก log² n ดูใหญ่กว่า แต่พอ n ใหญ่ √n แซงไปตลอด</p>
+  <div data-widget="growduel" data-f="log² n" data-g="√n"></div>
+</section>
+
+<!-- ================= HW map ================= -->
+<section class="slide" id="xhw" data-label="HW01" data-no="HW" data-toc="นำไปใช้กับการบ้าน HW01">
+  <h2>นำไปใช้กับการบ้าน HW01: ข้อไหนใช้แบบไหน</h2>
+  <p>ใบงานกำหนดเวลาของฟังก์ชันไว้ 2 ตัว คือ <b>func1 ใช้ O(log² n)</b> และ <b>func2 ใช้ O(n log n)</b> ใช้ค่านี้กับบรรทัดที่เรียกฟังก์ชันตาม <a href="#x5">แบบ 5</a> ตารางนี้บอกว่าแต่ละข้อต้องใช้แบบไหนและควรสังเกตอะไร:</p>
+  <div class="tblwrap"><table class="tbl hwmap">
+    <tr><th class="c">ข้อ</th><th>สิ่งที่ต้องสังเกต</th><th>ใช้แบบ</th></tr>
+    <tr><td class="c">1</td><td>ลูปซ้อน 3 ชั้น ชั้นในสุดคือ <span class="k">range(i, i+100)</span> ถามว่าวิ่งกี่รอบ และขึ้นกับ n ไหม</td><td><a href="#x2">2</a> · <a href="#x10">10</a></td></tr>
+    <tr><td class="c">2</td><td>ช่วง for <span class="k">range(n*n)</span> ที่เรียก func1 ข้างใน กับช่วง while ที่ n ถูกหารด้วย 3 สองช่วงนี้ซ้อนหรือต่อกัน? และ while หารด้วย 3 ได้ log ฐานอะไร</td><td><a href="#x1">1</a> · <a href="#x5">5</a> · <a href="#x3">3</a> · <a href="#x4">4</a></td></tr>
+    <tr><td class="c">3</td><td><span class="k">range(n, n*n)</span> นับระยะ (ปลาย − ต้น) แล้วคูณกับ <span class="k">range(n//2)</span></td><td><a href="#x1">1</a> · <a href="#x2">2</a></td></tr>
+    <tr><td class="c">4</td><td>while ที่หาร n ด้วย 2 และเรียก func1 ในลูป: บรรทัด func1 = จำนวนรอบ × ต้นทุน func1 (n ที่ส่งเข้าไปเล็กลงทุกรอบ ใช้ขอบบนได้)</td><td><a href="#x4">4</a> · <a href="#x5">5</a></td></tr>
+    <tr><td class="c">5</td><td>บรรทัด func2 อยู่นอกลูป (ไม่ใช่ 1!) ลูปกระโดดทีละ 2 และมี if: ไล่ค่า j จริงว่าเข้าเงื่อนไขกี่รอบ</td><td><a href="#x5">5</a> · <a href="#x1">1</a> · <a href="#x11">11</a></td></tr>
+    <tr><td class="c">6</td><td>for k → <span class="k">for j in range(k)</span> (รอบไม่เท่ากัน ต้องบวก) → while ที่เทียบกับ sqrt(n) แล้วคูณต่อลงไป</td><td><a href="#x6">6</a> · <a href="#x7">7</a> · <a href="#x2">2</a></td></tr>
+    <tr><td class="c">7</td><td>k ถูกยกกำลังสองทุกรอบ</td><td><a href="#x8">8</a></td></tr>
+    <tr><td class="c">8</td><td>k ถูกคูณ 2 <b>ก่อน</b> เข้าลูป for และลูปในวิ่ง <span class="k">range(1, k*k)</span> ซึ่งขึ้นกับ k (ใช้อนุกรมเรขาคณิต ดูพจน์สุดท้าย) ส่วนลูป <span class="k">j = 125</span> วิ่งกี่รอบ ขึ้นกับ n ไหม</td><td><a href="#x9">9</a> · <a href="#x10">10</a></td></tr>
+    <tr><td class="c">9</td><td>func2 นอกลูป + for n รอบ ที่มี while เทียบ j*j กับ n ข้างใน สุดท้ายต้องเทียบพจน์ของ func2 กับพจน์ของลูปว่าตัวไหนใหญ่กว่า</td><td><a href="#x5">5</a> · <a href="#x7">7</a> · <a href="#x2">2</a> · <a href="#xbig">Σ</a></td></tr>
+    <tr><td class="c">10</td><td>for i → while j &gt; 0 ที่หาร j ด้วย 2 → for ที่กระโดดทีละ 2 สังเกตว่า for ข้างในใช้ชื่อ <b>j</b> ซ้ำกับ while</td><td><a href="#x2">2</a> · <a href="#x4">4</a> · <a href="#x1">1</a> · <a href="#x12">12</a></td></tr>
+  </table></div>
+  <div class="tip">หน้านี้ตั้งใจไม่ใส่คำตอบสุดท้ายของการบ้าน เพราะเป็นงานที่มีคะแนน ลองเติมช่องเองตามแบบที่ระบุ แล้วใช้ใบงานด้านบนตรวจวิธีคิดของแต่ละแบบ</div>
+</section>
+
+<!-- ================= quiz ================= -->
+<section class="slide" id="xquiz" data-label="ทดสอบ" data-no="?" data-toc="ทดสอบตัวเอง">
+  <h2>ทดสอบตัวเอง</h2>
+  <div class="quiz">
+    <div class="q" data-ans="2"><p>1) <span class="k">for i in range(3, n + 3)</span> วิ่งกี่รอบ?</p><div class="opts"><button>n + 3</button><button>n − 3</button><button>n</button><button>3n</button></div><div class="why">ระยะทาง (n + 3) − 3 = n รอบพอดี (แบบ 1)</div></div>
+    <div class="q" data-ans="1"><p>2) <span class="k">i = n</span> / <span class="k">while i &gt; 0: i = i - 5</span> เป็น Big-O อะไร?</p><div class="opts"><button>O(log n)</button><button>O(n)</button><button>O(1)</button><button>O(√n)</button></div><div class="why">ลบทีละ 5 ไม่ใช่หาร → n/5 รอบ = O(n) (แบบ 4: บวก/ลบ → เส้นตรง)</div></div>
+    <div class="q" data-ans="0"><p>3) <span class="k">for i in range(n):</span> / <span class="k">j = 1</span> / <span class="k">while j &lt; n: j = j * 3</span> เป็น Big-O อะไร?</p><div class="opts"><button>O(n log n)</button><button>O(n)</button><button>O(log n)</button><button>O(n²)</button></div><div class="why">while คูณ 3 → log₃ n รอบ และอยู่ใต้ for n รอบ → คูณลงไปข้างล่าง n × log₃ n = O(n log n) (แบบ 4 + 2)</div></div>
+    <div class="q" data-ans="3"><p>4) T(n) = 6 log³ n + 2√n + 10 เป็น Big-O อะไร?</p><div class="opts"><button>O(log³ n)</button><button>O(10)</button><button>O(n)</button><button>O(√n)</button></div><div class="why">log ยกกำลังเท่าไรก็แพ้ √n เมื่อ n ใหญ่พอ → O(√n)</div></div>
+    <div class="q" data-ans="2"><p>5) <span class="k">k = 1</span> / <span class="k">while k &lt; n:</span> / <span class="k">    for j in range(k): x += 1</span> / <span class="k">    k = k * 2</span> เป็น Big-O อะไร?</p><div class="opts"><button>O(n log n)</button><button>O(log n)</button><button>O(n)</button><button>O(n²)</button></div><div class="why">ลูปในวิ่ง 1 + 2 + 4 + … &lt; 2n อนุกรมเรขาคณิตมีอันดับเท่าพจน์สุดท้าย → O(n) (แบบ 9)</div></div>
+    <div class="q" data-ans="1"><p>6) <span class="k">for i in range(n):</span> / <span class="k">    for j in range(i, i + 10): print(j)</span> เป็น Big-O อะไร?</p><div class="opts"><button>O(n²)</button><button>O(n)</button><button>O(10n²)</button><button>O(n log n)</button></div><div class="why">ลูปในวิ่ง 10 รอบเสมอ (แบบ 10) → 10n = O(n)</div></div>
+  </div>
+</section>
+
+<section class="slide" id="xref" data-label="อ้างอิง" data-toc="อ้างอิง">
+  <h2>อ้างอิง</h2>
+  <ol class="reflist">
+    <li>เอกสารประกอบการสอน CS252 บทที่ 2 “Analysis of Algorithms” สไลด์ 18–25 (การนับแบบหยาบ, loop, nested loop, sequential, if-else, ลูปหารครึ่ง) ดูสรุปได้ที่ <a href="ch2.html#s18">บทที่ 2</a></li>
+    <li>แบบฝึกหัด CS252HW01 (การหาค่า T(n)) ใช้เป็นต้นแบบของประเภทโจทย์ในหน้านี้ ตัวอย่างทั้งหมดในหน้าเขียนขึ้นใหม่เพื่ออธิบาย</li>
+    <li>M. T. Goodrich, R. Tamassia, M. H. Goldwasser, <i>Data Structures and Algorithms in Python</i>, Wiley, 2013, บทที่ 3 Algorithm Analysis</li>
+    <li>T. H. Cormen, C. E. Leiserson, R. L. Rivest, C. Stein, <i>Introduction to Algorithms</i>, 4th ed., MIT Press, 2022, บทที่ 3 และ Appendix A (Summations: อนุกรมเลขคณิตและอนุกรมเรขาคณิต)</li>
+    <li>Python Language Reference, “The for statement” (ตัวแปรของ for ยังอยู่หลังลูปจบ และการแก้ตัวแปรในลูปไม่กระทบรอบถัดไป): <a href="https://docs.python.org/3/reference/compound_stmts.html#the-for-statement" target="_blank" rel="noopener">docs.python.org/3/reference/compound_stmts.html#the-for-statement</a></li>
+    <li>Python Standard Library, “Ranges”: <a href="https://docs.python.org/3/library/stdtypes.html#ranges" target="_blank" rel="noopener">docs.python.org/3/library/stdtypes.html#ranges</a></li>
+    <li>B. N. Miller, D. L. Ranum, <i>Problem Solving with Algorithms and Data Structures using Python</i>, บทที่ 2 Analysis: <a href="https://runestone.academy/ns/books/published/pythonds3/AlgorithmAnalysis/toctree.html" target="_blank" rel="noopener">runestone.academy/…/AlgorithmAnalysis</a></li>
+  </ol>
+</section>
+
+</div></main></div>
+<script src="assets/common.js"></script>
+<script src="assets/w-core.js"></script>
+<script src="assets/w-analysis.js"></script>
+<script src="assets/w-tn.js"></script>
+</body>
+</html>
