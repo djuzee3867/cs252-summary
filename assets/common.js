@@ -20,6 +20,7 @@
   /* extra pages that are not slide chapters (no PDF, no slide numbers) */
   const EXTRA = [
     { key: 'tn', file: 'tn.html', short: 'T(n)', title: 'วิธีหา T(n) และ Big-O ทีละแบบ', prev: 'ch2' },
+    { key: 'lx', file: 'list-exam.html', short: 'สอบ List', title: 'เตรียมสอบ: เขียนฟังก์ชัน Linked List 3 แบบ', prev: 'ch3-2' },
   ];
 
   /* ---------- web vs. local copy ----------

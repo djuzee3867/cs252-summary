@@ -16,6 +16,7 @@
 | [ch8-1.html](ch8-1.html) | บท 8.1 Maps, Dictionaries & Hashing I (chaining) |
 | [ch8-2.html](ch8-2.html) | บท 8.2 Hashing II: Open Addressing |
 | [tn.html](tn.html) | คู่มือทำโจทย์: วิธีหา T(n) และ Big-O ทีละแบบ (12 แบบ พร้อมใบงานรันนับจริง) |
+| [list-exam.html](list-exam.html) | เตรียมสอบ: เขียนฟังก์ชัน Linked List 3 แบบ (แม่แบบการเดิน, เฉลย HW02, โจทย์ฝึก 16 ข้อ) |
 
 ## หมายเหตุ
 

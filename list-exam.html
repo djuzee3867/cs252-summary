@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>เตรียมสอบ: เขียนฟังก์ชัน Linked List 3 แบบ — สรุป CS252</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  body.clx{--acc:#047857;--acc-soft:#e2f5ec;--acc-ink:#065f46}
+  :root[data-theme="dark"] body.clx{--acc:#34d399;--acc-ink:#a7f3d0;--acc-soft:rgba(52,211,153,.14)}
+  .tri{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+  .srow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+  .srow pre.code{margin:0;font-size:12.5px}
+  .stk{display:grid;gap:14px;margin:12px 0}
+  .tri>.card{min-width:0}
+  .tri pre.code{font-size:12.5px}
+  .tri .card h4 .pill{margin-left:6px}
+  .ty{display:inline-block;font:700 11px var(--mono);padding:1px 7px;border-radius:6px;color:#fff;vertical-align:2px;margin-right:6px}
+  .ty.s{background:#2563eb}.ty.d{background:#0b6fb0}.ty.c{background:#b45309}
+  .prob{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px 18px 4px;margin:14px 0}
+  .prob>h4{margin:0 0 6px;font-size:16.5px}
+  .prob .ex{font-family:var(--mono);font-size:13.5px;background:var(--surface2);border:1px dashed var(--line2);border-radius:10px;padding:8px 12px;margin:8px 0;line-height:1.7}
+  .prob details.answer{margin:10px 0 12px}
+  .steps5{counter-reset:s;display:grid;gap:10px;margin:12px 0}
+  .steps5>div{counter-increment:s;position:relative;padding:10px 14px 10px 52px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+  .steps5>div::before{content:counter(s);position:absolute;left:12px;top:10px;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;display:grid;place-items:center}
+  .checklist{list-style:none;padding:0;display:grid;gap:6px}
+  .checklist li{padding:7px 12px 7px 38px;border:1px solid var(--line);border-radius:10px;background:var(--surface);position:relative}
+  .checklist li::before{content:"☐";position:absolute;left:12px;top:6px;color:var(--acc);font-size:17px}
+  .tbl td.y{color:var(--ok);font-weight:700}.tbl td.n{color:var(--muted)}
+  .tbl tr.end td{background:var(--acc-soft)}
+  [data-widget="llpic"]{margin:8px 0 4px}
+  [data-widget="llpic"] .stage{min-height:0}
+  @media (max-width:1100px){.srow{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body class="clx" data-ch="lx">
+<div class="layout">
+<aside class="sidebar"><h4>สารบัญ (เตรียมสอบ List)</h4><ul class="toc"></ul></aside>
+<main><div class="wrap">
+
+<div class="hero">
+  <svg class="deco" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="6"><rect x="10" y="80" width="44" height="34" rx="6"/><rect x="78" y="80" width="44" height="34" rx="6"/><rect x="146" y="80" width="44" height="34" rx="6"/><path d="M54 97h22M122 97h22"/><path d="M168 114v40H32v-40"/></svg>
+  <div class="kicker">เตรียมสอบข้อเขียน 8% · ต่อยอดจาก HW02 และบทที่ 3</div>
+  <h1>เขียนฟังก์ชัน Linked List ให้ได้ทั้ง 3 แบบ</h1>
+  <p>ข้อสอบจะให้โครงสร้างลิสต์แบบ pointer-based มาแล้วให้เขียนฟังก์ชันหนึ่งตัว เช่น นับ ค้นหา แทนค่า แทรก หรือลบ หน้านี้รวมแม่แบบที่ใช้ได้ทุกข้อ เฉลย HW02 แบบไล่ทีละบรรทัด และโจทย์ฝึกเพิ่ม 16 ข้อพร้อมเฉลยที่ทดสอบรันแล้ว</p>
+  <div class="meta"><span>🔗 Singly · Doubly · Circular</span><span>▶ ตัวไล่โค้ด 13 ฟังก์ชัน</span><span>✍️ โจทย์ฝึก 16 ข้อ</span><span>📝 เฉลย HW02 ไล่ทีละบรรทัด</span><a href="ch3-1.html">↩ ทบทวนบทที่ 3</a></div>
+</div>
+<div class="learn">
+  <div><b>เลือกแม่แบบการเดิน</b> ให้ตรงกับชนิดลิสต์: เริ่มที่ไหน หยุดตรงไหน</div>
+  <div><b>นับตำแหน่ง</b> แบบ 1-based ให้ถูก และรู้ว่าต้องเดินกี่ก้าว</div>
+  <div><b>จัดการกรณีพิเศษ</b>: ลิสต์ว่าง ไม่พบ pos ผิด ลบตัวแรก</div>
+  <div><b>เปลี่ยน pointer</b> ตามลำดับที่ถูกเวลาแทรกหรือลบ</div>
+</div>
+
+<!-- ================= exam ================= -->
+<section class="slide" id="xexam" data-label="ข้อสอบ" data-no="0" data-toc="ข้อสอบเป็นแบบไหน + 5 ขั้นตอบ">
+  <h2>ข้อสอบเป็นแบบไหน และควรตอบอย่างไร</h2>
+  <p>ข้อสอบส่วน List เป็น<b>ข้อเขียน</b> คล้ายกับ HW02 คือโจทย์บอกโครงสร้าง (ชื่อตัวชี้ ชื่อฟิลด์ในโหนด) มีรูปตัวอย่าง และมีตัวอย่างการเรียกพร้อมผลที่ต้องได้ เราเขียนฟังก์ชันเป็นโค้ด Python หรือรหัสเทียมก็ได้ <b>ไม่ตรวจ syntax และไม่ต้องเขียน self ก็ได้</b> สิ่งที่ผู้ตรวจดูจริงๆ คือตรรกะ:</p>
+  <ul>
+    <li>เริ่มเดินจากโหนดที่ถูก และ<b>หยุดถูกที่</b> (ไม่วนไม่รู้จบ ไม่ข้ามโหนดสุดท้าย ไม่นับ dummy)</li>
+    <li>นับตำแหน่งแบบเริ่มที่ 1 ให้ตรงกับตัวอย่างในโจทย์</li>
+    <li>แยกให้ออกว่าอะไรต้อง <b>print</b> อะไรต้อง <b>return</b></li>
+    <li>ดูแลกรณีที่ทำไม่ได้: ลิสต์ว่าง ค้นไม่พบ pos ติดลบหรือเกินขนาด</li>
+  </ul>
+  <h3>5 ขั้นก่อนลงมือเขียน</h3>
+  <div class="steps5">
+    <div><b>อ่านผลลัพธ์ที่ต้องการ</b> คืนค่าอะไร (ตำแหน่ง? จำนวน? True/False? ไม่คืน?) พิมพ์อะไร และกรณีไม่พบให้คืนอะไร (-1 หรือ None)</div>
+    <div><b>ดูชนิดลิสต์</b> แล้วหยิบแม่แบบการเดินที่ตรงกัน (หัวข้อถัดไป) อย่าลืมใช้ <b>ชื่อที่โจทย์ให้มา</b> เช่น HW02 ข้อ 2 ใช้ <span class="k">previous</span> ข้อ 3 ใช้ <span class="k">Header</span></div>
+    <div><b>เลือกตัวแปรที่ต้องพกระหว่างเดิน</b> เช่น pos, count, last, prev แล้วกำหนดค่าเริ่มต้นก่อนลูป</div>
+    <div><b>เขียนสิ่งที่ทำเมื่อเจอ</b> คืนทันที (หาตัวแรก) หรือจดไว้แล้วเดินต่อ (หาตัวสุดท้าย, นับ)</div>
+    <div><b>ไล่ตัวอย่างในโจทย์ด้วยมือ</b> 1–2 กรณี รวมถึงกรณี “ไม่พบ” ถ้าผลตรงทุกกรณี ค่อยส่ง</div>
+  </div>
+  <div class="tip"><b class="t">เขียนรหัสเทียมได้ แต่ให้ชัด</b>คำว่า “เดินไปเรื่อยๆ จนเจอ” ไม่พอ ต้องบอกได้ว่าเริ่มจากโหนดไหน เงื่อนไขหยุดคืออะไร และขยับด้วย <span class="k">cur = cur.next</span> ทุกรอบ เขียนเป็นโค้ด Python ไปเลยจะชัดที่สุดและยาวพอๆ กัน</div>
+</section>
+
+<!-- ================= structures ================= -->
+<section class="slide" id="xnode" data-label="โครงสร้าง" data-no="1" data-toc="โครงสร้าง 3 แบบ เทียบกัน">
+  <h2>โครงสร้าง 3 แบบ: หน้าตาและโค้ดตั้งต้น</h2>
+  <p>ทุกแบบประกอบด้วยโหนดที่เก็บ <span class="k">item</span> และตัวชี้ไปโหนดอื่น ต่างกันที่ “หัว” กับ “ท้าย” ของลิสต์ ซึ่งเป็นตัวกำหนดว่าเราจะเริ่มและหยุดเดินตรงไหน</p>
+  <div class="stk">
+    <div class="card"><h4><span class="ty s">S</span>Singly linked list</h4>
+      <div class="srow">
+        <div><div data-widget="llpic" data-type="s" data-init="a,b,c"></div>
+        <p class="small">โหนดสุดท้ายมี <span class="k">next = None</span></p></div>
+<pre class="code" data-lang="py">class LinkedList:
+    class NodeL:
+        def __init__(self, data=None):
+            self.item = data
+            self.next = None
+    def __init__(self):
+        self.head = None    # ว่าง
+        self.N = 0</pre>
+      </div>
+    </div>
+    <div class="card"><h4><span class="ty d">D</span>Doubly (header / trailer)</h4>
+      <div class="srow">
+        <div><div data-widget="llpic" data-type="d" data-init="a,b"></div>
+        <p class="small">header กับ trailer เป็น <b>dummy</b> ไม่มีข้อมูล ลิสต์ว่างเมื่อ <span class="k">header.next == trailer</span></p></div>
+<pre class="code" data-lang="py">class ListDLL:
+    class NodeDLL:
+        def __init__(self, data=None):
+            self.item = data
+            self.prev = None   # โจทย์อาจเรียก previous
+            self.next = None
+    def __init__(self):
+        self.header = self.NodeDLL()
+        self.trailer = self.NodeDLL()
+        self.header.next = self.trailer
+        self.trailer.prev = self.header
+        self.N = 0</pre>
+      </div>
+    </div>
+    <div class="card"><h4><span class="ty c">C</span>Circular (head ชี้โหนดแรก)</h4>
+      <div class="srow">
+        <div><div data-widget="llpic" data-type="c" data-init="a,b,c"></div>
+        <p class="small">โหนดสุดท้ายชี้ <b>กลับไปที่ head</b> ไม่มี None ในวงเลย (ยกเว้นตอนลิสต์ว่าง head = None)</p></div>
+<pre class="code" data-lang="py">class CircularList:
+    class NodeL:
+        def __init__(self, data=None):
+            self.item = data
+            self.next = None
+    def __init__(self):
+        self.head = None    # ว่าง
+        self.N = 0</pre>
+      </div>
+    </div>
+  </div>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th></th><th><span class="ty s">S</span>Singly</th><th><span class="ty d">D</span>Doubly</th><th><span class="ty c">C</span>Circular</th></tr>
+    <tr><td>โหนดข้อมูลตัวแรก</td><td class="code">head</td><td class="code">header.next</td><td class="code">head</td></tr>
+    <tr><td>โหนดข้อมูลตัวสุดท้าย</td><td>ตัวที่ <span class="k">next == None</span></td><td class="code">trailer.prev</td><td>ตัวที่ <span class="k">next == head</span></td></tr>
+    <tr><td>ลิสต์ว่างเมื่อ</td><td class="code">head == None</td><td class="code">header.next == trailer</td><td class="code">head == None</td></tr>
+    <tr><td>เดินถอยหลังได้ไหม</td><td>ไม่ได้</td><td>ได้ (<span class="k">cur.prev</span>)</td><td>ไม่ได้</td></tr>
+    <tr><td>หาโหนดสุดท้าย</td><td>เดิน O(n)</td><td>O(1)</td><td>เดิน O(n) (ถ้าเก็บแค่ head)</td></tr>
+  </table></div>
+  <div class="warn"><b class="t">ชื่อในข้อสอบอาจไม่เหมือนในชีท</b>บางโจทย์เรียก <span class="k">previous</span> แทน <span class="k">prev</span> เรียก <span class="k">Header</span> แทน <span class="k">head</span> หรือใช้ <span class="k">Next</span> ตัวใหญ่ ให้ใช้ชื่อตามที่โจทย์ข้อนั้นกำหนด และถ้าโจทย์ไม่ได้บอกว่ามีตัวแปร <span class="k">N</span> อย่าใช้ N</div>
+</section>
+
+<!-- ================= traversal templates ================= -->
+<section class="slide" id="xwalk" data-label="หัวใจ" data-no="2" data-toc="แม่แบบการเดิน (ใช้ได้ทุกข้อ)">
+  <h2>แม่แบบการเดิน: ท่องจำ 3 แบบนี้ให้ขึ้นใจ</h2>
+  <p>โจทย์ค้นหา นับ แทนค่า หาค่ามากสุด หรือพิมพ์ทั้งลิสต์ ล้วนเป็น “เดินผ่านทุกโหนด แล้วทำอะไรสักอย่างกับ <span class="k">cur.item</span>” ต่างกันแค่บรรทัดตรงกลาง โครงจึงเหมือนเดิมทุกข้อ:</p>
+  <div class="tri">
+    <div class="card"><h4><span class="ty s">S</span>Singly</h4>
+<pre class="code" data-lang="py" data-hl="1,2,5">cur = self.head
+while cur != None:
+    # ---- ทำงานกับ cur.item ----
+
+    cur = cur.next</pre>
+      <p class="small">หยุดเมื่อเดินหลุดโหนดสุดท้าย (cur กลายเป็น None) ถ้าลิสต์ว่าง ลูปไม่ทำเลย ไม่ต้องเช็กแยก</p>
+    </div>
+    <div class="card"><h4><span class="ty d">D</span>Doubly</h4>
+<pre class="code" data-lang="py" data-hl="1,2,5">cur = self.header.next
+while cur != self.trailer:
+    # ---- ทำงานกับ cur.item ----
+
+    cur = cur.next
+
+# ถอยหลัง (จากท้ายมาหัว)
+cur = self.trailer.prev
+while cur != self.header:
+    # ...
+    cur = cur.prev</pre>
+      <p class="small">เริ่มที่ <b>header.next</b> หยุดเมื่อถึง <b>trailer</b> จะได้ไม่แตะ dummy ลิสต์ว่างก็ปลอดภัยเพราะ header.next คือ trailer พอดี</p>
+    </div>
+    <div class="card"><h4><span class="ty c">C</span>Circular</h4>
+<pre class="code" data-lang="py" data-hl="1,2,4,7,8">if self.head == None:      # ต้องเช็กก่อน!
+    return ...
+cur = self.head
+while True:
+    # ---- ทำงานกับ cur.item ----
+
+    cur = cur.next
+    if cur == self.head:   # ครบรอบ
+        break</pre>
+      <p class="small">ไม่มี None ให้หยุด จึงหยุดเมื่อ <b>วนกลับมาที่ head</b> ต้องทำโหนดแรกก่อนค่อยเช็ก (แบบ do-while) และต้องเช็กลิสต์ว่างก่อนเสมอ</p>
+    </div>
+  </div>
+  <h3>วิธีเดินแบบอื่นของ circular (ใช้ได้เหมือนกัน)</h3>
+  <div class="codegrid">
+<pre class="code" data-lang="py" data-label="ใช้ N (ถ้าโจทย์มี N)">cur = self.head
+for i in range(self.N):     # เดินครบ N โหนดพอดี
+    # ---- ทำงานกับ cur.item ----
+    cur = cur.next</pre>
+<pre class="code" data-lang="py" data-label="ทำโหนดแรกนอกลูป (แบบในชีท)">if self.head != None:
+    cur = self.head
+    # ---- ทำกับโหนดแรก ----
+    while cur.next != self.head:
+        cur = cur.next
+        # ---- ทำกับโหนดถัดไป ----</pre>
+  </div>
+  <div class="bug"><b class="t">กับดักอันดับ 1 ของ circular</b><span class="k">while cur != None:</span> ใช้กับ circular ไม่ได้ เพราะ next ของโหนดสุดท้ายไม่เคยเป็น None โปรแกรมจะวนไม่รู้จบ และ <span class="k">while cur != self.head:</span> ตรงๆ ตั้งแต่แรกก็ผิด เพราะ cur เริ่มที่ head ลูปจะไม่ทำเลยสักรอบ</div>
+  <div class="key"><b class="t">อย่าลืมบรรทัดสุดท้ายของลูป</b>ลืม <span class="k">cur = cur.next</span> = วนที่โหนดเดิมตลอดไป เป็นจุดที่โดนหักคะแนนบ่อยที่สุดในข้อเขียน</div>
+</section>
+
+<!-- ================= variables ================= -->
+<section class="slide" id="xvars" data-label="ตัวแปร" data-no="3" data-toc="ตัวแปรที่ต้องพก: pos, count, last, prev">
+  <h2>โจทย์ถามอะไร ก็พกตัวแปรนั้นไปด้วย</h2>
+  <p>ใส่ตัวแปรเพิ่มรอบแม่แบบการเดิน: <b>กำหนดค่าก่อนลูป</b> → <b>อัปเดตในลูป</b> → <b>ใช้หลังลูป</b></p>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>โจทย์ถาม</th><th>ก่อนลูป</th><th>ในลูป (เมื่อเจอ)</th><th>หลังลูป</th></tr>
+    <tr><td>ตำแหน่ง<b>แรก</b>ที่เจอ</td><td class="code">pos = 1</td><td class="code">return pos</td><td class="code">return -1</td></tr>
+    <tr><td>ตำแหน่ง<b>สุดท้าย</b>ที่เจอ</td><td class="code">pos = 1; last = None</td><td class="code">last = pos   # เขียนทับ</td><td class="code">return last</td></tr>
+    <tr><td>นับจำนวน</td><td class="code">count = 0</td><td class="code">count = count + 1</td><td class="code">return count</td></tr>
+    <tr><td>มีอยู่ไหม</td><td>—</td><td class="code">return True</td><td class="code">return False</td></tr>
+    <tr><td>ผลรวม</td><td class="code">total = 0</td><td class="code">total = total + cur.item</td><td class="code">return total</td></tr>
+    <tr><td>ค่ามากสุด</td><td class="code">mx = head.item</td><td class="code">if cur.item &gt; mx: mx = cur.item</td><td class="code">return mx</td></tr>
+    <tr><td>แทนค่าทุกตัวที่ตรง</td><td>—</td><td class="code">cur.item = newItem</td><td>—</td></tr>
+  </table></div>
+  <div class="tip"><b class="t">pos ต้องเพิ่มคู่กับ cur ทุกครั้ง</b>เขียน <span class="k">cur = cur.next</span> แล้วตามด้วย <span class="k">pos = pos + 1</span> ไว้ท้ายลูปเสมอ (ไม่ใช่ใน if) pos จะบอกตำแหน่งของ cur ได้ถูกตลอด</div>
+  <div class="warn"><b class="t">หา “ตัวสุดท้าย” ห้าม return ในลูป</b>ถ้า return ตอนเจอครั้งแรก จะได้ตำแหน่งแรก ไม่ใช่ตำแหน่งสุดท้าย ต้องจดไว้ใน last แล้วเดินจนจบ (หรือถ้าเป็น doubly ให้เดินถอยหลังจาก trailer แล้ว return ตัวแรกที่เจอได้เลย)</div>
+</section>
+
+<!-- ================= positions ================= -->
+<section class="slide" id="xpos" data-label="ตำแหน่ง" data-no="4" data-toc="เดินไปตำแหน่ง pos: กี่ก้าว + เช็ก pos">
+  <h2>เดินไปตำแหน่ง pos: ต้องเดินกี่ก้าว และ pos แบบไหนใช้ได้</h2>
+  <p>โจทย์แบบ retrieve / replace / insert / remove ต้องไปหยุดที่โหนดตำแหน่งหนึ่ง จำนวนก้าวขึ้นกับว่าเราเริ่มที่ไหน และอยากหยุดที่โหนดนั้นเอง หรือโหนด<b>ก่อน</b>หน้ามัน</p>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>อยากได้</th><th>เริ่มที่</th><th>เดิน</th><th>ใช้ใน</th></tr>
+    <tr><td>โหนดตำแหน่ง pos</td><td class="code">head</td><td class="code">for i in range(pos - 1)</td><td>S, C: retrieve, replace</td></tr>
+    <tr><td>โหนดตำแหน่ง pos</td><td class="code">header</td><td class="code">for i in range(pos)</td><td>D: ทุกอย่าง (insert ด้วย: ได้โหนดที่จะไปแทรกข้างหน้า)</td></tr>
+    <tr><td>โหนด<b>ก่อน</b> pos</td><td class="code">head</td><td class="code">for i in range(pos - 2)</td><td>S: insert, remove (pos ≥ 2)</td></tr>
+    <tr><td>โหนดก่อน pos ใน circular</td><td class="code">head</td><td class="code">pos-2 ก้าว หรือ N-1 ก้าวถ้า pos = 1</td><td>C: insert, remove (ก่อนตัวแรกคือตัวสุดท้าย)</td></tr>
+  </table></div>
+  <div class="grid2">
+    <div class="card"><h4>pos ที่ใช้ได้</h4><p class="small">retrieve / replace / remove: <span class="k">1 ≤ pos ≤ N</span><br>insert: <span class="k">1 ≤ pos ≤ N + 1</span> (N + 1 คือต่อท้าย)</p>
+<pre class="code" data-lang="py">if pos &lt; 1 or pos &gt; self.N:
+    return False        # หรือ None / ไม่ทำอะไร</pre></div>
+    <div class="card"><h4>ถ้าโจทย์ไม่มี N</h4><p class="small">นับระหว่างเดินแทน: singly หยุดเมื่อ cur เป็น None ก่อนถึง pos, circular หยุดเมื่อ<b>วนกลับมาที่ head</b> ก่อนถึง pos (ดูเฉลย HW02 ข้อ 3)</p>
+<pre class="code" data-lang="py">cur = self.head
+for i in range(pos - 1):
+    cur = cur.next
+    if cur == None:     # singly: เกินท้าย
+        return</pre></div>
+  </div>
+  <div class="tip"><b class="t">เช็กจำนวนก้าวด้วยตัวอย่างเล็กๆ</b>pos = 1 ต้องเดิน 0 ก้าว (range(0) ไม่ทำเลย) pos = 3 จาก head เดิน 2 ก้าว: head → ตัวที่ 2 → ตัวที่ 3 ถูกต้อง</div>
+</section>
+
+<!-- ================= trace widget ================= -->
+<section class="slide" id="xtrace" data-label="ลองรัน" data-no="5" data-toc="ตัวไล่โค้ด: ดู cur เดินทีละโหนด">
+  <h2>ตัวไล่โค้ด: ดู cur เดินทีละบรรทัด</h2>
+  <p>เลือกฟังก์ชัน แก้ค่าในลิสต์หรืออาร์กิวเมนต์ได้ (เช่น ลองใส่ key ที่ไม่มีในลิสต์ หรือ pos = 6 ในลิสต์ 5 ตัว) แล้วดูว่าบรรทัดไหนทำงาน ตัวแปรเปลี่ยนอย่างไร และอะไรถูกพิมพ์หรือคืนค่า ติ๊ก “ทีละขั้น” เพื่อกดไปเองทีละบรรทัด</p>
+  <div data-widget="lltrace" data-prog="d_cgl"></div>
+  <div class="tip"><b class="t">ลองเคสเหล่านี้</b>CountandGetLastIndex กับ key = Z (ไม่พบ ไม่พิมพ์) · Circular replace กับ pos = 6 และ pos = -1 · removeKey กับ key = a (ลบตัวแรก) · insertLast กับลิสต์ว่าง (ลบค่าในช่องลิสต์ให้ว่าง)</div>
+</section>
+
+<!-- ================= HW02 Q2 ================= -->
+<section class="slide" id="xhw2" data-label="HW02 ข้อ 2" data-no="6" data-toc="เฉลย HW02 ข้อ 2: CountandGetLastIndex (DLL)">
+  <h2>HW02 ข้อ 2: CountandGetLastIndex(key) บน Doubly Linked List</h2>
+  <div class="prob">
+    <h4><span class="ty d">D</span>โจทย์ (สรุปใจความ)</h4>
+    <p>ลิสต์แบบ doubly มี header และ trailer เป็น dummy node แต่ละโหนดมี item, previous, next ให้ค้น key ทั้งลิสต์ <b>ถ้าเจอ ให้พิมพ์จำนวนครั้งที่เจอ แล้วคืนตำแหน่งสุดท้ายที่เจอ</b> ถ้าไม่เจอ ไม่พิมพ์อะไรและคืน None</p>
+    <div data-widget="llpic" data-type="d" data-init="A,B,C,A"></div>
+    <div class="ex">CountandGetLastIndex('A') → พิมพ์ 2 · คืน 4<br>CountandGetLastIndex('C') → พิมพ์ 1 · คืน 3<br>CountandGetLastIndex('Z') → ไม่พิมพ์ · คืน None</div>
+  </div>
+  <div class="warn"><b class="t">ตัวอย่างที่ 2 ในใบงานพิมพ์ผิด</b>ใบงานเขียนว่า ‘C’ “พิมพ์ 3 และคืนค่า 1” และวงเล็บบอก “ลำดับที่ 2” แต่วงเล็บเดียวกันบอกว่าพบ 1 ครั้ง และในรูป C อยู่ตำแหน่งที่ 3 คำตอบที่สอดคล้องกับนิยามโจทย์คือ <b>พิมพ์ 1 คืน 3</b> ถ้าส่งการบ้าน อาจเขียนหมายเหตุสั้นๆ ไว้ใต้คำตอบ</div>
+  <h3>คิดทีละขั้น</h3>
+  <ol>
+    <li>ต้องการ 2 อย่าง: <b>จำนวน</b> (count) และ <b>ตำแหน่งสุดท้าย</b> (last) จึงต้องเดิน<b>จนจบลิสต์</b> ห้าม return กลางทาง</li>
+    <li>ชนิด doubly → เริ่ม <span class="k">header.next</span> หยุดเมื่อถึง <span class="k">trailer</span></li>
+    <li>พก <span class="k">pos</span> เริ่มที่ 1 เพิ่มทุกก้าว เมื่อเจอ: count + 1 และ last = pos</li>
+    <li>หลังลูป: ถ้า count &gt; 0 ให้ print(count) แล้ว return last (ถ้าไม่เจอ last ยังเป็น None อยู่แล้ว)</li>
+  </ol>
+<pre class="code" data-lang="py" data-label="เฉลย (ทดสอบรันแล้ว)">def CountandGetLastIndex(self, key):
+    count = 0
+    last = None
+    pos = 1
+    cur = self.header.next
+    while cur != self.trailer:
+        if cur.item == key:
+            count = count + 1
+            last = pos
+        cur = cur.next
+        pos = pos + 1
+    if count > 0:
+        print(count)
+    return last</pre>
+  <h3>ไล่ตาราง: key = 'A'</h3>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>รอบ</th><th>cur.item</th><th>pos</th><th>ตรง key?</th><th>count</th><th>last</th></tr>
+    <tr><td>1</td><td class="code">'A'</td><td>1</td><td class="y">✓</td><td>1</td><td>1</td></tr>
+    <tr><td>2</td><td class="code">'B'</td><td>2</td><td class="n">–</td><td>1</td><td>1</td></tr>
+    <tr><td>3</td><td class="code">'C'</td><td>3</td><td class="n">–</td><td>1</td><td>1</td></tr>
+    <tr><td>4</td><td class="code">'A'</td><td>4</td><td class="y">✓</td><td>2</td><td>4</td></tr>
+    <tr class="end"><td colspan="6">cur = trailer → ออกจากลูป · count = 2 &gt; 0 → <b>พิมพ์ 2</b> · <b>คืน 4</b></td></tr>
+  </table></div>
+  <details class="answer"><summary>อีกวิธี: เดินถอยหลังจาก trailer</summary><div>
+    <p>เพราะเป็น doubly เราเดินจาก <span class="k">trailer.prev</span> ถอยไปได้ ตัวแรกที่เจอจากด้านหลังคือตำแหน่งสุดท้าย แต่โจทย์ต้องการ<b>จำนวน</b>ด้วย จึงยังต้องเดินครบทั้งลิสต์อยู่ดี วิธีแรก (เดินหน้าครั้งเดียว) จึงง่ายกว่า วิธีนี้เหมาะกับโจทย์ที่ถามแค่ “ตำแหน่งสุดท้าย” อย่างเดียว (ดูโจทย์ฝึก D1)</p>
+<pre class="code" data-lang="py">def CountandGetLastIndex(self, key):
+    count = 0
+    last = None
+    pos = self.N                  # ต้องมี N
+    cur = self.trailer.prev
+    while cur != self.header:
+        if cur.item == key:
+            count = count + 1
+            if last == None:      # เจอครั้งแรกจากด้านหลัง
+                last = pos
+        cur = cur.prev
+        pos = pos - 1
+    if count > 0:
+        print(count)
+    return last</pre>
+  </div></details>
+  <div class="bug"><b class="t">จุดที่มักผิด</b>① เริ่มที่ <span class="k">self.header</span> → นับ dummy เป็นตำแหน่ง 1 ทำให้ทุกตำแหน่งเลื่อนไป 1 · ② <span class="k">while cur != None</span> → เดินเลย trailer ไปอ่าน trailer.item · ③ <span class="k">return pos</span> ใน if → ได้ตำแหน่งแรก · ④ <span class="k">return count</span> แทนการ print → ผิดสเปก · ⑤ print(0) ตอนไม่เจอ → โจทย์บอกว่าไม่พิมพ์อะไร</div>
+</section>
+
+<!-- ================= HW02 Q3 ================= -->
+<section class="slide" id="xhw3" data-label="HW02 ข้อ 3" data-no="7" data-toc="เฉลย HW02 ข้อ 3: replace(pos) (Circular)">
+  <h2>HW02 ข้อ 3: replace(pos, newItem) บน Circular Linked List</h2>
+  <div class="prob">
+    <h4><span class="ty c">C</span>โจทย์ (สรุปใจความ)</h4>
+    <p>ลิสต์วงกลมมีตัวชี้ Header ชี้โหนดแรก แต่ละโหนดมี item กับ next ให้แทนค่าที่ตำแหน่ง pos ด้วย newItem ถ้า pos ใช้ไม่ได้ (เช่น -1) ไม่ต้องทำอะไร</p>
+    <div data-widget="llpic" data-type="c" data-init="a,b,a,x,c"></div>
+    <div class="ex">replace(3, 'Z') : a, b, a, x, c → a, b, <b>Z</b>, x, c<br>replace(-1, 'Q') : ไม่เปลี่ยน</div>
+  </div>
+  <h3>คิดทีละขั้น</h3>
+  <ol>
+    <li>ไม่มีอะไรต้องคืน แค่เปลี่ยน <span class="k">cur.item</span> ของโหนดตำแหน่ง pos</li>
+    <li>pos ใช้ไม่ได้เมื่อ: ลิสต์ว่าง, pos &lt; 1, หรือ pos มากกว่าจำนวนโหนด</li>
+    <li>เริ่มที่ head (ตำแหน่ง 1) เดิน pos − 1 ก้าว</li>
+    <li><b>โจทย์ไม่ได้บอกว่ามี N</b> จึงตรวจ “pos เกิน” ระหว่างเดิน: ถ้าเดินแล้ว<b>วนกลับมาถึง head</b> แปลว่าลิสต์สั้นกว่า pos</li>
+  </ol>
+  <div class="codegrid">
+<pre class="code" data-lang="py" data-label="เฉลยหลัก: ไม่ใช้ N">def replace(self, pos, newItem):
+    if self.head == None or pos < 1:
+        return                   # replace ไม่ได้
+    cur = self.head
+    for i in range(pos - 1):
+        cur = cur.next
+        if cur == self.head:     # วนกลับมาที่ head
+            return               # pos เกินจำนวนโหนด
+    cur.item = newItem</pre>
+<pre class="code" data-lang="py" data-label="ถ้าคลาสมี N ให้ใช้">def replace(self, pos, newItem):
+    if pos < 1 or pos > self.N:
+        return                   # replace ไม่ได้
+    cur = self.head
+    for i in range(pos - 1):
+        cur = cur.next
+    cur.item = newItem</pre>
+  </div>
+  <h3>ไล่ตาราง</h3>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>การเรียก</th><th>เกิดอะไรขึ้น</th><th>ลิสต์หลังเรียก</th></tr>
+    <tr><td class="code">replace(3, 'Z')</td><td>เดิน 2 ก้าว: a → b → a (ตำแหน่ง 3) ไม่วนกลับ head → เปลี่ยนเป็น Z</td><td class="code">a, b, Z, x, c</td></tr>
+    <tr><td class="code">replace(-1, 'Q')</td><td>pos &lt; 1 → return ทันที</td><td class="code">ไม่เปลี่ยน</td></tr>
+    <tr><td class="code">replace(5, 'E')</td><td>เดิน 4 ก้าวถึง c (ตัวสุดท้าย) ยังไม่ถึง head → เปลี่ยน</td><td class="code">a, b, Z, x, E</td></tr>
+    <tr><td class="code">replace(6, 'Q')</td><td>ก้าวที่ 5 วนกลับถึง head → return</td><td class="code">ไม่เปลี่ยน</td></tr>
+  </table></div>
+  <div class="bug"><b class="t">ถ้าไม่เช็ก “วนกลับ head” จะผิดแบบเงียบๆ</b>ลิสต์วงกลมไม่มี None ให้ชน ถ้าเดิน pos − 1 ก้าวโดยไม่เช็กอะไรเลย <span class="k">replace(6, 'Q')</span> จะเดินอ้อมกลับมาที่โหนดแรก แล้ว<b>เขียนทับ a เป็น Q</b> โดยไม่มี error ให้เห็น ส่วน singly ถ้าไม่เช็กจะพังด้วย <span class="k">None.next</span> แทน</div>
+  <div class="tip"><b class="t">เช็กลิสต์ว่างก่อนเสมอ</b>ถ้า head เป็น None แล้วเรียก <span class="k">cur.item = newItem</span> ตรงๆ จะเกิด error ทันที (pos = 1 ไม่ต้องเดินเลยสักก้าว จึงไม่มีโอกาสชนเงื่อนไขอื่น)</div>
+</section>
+
+<!-- ================= HW02 Q1 ================= -->
+<section class="slide" id="xhw1" data-label="HW02 ข้อ 1" data-no="8" data-toc="HW02 ข้อ 1: Test(x) (array + แปลงเป็น linked)">
+  <h2>HW02 ข้อ 1: Test(x) แบบ array และถ้าเปลี่ยนเป็น linked list</h2>
+  <p>ข้อนี้เป็น array-based list (DATA มีช่อง 1..MAX ใช้จริง N ตัว) ให้คืนตำแหน่งแรกที่ <span class="k">DATA[i] % x == 0</span> ถ้าไม่มีคืน -1 เช่น DATA = 12, 50, 80, 50, 105: <span class="k">Test(5)</span> คืน 2 และ <span class="k">Test(11)</span> คืน -1 ข้อสอบเน้น pointer-based ก็จริง แต่โจทย์แบบนี้แปลงไปเป็น linked list ได้ตรงๆ จึงควรเขียนได้ทั้งสองแบบ</p>
+  <div class="codegrid">
+<pre class="code" data-lang="py" data-label="array (ตำแหน่ง 1..N)">def Test(self, x):
+    for i in range(1, self.N + 1):
+        if self.DATA[i] % x == 0:
+            return i
+    return -1</pre>
+<pre class="code" data-lang="py" data-label="singly linked list (ทดสอบรันแล้ว)">def Test(self, x):
+    cur = self.head
+    pos = 1
+    while cur != None:
+        if cur.item % x == 0:
+            return pos
+        cur = cur.next
+        pos = pos + 1
+    return -1</pre>
+  </div>
+  <div class="tip"><b class="t">array ใน Python เริ่มที่ 0</b>ถ้า DATA เก็บตัวแรกไว้ที่ index 0 (แบบ list ของ Python) ให้วน <span class="k">range(self.N)</span> แล้ว <span class="k">return i + 1</span> เพราะโจทย์นับตำแหน่งเริ่มที่ 1 ส่วนรูปในใบงานเริ่มช่องที่ 1 จึงวน 1..N ได้เลย</div>
+</section>
+
+<!-- ================= modify ================= -->
+<section class="slide" id="xmod" data-label="แทรก/ลบ" data-no="9" data-toc="แทรก/ลบ: ลำดับการเปลี่ยน pointer">
+  <h2>โจทย์ที่เปลี่ยนโครงสร้าง: แทรกและลบ</h2>
+  <p>ถ้าโจทย์ให้แทรกหรือลบ นอกจากหาโหนดให้เจอแล้ว ต้องเปลี่ยน pointer <b>ตามลำดับที่ถูก</b> และอัปเดต N (ถ้ามี) ด้วย</p>
+  <h3><span class="ty s">S</span>Singly: ต้องหยุดที่โหนด “ก่อน” เสมอ</h3>
+  <div class="codegrid">
+<pre class="code" data-lang="py" data-label="insert(pos, newItem)">def insert(self, pos, newItem):
+    if pos < 1 or pos > self.N + 1:
+        return False
+    newNode = self.NodeL(newItem)
+    if pos == 1:                      # แทรกหน้าสุด
+        newNode.next = self.head
+        self.head = newNode
+    else:
+        prev = self.head
+        for i in range(pos - 2):
+            prev = prev.next
+        newNode.next = prev.next      # (1) ต่อท้ายก่อน
+        prev.next = newNode           # (2) ค่อยดึงเข้ามา
+    self.N = self.N + 1
+    return True</pre>
+<pre class="code" data-lang="py" data-label="remove(pos)">def remove(self, pos):
+    if pos < 1 or pos > self.N:
+        return False
+    if pos == 1:                      # ลบตัวแรก
+        self.head = self.head.next
+    else:
+        prev = self.head
+        for i in range(pos - 2):
+            prev = prev.next
+        prev.next = prev.next.next    # ข้ามโหนดที่ลบ
+    self.N = self.N - 1
+    return True</pre>
+  </div>
+  <div class="warn"><b class="t">สลับ (1) กับ (2) = ลิสต์ขาด</b>ถ้าทำ <span class="k">prev.next = newNode</span> ก่อน เราจะเสียทางไปโหนดเดิมที่อยู่ถัดจาก prev ทันที ครึ่งหลังของลิสต์หายไป</div>
+  <h3><span class="ty d">D</span>Doubly: แทรก 4 บรรทัด ลบ 2 บรรทัด ไม่มีกรณีพิเศษ</h3>
+  <div class="codegrid">
+<pre class="code" data-lang="py" data-label="แทรก newNode ไว้ก่อน cur">newNode.next = cur               # (1)
+newNode.prev = cur.prev          # (2)
+cur.prev.next = newNode          # (3)
+cur.prev = newNode               # (4) ต้องทำหลัง (3)
+self.N = self.N + 1</pre>
+<pre class="code" data-lang="py" data-label="ถอด cur ออก (unlink)">cur.prev.next = cur.next         # p ข้าม cur ไปหา q
+cur.next.prev = cur.prev         # q ย้อนข้าม cur มาหา p
+self.N = self.N - 1</pre>
+  </div>
+  <p class="small">เพราะมี header กับ trailer ทุกโหนดข้อมูลมีเพื่อนบ้านทั้งสองข้างเสมอ แทรกหน้าสุด ท้ายสุด หรือลบตัวเดียวที่เหลือ ก็ใช้โค้ดชุดเดียวกัน หาโหนด cur ที่ตำแหน่ง pos ด้วย <span class="k">cur = self.header</span> แล้ว <span class="k">for i in range(pos)</span> (insert ต่อท้ายใช้ pos = N + 1 จะได้ cur = trailer พอดี)</p>
+  <h3><span class="ty c">C</span>Circular: ระวัง 3 กรณี</h3>
+  <div class="grid3">
+    <div class="card"><h4>ลิสต์ว่าง</h4><p class="small">โหนดใหม่ต้องชี้ตัวเอง <span class="k">newNode.next = newNode</span> แล้ว <span class="k">head = newNode</span></p></div>
+    <div class="card"><h4>แทรก/ลบตำแหน่ง 1</h4><p class="small">โหนด “ก่อน” ตัวแรกคือ<b>ตัวสุดท้าย</b> ต้องแก้ next ของมันด้วย แล้วย้าย head</p></div>
+    <div class="card"><h4>ลบตัวเดียวที่เหลือ</h4><p class="small">ถ้า <span class="k">old.next == old</span> ให้ <span class="k">head = None</span> ไม่อย่างนั้น head จะชี้โหนดที่ถูกลบไปแล้ว</p></div>
+  </div>
+<pre class="code" data-lang="py" data-label="remove(pos) แบบในชีทบทที่ 3.1">def remove(self, pos):
+    if pos < 1 or pos > self.N:
+        return False
+    cur = self.head
+    steps = pos - 2 if pos > 1 else self.N - 1   # หาโหนดก่อน pos
+    for i in range(steps):
+        cur = cur.next
+    old = cur.next
+    if old == cur:                 # มีโหนดเดียว
+        self.head = None
+    else:
+        cur.next = old.next
+        if pos == 1:
+            self.head = old.next
+    self.N = self.N - 1
+    return True</pre>
+</section>
+
+<!-- ================= practice ================= -->
+<section class="slide" id="xprac" data-label="ฝึก" data-no="10" data-toc="โจทย์ฝึก 16 ข้อ (S/D/C) พร้อมเฉลย">
+  <h2>โจทย์ฝึกแบบข้อสอบ 16 ข้อ</h2>
+  <p>ลองเขียนเองบนกระดาษก่อน แล้วค่อยเปิดเฉลย ทุกเฉลยรันทดสอบกับตัวอย่างในโจทย์ รวมถึงกรณีลิสต์ว่างและกรณีไม่พบแล้ว ข้อที่มีป้าย ▶ เปิดดูในตัวไล่โค้ดด้านบนได้</p>
+
+  <h3><span class="ty s">S</span>Singly linked list (head, NodeL: item, next)</h3>
+  <div class="prob"><h4>S1 · countGreater(x)</h4>
+    <p>คืนจำนวนข้อมูลที่ <b>มากกว่า</b> x</p>
+    <div class="ex">ลิสต์ 12, 50, 80, 50, 105 · countGreater(50) → 2</div>
+    <details class="answer"><summary>เฉลย</summary><div>
+<pre class="code" data-lang="py">def countGreater(self, x):
+    count = 0
+    cur = self.head
+    while cur != None:
+        if cur.item > x:
+            count = count + 1
+        cur = cur.next
+    return count</pre>
+    <p class="small">ไม่ต้องใช้ pos เพราะไม่ได้ถามตำแหน่ง</p></div></details>
+  </div>
+  <div class="prob"><h4>S2 · findLast(key)</h4>
+    <p>คืนตำแหน่ง<b>สุดท้าย</b>ที่พบ key ถ้าไม่พบคืน -1</p>
+    <div class="ex">ลิสต์ 12, 50, 80, 50, 105 · findLast(50) → 4 · findLast(7) → -1</div>
+    <details class="answer"><summary>เฉลย</summary><div>
+<pre class="code" data-lang="py">def findLast(self, key):
+    last = -1
+    pos = 1
+    cur = self.head
+    while cur != None:
+        if cur.item == key:
+            last = pos          # เขียนทับ ไม่ return
+        cur = cur.next
+        pos = pos + 1
+    return last</pre>
+    <p class="small">ตั้ง last = -1 ไว้ก่อน ถ้าไม่เจอเลยก็คืน -1 ตามโจทย์โดยไม่ต้องเช็กเพิ่ม</p></div></details>
+  </div>
+  <div class="prob"><h4>S3 · getMax()</h4>
+    <p>คืนค่ามากที่สุดในลิสต์ ถ้าลิสต์ว่างคืน None</p>
+    <div class="ex">ลิสต์ 12, 50, 80, 50, 105 · getMax() → 105 · ลิสต์ว่าง → None</div>
+    <details class="answer"><summary>เฉลย</summary><div>
+<pre class="code" data-lang="py">def getMax(self):
+    if self.head == None:
+        return None
+    mx = self.head.item         # เริ่มจากค่าตัวแรก ไม่ใช่ 0
+    cur = self.head.next
+    while cur != None:
+        if cur.item > mx:
+            mx = cur.item
+        cur = cur.next
+    return mx</pre>
+    <p class="small">ถ้าตั้ง mx = 0 จะผิดเมื่อทุกค่าติดลบ</p></div></details>
+  </div>
+  <div class="prob"><h4>S4 · removeKey(key) <span class="pill">▶ มีในตัวไล่โค้ด</span></h4>
+    <p>ลบโหนด<b>แรก</b>ที่มีค่า key คืน True ถ้าลบได้ ไม่พบคืน False</p>
+    <div class="ex">ลิสต์ a, b, c, b · removeKey('b') → True, ลิสต์เป็น a, c, b · removeKey('a') → ลบตัวแรก</div>
+    <details class="answer"><summary>เฉลย</summary><div>
+<pre class="code" data-lang="py">def removeKey(self, key):
+    prev = None
+    cur = self.head
+    while cur != None and cur.item != key:
+        prev = cur
+        cur = cur.next
+    if cur == None:              # ไม่พบ key
+        return False
+    if prev == None:             # ลบโหนดแรก
+        self.head = cur.next
+    else:
+        prev.next = cur.next     # ข้าม cur
+    self.N = self.N - 1
+    return True</pre>
+    <p class="small">singly ย้อนกลับไม่ได้ จึงต้องพก prev ตามหลัง cur หนึ่งโหนด เพื่อแก้ next ของโหนดก่อนหน้า</p></div></details>
+  </div>
+  <div class="prob"><h4>S5 · insertAfter(key, newItem)</h4>
+    <p>แทรก newItem ไว้<b>หลัง</b>โหนดแรกที่มีค่า key ไม่พบคืน False</p>
+    <div class="ex">ลิสต์ 1, 2, 3 · insertAfter(2, 9) → 1, 2, 9, 3 · insertAfter(3, 7) → 1, 2, 9, 3, 7</div>
+    <details class="answer"><summary>เฉลย</summary><div>
+<pre class="code" data-lang="py">def insertAfter(self, key, newItem):
+    cur = self.head
+    while cur != None and cur.item != key:
+        cur = cur.next
+    if cur == None:
+        return False
+    newNode = self.NodeL(newItem)
+    newNode.next = cur.next      # (1)
+    cur.next = newNode           # (2)
+    self.N = self.N + 1
+    return True</pre>
+    <p class="small">แทรก “หลัง” ง่ายกว่าแทรก “ก่อน” เพราะไม่ต้องพก prev</p></div></details>
+  </div>
+
+  <h3><span class="ty d">D</span>Doubly linked list (header, trailer, NodeDLL: item, prev, next)</h3>
+  <div class="prob"><h4>D1 · lastIndex(key) <span class="pill">▶ มีในตัวไล่โค้ด</span></h4>
+    <p>คืนตำแหน่งสุดท้ายที่พบ key ไม่พบคืน None ให้ใช้ข้อดีของ doubly</p>
+    <div class="ex">ลิสต์ A, B, C, A · lastIndex('A') → 4 · lastIndex('B') → 2 · lastIndex('Z') → None</div>
+    <details class="answer"><summary>เฉลย</summary><div>
+<pre class="code" data-lang="py">def lastIndex(self, key):
+    pos = self.N
+    cur = self.trailer.prev
+    while cur != self.header:
+        if cur.item == key:
+            return pos          # ตัวแรกจากด้านหลัง = ตัวสุดท้าย
+        cur = cur.prev
+        pos = pos - 1
+    return None</pre></div></details>
+  </div>
+  <div class="prob"><h4>D2 · replaceAll(oldItem, newItem)</h4>
+    <p>แทนค่า oldItem ทุกตัวด้วย newItem คืนจำนวนที่แทน</p>
+    <div class="ex">ลิสต์ A, B, C, A · replaceAll('A', 'Q') → 2, ลิสต์เป็น Q, B, C, Q</div>
+    <details class="answer"><summary>เฉลย</summary><div>
+<pre class="code" data-lang="py">def replaceAll(self, oldItem, newItem):
+    count = 0
+    cur = self.header.next
+    while cur != self.trailer:
+        if cur.item == oldItem:
+            cur.item = newItem
+            count = count + 1
+        cur = cur.next
+    return count</pre></div></details>
+  </div>
+  <div class="prob"><h4>D3 · removeAll(key) <span class="pill">▶ มีในตัวไล่โค้ด</span></h4>
+    <p>ลบทุกโหนดที่มีค่า key คืนจำนวนที่ลบ</p>
+    <div class="ex">ลิสต์ A, B, A, A, C · removeAll('A') → 3, ลิสต์เป็น B, C</div>
+    <details class="answer"><summary>เฉลย</summary><div>
+<pre class="code" data-lang="py">def removeAll(self, key):
+    count = 0
+    cur = self.header.next
+    while cur != self.trailer:
+        nxt = cur.next                # จำไว้ก่อนลบ
+        if cur.item == key:
+            cur.prev.next = cur.next
+            cur.next.prev = cur.prev
+            self.N = self.N - 1
+            count = count + 1
+        cur = nxt
+    return count</pre>
+    <p class="small">จำ nxt ไว้ก่อนเป็นนิสัยที่ดี ถ้าตอนลบเราตั้ง <span class="k">cur.next = None</span> ด้วย (บางชีททำ) แล้วค่อยเดิน <span class="k">cur = cur.next</span> จะหลุดออกจากลิสต์</p></div></details>
+  </div>
+  <div class="prob"><h4>D4 · insertBeforeKey(key, newItem) <span class="pill">▶ มีในตัวไล่โค้ด</span></h4>
+    <p>แทรก newItem ไว้<b>ก่อน</b>โหนดแรกที่มีค่า key ไม่พบคืน False</p>
+    <div class="ex">ลิสต์ B, C, X · insertBeforeKey('X', 'D') → B, C, D, X · insertBeforeKey('B', 'A') → A, B, C, D, X</div>
+    <details class="answer"><summary>เฉลย</summary><div>
+<pre class="code" data-lang="py">def insertBeforeKey(self, key, newItem):
+    cur = self.header.next
+    while cur != self.trailer and cur.item != key:
+        cur = cur.next
+    if cur == self.trailer:          # ไม่พบ key
+        return False
+    newNode = self.NodeDLL(newItem)
+    newNode.next = cur
+    newNode.prev = cur.prev
+    cur.prev.next = newNode
+    cur.prev = newNode
+    self.N = self.N + 1
+    return True</pre>
+    <p class="small">ต่างจาก singly: doubly แทรก “ก่อน” ได้สบาย เพราะเข้าถึงโหนดก่อนหน้าได้ด้วย cur.prev</p></div></details>
+  </div>
+  <div class="prob"><h4>D5 · isPalindrome()</h4>
+    <p>คืน True ถ้าอ่านจากหน้าไปหลังกับหลังไปหน้าได้ลำดับเดียวกัน</p>
+    <div class="ex">R, A, C, E, C, A, R → True · A, B, B, A → True · A, B, C, A → False · ลิสต์ว่าง → True</div>
+    <details class="answer"><summary>เฉลย</summary><div>
+<pre class="code" data-lang="py">def isPalindrome(self):
+    left = self.header.next
+    right = self.trailer.prev
+    for i in range(self.N // 2):
+        if left.item != right.item:
+            return False
+        left = left.next
+        right = right.prev
+    return True</pre>
+    <p class="small">ใช้ตัวชี้สองตัวเดินเข้าหากันจากสองฝั่ง ทำได้เพราะเป็น doubly</p></div></details>
+  </div>
+
+  <h3><span class="ty c">C</span>Circular linked list (head ชี้โหนดแรก, NodeL: item, next)</h3>
+  <div class="prob"><h4>C1 · countKey(key) <span class="pill">▶ มีในตัวไล่โค้ด</span></h4>
+    <p>คืนจำนวนครั้งที่พบ key (ไม่ใช้ N)</p>
+    <div class="ex">ลิสต์ a, b, a, x, c · countKey('a') → 2 · countKey('z') → 0 · ลิสต์ว่าง → 0</div>
+    <details class="answer"><summary>เฉลย</summary><div>
+<pre class="code" data-lang="py">def countKey(self, key):
+    if self.head == None:
+        return 0
+    count = 0
+    cur = self.head
+    while True:
+        if cur.item == key:
+            count = count + 1
+        cur = cur.next
+        if cur == self.head:     # วนครบรอบแล้ว
+            break
+    return count</pre></div></details>
+  </div>
+  <div class="prob"><h4>C2 · find(key) <span class="pill">▶ มีในตัวไล่โค้ด</span></h4>
+    <p>คืนตำแหน่งแรกที่พบ key ไม่พบคืน -1 (ไม่ใช้ N)</p>
+    <div class="ex">ลิสต์ a, b, a, x, c · find('x') → 4 · find('z') → -1</div>
+    <details class="answer"><summary>เฉลย</summary><div>
+<pre class="code" data-lang="py">def find(self, key):
+    if self.head == None:
+        return -1
+    cur = self.head
+    pos = 1
+    while True:
+        if cur.item == key:
+            return pos
+        cur = cur.next
+        pos = pos + 1
+        if cur == self.head:     # วนครบแล้วไม่เจอ
+            return -1</pre></div></details>
+  </div>
+  <div class="prob"><h4>C3 · size()</h4>
+    <p>นับจำนวนโหนด โดยไม่ใช้ตัวแปร N</p>
+    <div class="ex">ลิสต์ a, b, a, x, c · size() → 5 · ลิสต์ว่าง → 0</div>
+    <details class="answer"><summary>เฉลย</summary><div>
+<pre class="code" data-lang="py">def size(self):
+    if self.head == None:
+        return 0
+    count = 1                   # นับ head ไปแล้ว
+    cur = self.head.next
+    while cur != self.head:
+        count = count + 1
+        cur = cur.next
+    return count</pre>
+    <p class="small">อีกท่าหนึ่ง: นับ head ก่อน แล้วเริ่มเดินจาก head.next จะใช้ while ธรรมดาได้</p></div></details>
+  </div>
+  <div class="prob"><h4>C4 · insertLast(newItem) <span class="pill">▶ มีในตัวไล่โค้ด</span></h4>
+    <p>ต่อข้อมูลใหม่ไว้ท้ายลิสต์ (มีแค่ head ไม่มีตัวชี้ท้าย)</p>
+    <div class="ex">ลิสต์ a, b, c · insertLast('d') → a, b, c, d (d ชี้กลับ a) · ลิสต์ว่าง → q ชี้ตัวเอง</div>
+    <details class="answer"><summary>เฉลย</summary><div>
+<pre class="code" data-lang="py">def insertLast(self, newItem):
+    newNode = self.NodeL(newItem)
+    if self.head == None:
+        newNode.next = newNode
+        self.head = newNode
+    else:
+        cur = self.head
+        while cur.next != self.head:   # หาโหนดสุดท้าย
+            cur = cur.next
+        newNode.next = self.head       # (1) ชี้กลับ head
+        cur.next = newNode             # (2) ตัวท้ายเดิมชี้มา
+    self.N = self.N + 1</pre>
+    <p class="small">head ไม่เปลี่ยน เพราะโหนดใหม่อยู่ท้าย (ถ้าเป็น insertFirst ใช้โค้ดเดียวกัน แล้วเพิ่ม <span class="k">self.head = newNode</span> ท้าย else)</p></div></details>
+  </div>
+  <div class="prob"><h4>C5 · removeFirst() <span class="pill">▶ มีในตัวไล่โค้ด</span></h4>
+    <p>ลบโหนดแรก คืนค่าที่ลบ ลิสต์ว่างคืน None</p>
+    <div class="ex">ลิสต์ a, b, c, d · removeFirst() → 'a', ลิสต์เป็น b, c, d (d ชี้ b)</div>
+    <details class="answer"><summary>เฉลย</summary><div>
+<pre class="code" data-lang="py">def removeFirst(self):
+    if self.head == None:
+        return None
+    old = self.head
+    if old.next == old:              # มีโหนดเดียว
+        self.head = None
+    else:
+        last = self.head
+        while last.next != self.head:   # หาโหนดสุดท้าย
+            last = last.next
+        last.next = old.next            # (1) ข้าม old
+        self.head = old.next            # (2) ย้าย head
+    self.N = self.N - 1
+    return old.item</pre>
+    <p class="small">ถ้าลืม (1) โหนดสุดท้ายจะยังชี้ old ที่ถูกลบ วงจะไม่ปิด</p></div></details>
+  </div>
+  <div class="prob"><h4>C6 · rotate(k)</h4>
+    <p>หมุนลิสต์ไปทางซ้าย k ครั้ง (ตัวแรกไปต่อท้าย)</p>
+    <div class="ex">ลิสต์ b, a, x, c, d · rotate(2) → x, c, d, b, a</div>
+    <details class="answer"><summary>เฉลย</summary><div>
+<pre class="code" data-lang="py">def rotate(self, k):
+    if self.head == None:
+        return
+    for i in range(k):
+        self.head = self.head.next</pre>
+    <p class="small">จุดเด่นของ circular: ไม่ต้องย้ายโหนดใดเลย แค่เลื่อน head ไป k ก้าว</p></div></details>
+  </div>
+</section>
+
+<!-- ================= bugs ================= -->
+<section class="slide" id="xbugs" data-label="ระวัง" data-no="11" data-toc="ข้อผิดพลาดที่โดนหักคะแนนบ่อย">
+  <h2>ข้อผิดพลาดที่โดนหักคะแนนบ่อย</h2>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>เขียนแบบนี้</th><th>เกิดอะไรขึ้น</th><th>แก้เป็น</th></tr>
+    <tr><td>ลืม <span class="k">cur = cur.next</span></td><td>วนที่โหนดเดิมไม่รู้จบ</td><td>ใส่ไว้บรรทัดท้ายของลูปทุกครั้ง</td></tr>
+    <tr><td><span class="k">while cur != None</span> กับ circular</td><td>วนไม่รู้จบ</td><td>หยุดเมื่อ <span class="k">cur == self.head</span></td></tr>
+    <tr><td><span class="k">cur = self.header</span> ใน doubly</td><td>นับ dummy เป็นข้อมูล ตำแหน่งเพี้ยนไป 1</td><td><span class="k">cur = self.header.next</span></td></tr>
+    <tr><td><span class="k">while cur != None</span> ใน doubly</td><td>เดินเลย trailer อ่าน trailer.item (None)</td><td><span class="k">while cur != self.trailer</span></td></tr>
+    <tr><td><span class="k">pos = 0</span> หรือเพิ่ม pos ก่อนเช็ก</td><td>คำตอบเลื่อนไป 1 ตำแหน่ง</td><td>pos = 1 และเพิ่มท้ายลูป คู่กับ cur</td></tr>
+    <tr><td>หาตัวสุดท้ายแต่ <span class="k">return</span> ในลูป</td><td>ได้ตัวแรกแทน</td><td>จดไว้ใน last แล้ว return หลังลูป</td></tr>
+    <tr><td>ใช้ <span class="k">self.head.item</span> ก่อนเช็กว่าง</td><td>AttributeError เมื่อลิสต์ว่าง</td><td><span class="k">if self.head == None:</span> ก่อน</td></tr>
+    <tr><td>ไม่เช็ก pos หรือเช็กแต่ pos &lt; 1</td><td>singly: None.next พัง · circular: แก้โหนดผิดตัวเงียบๆ</td><td>เช็ก 1 ≤ pos ≤ N หรือตรวจระหว่างเดิน</td></tr>
+    <tr><td>สลับลำดับเปลี่ยน pointer ตอนแทรก</td><td>ลิสต์ขาด ครึ่งหลังหาย</td><td>ต่อโหนดใหม่เข้ากับข้างหลังก่อน แล้วค่อยให้ข้างหน้าชี้มา</td></tr>
+    <tr><td>ลืมอัปเดต N / ลืมย้าย head ตอนลบตัวแรก</td><td>size ผิด / head ชี้โหนดที่ลบไปแล้ว</td><td>เช็กกรณี pos == 1 แยก (singly, circular)</td></tr>
+    <tr><td>return แทน print (หรือกลับกัน)</td><td>ผิดสเปกโจทย์</td><td>อ่านโจทย์อีกรอบ: “พิมพ์” กับ “คืนค่า” ต่างกัน</td></tr>
+    <tr><td><span class="k">if cur.item = key</span></td><td>ใช้ = แทน ==</td><td><span class="k">==</span> สำหรับเปรียบเทียบ</td></tr>
+  </table></div>
+</section>
+
+<!-- ================= checklist + quiz ================= -->
+<section class="slide" id="xcheck" data-label="ทบทวน" data-no="12" data-toc="เช็กลิสต์ก่อนส่ง + แบบทดสอบ">
+  <h2>เช็กลิสต์ก่อนส่ง และแบบทดสอบสั้น</h2>
+  <ul class="checklist">
+    <li>ใช้ชื่อตัวชี้และฟิลด์ตรงกับโจทย์ (head / Header / header, next / Next, prev / previous)</li>
+    <li>จุดเริ่มเดินถูกชนิด: head, header.next, หรือ trailer.prev</li>
+    <li>เงื่อนไขหยุดถูกชนิด: None, trailer/header, หรือวนกลับ head</li>
+    <li>มี <span class="k">cur = cur.next</span> (และ pos + 1) ทุกรอบ</li>
+    <li>ลิสต์ว่างไม่พัง (โดยเฉพาะ circular)</li>
+    <li>กรณีไม่พบ คืนค่าตามโจทย์ (-1 / None / False) และไม่พิมพ์เกิน</li>
+    <li>pos ผิด (≤ 0, เกิน N) ไม่ทำอะไรหรือคืนค่าตามที่โจทย์บอก</li>
+    <li>แทรก/ลบ: ลำดับ pointer ถูก อัปเดต N และ head ครบ</li>
+    <li>ไล่ตัวอย่างในโจทย์ด้วยมือแล้วได้ผลตรง</li>
+  </ul>
+  <div class="quiz">
+    <div class="q" data-ans="1"><p>1) ใน doubly linked list ที่มี header/trailer ลูปเดินหน้าควรเริ่มและหยุดอย่างไร?</p><div class="opts"><button>cur = header · while cur != None</button><button>cur = header.next · while cur != trailer</button><button>cur = header · while cur != trailer</button><button>cur = trailer · while cur != header</button></div><div class="why">เริ่มที่โหนดข้อมูลตัวแรก (header.next) และหยุดเมื่อชน trailer จะไม่แตะ dummy ทั้งสองตัว</div></div>
+    <div class="q" data-ans="2"><p>2) ลิสต์ A, B, C, A ถ้าเขียน CountandGetLastIndex แล้ว <span class="k">return pos</span> ทันทีที่เจอ key = 'A' จะคืนค่าอะไร?</p><div class="opts"><button>4</button><button>2</button><button>1</button><button>None</button></div><div class="why">return ตอนเจอครั้งแรกที่ตำแหน่ง 1 จึงได้ 1 แทนที่จะเป็นตำแหน่งสุดท้าย (4) และไม่ได้พิมพ์จำนวนด้วย</div></div>
+    <div class="q" data-ans="3"><p>3) circular ลิสต์ a, b, a, x, c ถ้า replace เดิน pos − 1 ก้าวโดยไม่เช็กอะไรเลย replace(6, 'Q') จะได้อะไร?</p><div class="opts"><button>error เพราะ None</button><button>ไม่เปลี่ยนอะไร</button><button>c กลายเป็น Q</button><button>a ตัวแรกกลายเป็น Q</button></div><div class="why">เดิน 5 ก้าวจาก head วนครบรอบกลับมาที่โหนดแรกพอดี จึงเขียนทับ a โดยไม่มี error ต้องเช็ก pos หรือเช็ก “วนกลับ head”</div></div>
+    <div class="q" data-ans="0"><p>4) singly list ถ้าต้องการโหนดก่อนตำแหน่ง pos (pos ≥ 2) โดยเริ่ม prev = head ต้องเดินกี่ก้าว?</p><div class="opts"><button>pos − 2</button><button>pos − 1</button><button>pos</button><button>N − 1</button></div><div class="why">head คือตำแหน่ง 1 โหนดก่อน pos คือตำแหน่ง pos − 1 จึงเดิน (pos − 1) − 1 = pos − 2 ก้าว</div></div>
+    <div class="q" data-ans="1"><p>5) โค้ดใดเป็นเงื่อนไข “ครบรอบแล้ว” ที่ถูกต้องของ circular (หลังจากขยับ cur = cur.next)?</p><div class="opts"><button>if cur == None</button><button>if cur == self.head</button><button>if cur.next == None</button><button>if cur.item == self.head.item</button></div><div class="why">วงกลมไม่มี None กลับมาถึงโหนด head เมื่อไรแปลว่าครบทุกโหนดแล้ว (เทียบค่า item ไม่ได้ เพราะค่าอาจซ้ำ)</div></div>
+    <div class="q" data-ans="2"><p>6) แทรก newNode ไว้ก่อน cur ใน doubly บรรทัดใดต้องทำ<b>หลังสุด</b>?</p><div class="opts"><button>newNode.next = cur</button><button>newNode.prev = cur.prev</button><button>cur.prev = newNode</button><button>ทำลำดับไหนก็ได้</button></div><div class="why">ถ้าเปลี่ยน cur.prev ก่อน จะเสียทางไปถึงโหนดก่อนหน้า (cur.prev.next = newNode จะแก้ผิดตัว) จึงต้องทำ cur.prev = newNode เป็นบรรทัดสุดท้าย</div></div>
+    <div class="q" data-ans="3"><p>7) ลบโหนดสุดท้ายที่เหลืออยู่ตัวเดียวใน circular ต้องทำอะไร?</p><div class="opts"><button>head = head.next</button><button>head.next = None</button><button>ไม่ต้องทำอะไร</button><button>head = None</button></div><div class="why">โหนดเดียวชี้ตัวเอง head.next ก็คือตัวมันเอง ต้องตั้ง head = None เพื่อให้ลิสต์ว่างจริง</div></div>
+  </div>
+</section>
+
+<!-- ================= refs ================= -->
+<section class="slide" id="xref" data-label="อ้างอิง" data-toc="อ้างอิง">
+  <h2>อ้างอิง</h2>
+  <ol class="reflist">
+    <li>เอกสารประกอบการสอน CS252 บทที่ 3 “Linear Lists” ส่วนที่ 1 (singly และ circular linked list) และส่วนที่ 2 (doubly linked list แบบมี header/trailer) ดูสรุปได้ที่ <a href="ch3-1.html">บท 3.1</a> และ <a href="ch3-2.html">บท 3.2</a></li>
+    <li>แบบฝึกหัด CS252HW02 (List) ข้อ 1–3 ใช้เป็นต้นแบบของโจทย์และตัวอย่างในหน้านี้ (สรุปใจความใหม่ ไม่ได้คัดลอกทั้งข้อ)</li>
+    <li>โค้ดตัวอย่างประกอบวิชา exListPointer.py และ Prac01 template (ชื่อคลาส NodeL, item, next, head, N และการนับตำแหน่งเริ่มที่ 1)</li>
+    <li>M. T. Goodrich, R. Tamassia, M. H. Goldwasser, <i>Data Structures and Algorithms in Python</i>, Wiley, 2013, บทที่ 7 Linked Lists (7.1 singly, 7.2 circular, 7.3 doubly with sentinels)</li>
+    <li>B. N. Miller, D. L. Ranum, <i>Problem Solving with Algorithms and Data Structures using Python</i>, หัวข้อ Implementing an Unordered List: Linked Lists: <a href="https://runestone.academy/ns/books/published/pythonds3/BasicDS/ImplementinganUnorderedListLinkedLists.html" target="_blank" rel="noopener">runestone.academy</a></li>
+  </ol>
+</section>
+
+</div></main></div>
+<script src="assets/common.js"></script>
+<script src="assets/w-core.js"></script>
+<script src="assets/w-listx.js"></script>
+</body>
+</html>
